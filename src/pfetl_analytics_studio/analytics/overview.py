@@ -117,6 +117,8 @@ class _OverviewQueryBundle:
     comp_label: str | None
     enriched_health: OverviewRunHealth
     wealth_agg: dict[str, Any] | None = None
+    comp_tax: float | None = None
+    comp_tax_label: str | None = None
 
 
 class OverviewService:
@@ -652,14 +654,23 @@ class OverviewService:
             ),
         )
 
-        # 8. Indicative Tax Exposure
-        tax_val = _as_float(tax.get("exposure")) if tax else None
+        # 8. Total Indicative Tax Liability (with breakup & prior-FY comparison)
+        tax_val = (
+            _as_float(tax.get("total_tax_liability"))
+            if tax and _as_float(tax.get("total_tax_liability")) is not None
+            else (_as_float(tax.get("exposure")) if tax else None)
+        )
         tax_avail = tax is not None and tax_val is not None
         tax_incomplete = bool(tax and not tax.get("is_complete", True))
         tax_fy = str((tax.get("fy_label") if tax else None) or bundle.default_fy or "FY")
+        tax_delta = (
+            ((tax_val - bundle.comp_tax) / abs(bundle.comp_tax))
+            if tax_val is not None and bundle.comp_tax is not None and bundle.comp_tax != 0
+            else None
+        )
         tax_card = OverviewKPI(
             kpi_id="indicative_tax_exposure",
-            label="Indicative Tax Exposure",
+            label="Total Indicative Tax",
             value=tax_val if tax_avail else None,
             format=MetricFormat.CURRENCY,
             subtitle=(
@@ -670,6 +681,10 @@ class OverviewService:
             source_table="gold.tax_financial_year_summary",
             as_of_date=bundle.end_date,
             drill_route="/tax",
+            delta_value=tax_delta,
+            delta_format=MetricFormat.PERCENT,
+            delta_label=bundle.comp_tax_label,
+            delta_positive_is_good=False,
             status_badge=(
                 "Unavailable"
                 if not tax_avail
@@ -677,19 +692,30 @@ class OverviewService:
             ),
             status_tone="warning" if (not tax_avail or tax_incomplete) else "success",
             available=tax_avail,
-            tooltip="Indicative net tax exposure for associated FY.\nSource: gold.tax_financial_year_summary",
+            tooltip=(
+                "Total indicative tax liability (Ledger + Investment Tax) with TDS/credits and net payable.\n"
+                "Source: gold.tax_financial_year_summary"
+            ),
             breakups=(
                 OverviewBreakupItem(
-                    label="Unrealized",
-                    value=_as_float(tax.get("unrealized_tax")) if tax else None,
+                    label="Ledger Tax",
+                    value=_as_float(tax.get("est_ledger_tax")) if tax else None,
                 ),
                 OverviewBreakupItem(
-                    label="Harvest Save",
-                    value=_as_float(tax.get("harvest_save")) if tax else None,
+                    label="Inv. Tax",
+                    value=_as_float(tax.get("est_inv_tax")) if tax else None,
                 ),
                 OverviewBreakupItem(
                     label="Tax Credits",
                     value=_as_float(tax.get("tax_credits")) if tax else None,
+                ),
+                OverviewBreakupItem(
+                    label="Net Payable",
+                    value=_as_float(tax.get("net_tax_payable")) if tax else None,
+                ),
+                OverviewBreakupItem(
+                    label="Unrealized",
+                    value=_as_float(tax.get("unrealized_tax")) if tax else None,
                 ),
             ),
         )
@@ -1126,6 +1152,33 @@ class OverviewService:
                     default_fy=period_context.financial_year,
                     filters=active_filters,
                 )
+                comp_tax_val: float | None = None
+                comp_tax_lbl: str | None = None
+                comp_ctx = period_context.comparison
+                if comp_ctx is not None and not comp_ctx.is_empty and comp_ctx.end_date is not None:
+                    c_yr = (
+                        comp_ctx.end_date.year
+                        if comp_ctx.end_date.month >= 4
+                        else comp_ctx.end_date.year - 1
+                    )
+                    comp_fy_str = f"{c_yr}-{(c_yr + 1) % 100:02d}"
+                    cur_fy_str = str(
+                        (tax_summary.get("fy_label") if tax_summary else None)
+                        or period_context.financial_year
+                        or ""
+                    )
+                    if comp_fy_str != cur_fy_str:
+                        comp_tax_row = query_tax_fy(
+                            db,
+                            default_fy=comp_fy_str,
+                            filters=FilterSet(),
+                        )
+                        if comp_tax_row is not None:
+                            comp_tax_val = _as_float(comp_tax_row.get("total_tax_liability"))
+                            if comp_tax_val is None:
+                                comp_tax_val = _as_float(comp_tax_row.get("exposure"))
+                            if comp_tax_val is not None:
+                                comp_tax_lbl = f"vs FY {comp_fy_str}"
                 wealth_agg = query_wealth_aggregates(db, end_date)
                 comp_nw, comp_cf, comp_inc, comp_exp, comp_label = cls._resolve_comparison_deltas(
                     db,
@@ -1153,6 +1206,8 @@ class OverviewService:
                     comp_label=comp_label,
                     enriched_health=enriched_health,
                     wealth_agg=wealth_agg,
+                    comp_tax=comp_tax_val,
+                    comp_tax_label=comp_tax_lbl,
                 )
                 primary_kpis = cls._build_primary_kpis(bundle)
                 secondary_kpis = cls._build_secondary_kpis(bundle)

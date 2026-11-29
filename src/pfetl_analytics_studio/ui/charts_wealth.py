@@ -774,7 +774,8 @@ def build_wealth_savings_vs_market_figure(
     )[:10]
     if not ranked:
         return None
-    names = [a.asset_name for a in ranked]
+    names = [f"{a.asset_name[:17]}…" if len(a.asset_name) > 18 else a.asset_name for a in ranked]
+    full_names = [a.asset_name for a in ranked]
     sav_vals = [round(float(a.cumulative_net_savings or 0.0), 2) for a in ranked]
     mkt_vals = [
         round(
@@ -795,10 +796,16 @@ def build_wealth_savings_vs_market_figure(
                 "x": names,
                 "y": sav_vals,
                 "customdata": [
-                    {"key": a.asset_id, "val": format_currency(v, currency_id, compact=True)}
-                    for a, v in zip(ranked, sav_vals, strict=True)
+                    {
+                        "key": a.asset_id,
+                        "full_name": fn,
+                        "val": format_currency(v, currency_id, compact=True),
+                    }
+                    for a, fn, v in zip(ranked, full_names, sav_vals, strict=True)
                 ],
-                "hovertemplate": "%{x}<br>Cum. Savings: <b>%{customdata.val}</b><extra></extra>",
+                "hovertemplate": (
+                    "%{customdata.full_name}<br>Cum. Savings: <b>%{customdata.val}</b><extra></extra>"
+                ),
                 "marker": {"color": "#64748B"},
             },
             {
@@ -807,16 +814,24 @@ def build_wealth_savings_vs_market_figure(
                 "x": names,
                 "y": mkt_vals,
                 "customdata": [
-                    {"key": a.asset_id, "val": format_currency(v, currency_id, compact=True)}
-                    for a, v in zip(ranked, mkt_vals, strict=True)
+                    {
+                        "key": a.asset_id,
+                        "full_name": fn,
+                        "val": format_currency(v, currency_id, compact=True),
+                    }
+                    for a, fn, v in zip(ranked, full_names, mkt_vals, strict=True)
                 ],
-                "hovertemplate": "%{x}<br>Market Bal: <b>%{customdata.val}</b><extra></extra>",
+                "hovertemplate": (
+                    "%{customdata.full_name}<br>Market Bal: <b>%{customdata.val}</b><extra></extra>"
+                ),
                 "marker": {"color": "#38BDF8"},
             },
         ],
         "layout": studio_plotly_layout(
+            height=360,
             y_ticks=currency_ticks([*sav_vals, *mkt_vals], currency_id, include_zero=True),
             x_axis_type="category",
+            x_categories=names,
             barmode="group",
         ),
         "config": chart_config("cockpit"),
