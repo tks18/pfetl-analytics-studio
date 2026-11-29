@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.1...1.1.2) (2026-11-29)
+
+
+### Features 🔥
+
+* **overview,wealth:** update tax KPI and fix wealth x-axis ([05b2d23](https://github.com/tks18/pfetl-analytics-studio/commit/05b2d232ca78f2eb902bf31b9447acba1cec37ab))
+* **tax:** upgrade 4-tab tax cockpit with YoY and new charts ([c446c9e](https://github.com/tks18/pfetl-analytics-studio/commit/c446c9e5feb12f354b558f3651b315eb663aa30b))
+
 ### [1.1.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.0...1.1.1) (2026-11-28)
 
 

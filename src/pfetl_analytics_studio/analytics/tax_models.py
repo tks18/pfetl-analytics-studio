@@ -23,13 +23,23 @@ class TaxFYParameters(BaseModel):
     fy_start_date: date | None = None
     fy_end_date: date | None = None
     debt_mf_cutoff_date: date | None = None
+    inflation_rate: float | None = None
+    risk_free_rate: float | None = None
     equity_listed_ltcg: float | None = None
     equity_listed_stcg: float | None = None
+    equity_unlisted_ltcg: float | None = None
+    equity_unlisted_stcg: float | None = None
     equity_ltcg_exemption: int | None = None
     gold_ltcg: float | None = None
     gold_stcg: float | None = None
+    debt_mf_pre_cutoff_ltcg: float | None = None
+    debt_mf_pre_cutoff_stcg: float | None = None
     debt_mf_post_cutoff_ltcg: float | None = None
     debt_mf_post_cutoff_stcg: float | None = None
+    other_debt_ltcg: float | None = None
+    other_debt_stcg: float | None = None
+    default_ltcg: float | None = None
+    default_stcg: float | None = None
     estimated_ordinary_income_tax_rate: float | None = None
     remarks: str = ""
 
@@ -61,6 +71,11 @@ class TaxFYSummarySnapshot(BaseModel):
     indicative_unrealized_tax_liability: float = 0.0
     indicative_harvestable_tax_savings: float = 0.0
     indicative_net_tax_exposure: float = 0.0
+    total_indicative_tax_liability: float = 0.0
+    indicative_net_tax_payable: float = 0.0
+    total_tax_estimate_complete: bool = False
+    prior_fy: str | None = None
+    prior_fy_row: dict[str, Any] | None = None
     fy_params: TaxFYParameters | None = None
     kpis: tuple[OverviewKPI, ...] = ()
     all_fy_rows: tuple[dict[str, Any], ...] = ()
@@ -96,6 +111,8 @@ class TaxIncomeBreakdownSnapshot(BaseModel):
     fy: str = ""
     indicative: bool = True
     rows: tuple[TaxIncomeBreakdownRow, ...] = ()
+    prior_fy: str | None = None
+    prior_rows: tuple[TaxIncomeBreakdownRow, ...] = ()
     available_source_types: tuple[str, ...] = ()
     available_income_heads: tuple[str, ...] = ()
     diagnostics: tuple[str, ...] = ()
@@ -118,6 +135,13 @@ class TaxReconciliationRow(BaseModel):
     estimated_investment_tax_complete: bool = False
     estimated_ledger_tax: float = 0.0
     estimated_ledger_tax_complete: bool = False
+    total_indicative_tax_liability: float = 0.0
+    indicative_net_tax_payable: float = 0.0
+    total_tax_estimate_complete: bool = False
+    ledger_tax_estimate_count: int = 0
+    ledger_tax_estimate_missing_count: int = 0
+    estimated_tax_event_count: int = 0
+    estimated_tax_missing_count: int = 0
     tax_credit_amount: float = 0.0
     tax_event_amount: float = 0.0
     investment_source_difference_inr: float = 0.0
@@ -137,6 +161,8 @@ class TaxReconciliationSnapshot(BaseModel):
     fy: str = ""
     indicative: bool = True
     rows: tuple[TaxReconciliationRow, ...] = ()
+    prior_fy: str | None = None
+    prior_rows: tuple[TaxReconciliationRow, ...] = ()
     diagnostics: tuple[str, ...] = ()
 
 

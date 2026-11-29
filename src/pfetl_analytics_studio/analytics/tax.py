@@ -18,6 +18,7 @@ from pfetl_analytics_studio.analytics.tax_models import (
     TaxEventsSnapshot,
     TaxFYSummarySnapshot,
     TaxHarvestingSnapshot,
+    TaxIncomeBreakdownRow,
     TaxIncomeBreakdownSnapshot,
     TaxReconciliationSnapshot,
 )
@@ -29,6 +30,7 @@ from pfetl_analytics_studio.analytics.tax_queries import (
     query_tax_events,
     query_tax_income_breakdown,
     query_tax_reconciliation,
+    resolve_prior_fy,
 )
 from pfetl_analytics_studio.data import (
     CatalogSnapshot,
@@ -88,6 +90,12 @@ class TaxAnalytics:
                         else (avail_fys[0] if avail_fys else (fy or ""))
                     )
                     row = next((r for r in all_rows if str(r.get("FY")) == sel_fy), None)
+                    prior_fy = resolve_prior_fy(avail_fys, sel_fy)
+                    prior_row = (
+                        next((r for r in all_rows if str(r.get("FY")) == prior_fy), None)
+                        if prior_fy
+                        else None
+                    )
                     params = query_fy_parameters(session_reader, sel_fy) if sel_fy else None
                 finally:
                     reset_catalog_snapshot(tok)
@@ -102,7 +110,24 @@ class TaxAnalytics:
                     all_fy_rows=all_rows,
                     diagnostics=(f"No Gold tax summary row found for FY {sel_fy}.",),
                 )
-            kpis = build_tax_kpis(row)
+            kpis = build_tax_kpis(row, prior_row)
+            est_inv = as_float(row.get("Total_Estimated_Investment_Tax")) or 0.0
+            est_led = as_float(row.get("Total_Estimated_Ledger_Tax")) or 0.0
+            tax_credits = as_float(row.get("Total_Tax_Credits")) or 0.0
+            total_liab = as_float(row.get("Total_Indicative_Tax_Liability"))
+            if total_liab is None:
+                total_liab = est_led + est_inv
+            net_pay = as_float(row.get("Indicative_Net_Tax_Payable"))
+            if net_pay is None:
+                net_pay = total_liab + tax_credits
+            total_comp = (
+                bool(row.get("Total_Tax_Estimate_Complete"))
+                if row.get("Total_Tax_Estimate_Complete") is not None
+                else (
+                    bool(row.get("Investment_Tax_Estimate_Complete"))
+                    and bool(row.get("Ledger_Tax_Estimate_Complete"))
+                )
+            )
             return TaxFYSummarySnapshot(
                 state="ready",
                 currency_id=currency_id,
@@ -111,15 +136,14 @@ class TaxAnalytics:
                 indicative=True,
                 total_ledger_income=as_float(row.get("Total_Ledger_Income")) or 0.0,
                 total_investment_gain_loss=as_float(row.get("Total_Investment_Gain_Loss")) or 0.0,
-                total_tax_credits=as_float(row.get("Total_Tax_Credits")) or 0.0,
-                total_estimated_investment_tax=as_float(row.get("Total_Estimated_Investment_Tax"))
-                or 0.0,
+                total_tax_credits=tax_credits,
+                total_estimated_investment_tax=est_inv,
                 investment_tax_estimate_count=int(row.get("Investment_Tax_Estimate_Count") or 0),
                 investment_tax_estimate_missing_count=int(
                     row.get("Investment_Tax_Estimate_Missing_Count") or 0
                 ),
                 investment_tax_estimate_complete=bool(row.get("Investment_Tax_Estimate_Complete")),
-                total_estimated_ledger_tax=as_float(row.get("Total_Estimated_Ledger_Tax")) or 0.0,
+                total_estimated_ledger_tax=est_led,
                 ledger_tax_estimate_count=int(row.get("Ledger_Tax_Estimate_Count") or 0),
                 ledger_tax_estimate_missing_count=int(
                     row.get("Ledger_Tax_Estimate_Missing_Count") or 0
@@ -137,6 +161,11 @@ class TaxAnalytics:
                 )
                 or 0.0,
                 indicative_net_tax_exposure=as_float(row.get("Indicative_Net_Tax_Exposure")) or 0.0,
+                total_indicative_tax_liability=total_liab,
+                indicative_net_tax_payable=net_pay,
+                total_tax_estimate_complete=total_comp,
+                prior_fy=prior_fy,
+                prior_fy_row=prior_row,
                 fy_params=params,
                 kpis=kpis,
                 all_fy_rows=all_rows,
@@ -183,9 +212,19 @@ class TaxAnalytics:
             with duck_reader.session() as session_reader:
                 tok = use_catalog_snapshot(catalog_snapshot)
                 try:
+                    avail_fys = query_available_tax_fys(session_reader)
+                    prior_fy = resolve_prior_fy(avail_fys, fy)
                     rows, srcs, heads = query_tax_income_breakdown(
                         session_reader, fy, source_type=source_type, income_head=income_head
                     )
+                    prior_rows: tuple[TaxIncomeBreakdownRow, ...] = ()
+                    if prior_fy:
+                        prior_rows, _, _ = query_tax_income_breakdown(
+                            session_reader,
+                            prior_fy,
+                            source_type=source_type,
+                            income_head=income_head,
+                        )
                 finally:
                     reset_catalog_snapshot(tok)
             return TaxIncomeBreakdownSnapshot(
@@ -193,6 +232,8 @@ class TaxAnalytics:
                 currency_id=currency_id,
                 fy=fy,
                 rows=rows,
+                prior_fy=prior_fy,
+                prior_rows=prior_rows,
                 available_source_types=srcs,
                 available_income_heads=heads,
             )
@@ -241,7 +282,12 @@ class TaxAnalytics:
             with duck_reader.session() as session_reader:
                 tok = use_catalog_snapshot(catalog_snapshot)
                 try:
+                    avail_fys = query_available_tax_fys(session_reader)
+                    prior_fy = resolve_prior_fy(avail_fys, fy)
                     rows = query_tax_reconciliation(session_reader, fy)
+                    prior_rows = (
+                        query_tax_reconciliation(session_reader, prior_fy) if prior_fy else ()
+                    )
                 finally:
                     reset_catalog_snapshot(tok)
             return TaxReconciliationSnapshot(
@@ -249,6 +295,8 @@ class TaxAnalytics:
                 currency_id=currency_id,
                 fy=fy,
                 rows=rows,
+                prior_fy=prior_fy,
+                prior_rows=prior_rows,
             )
 
         if cache is None:

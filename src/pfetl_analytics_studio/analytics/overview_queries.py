@@ -454,14 +454,46 @@ def query_tax_fy(
     has_credits = table_has_column(
         duck_reader, "gold", "tax_financial_year_summary", "Total_Tax_Credits"
     )
+    has_total_liab = table_has_column(
+        duck_reader, "gold", "tax_financial_year_summary", "Total_Indicative_Tax_Liability"
+    )
+    has_net_payable = table_has_column(
+        duck_reader, "gold", "tax_financial_year_summary", "Indicative_Net_Tax_Payable"
+    )
+    has_total_complete = table_has_column(
+        duck_reader, "gold", "tax_financial_year_summary", "Total_Tax_Estimate_Complete"
+    )
+    has_est_led = table_has_column(
+        duck_reader, "gold", "tax_financial_year_summary", "Total_Estimated_Ledger_Tax"
+    )
+    has_est_inv = table_has_column(
+        duck_reader, "gold", "tax_financial_year_summary", "Total_Estimated_Investment_Tax"
+    )
     credits_expr = 'SUM("Total_Tax_Credits")' if has_credits else "NULL"
+    est_led_expr = 'SUM("Total_Estimated_Ledger_Tax")' if has_est_led else "NULL"
+    est_inv_expr = 'SUM("Total_Estimated_Investment_Tax")' if has_est_inv else "NULL"
+    if has_total_liab:
+        total_liab_expr = 'SUM("Total_Indicative_Tax_Liability")'
+    elif has_est_led and has_est_inv:
+        total_liab_expr = '(COALESCE(SUM("Total_Estimated_Ledger_Tax"), 0) + COALESCE(SUM("Total_Estimated_Investment_Tax"), 0))'
+    else:
+        total_liab_expr = "NULL"
+    net_payable_expr = 'SUM("Indicative_Net_Tax_Payable")' if has_net_payable else "NULL"
+    total_complete_expr = (
+        'BOOL_AND(COALESCE("Total_Tax_Estimate_Complete", FALSE))' if has_total_complete else "NULL"
+    )
     row = duck_reader.fetch_one(
         f"""
         SELECT
+            {total_liab_expr} AS total_tax_liability,
+            {net_payable_expr} AS net_tax_payable,
+            {est_led_expr} AS est_ledger_tax,
+            {est_inv_expr} AS est_inv_tax,
             SUM("Indicative_Net_Tax_Exposure") AS exposure,
             SUM("Indicative_Unrealized_Tax_Liability") AS unrealized_tax,
             SUM("Indicative_Harvestable_Tax_Savings") AS harvest_save,
             {credits_expr} AS tax_credits,
+            {total_complete_expr} AS total_complete,
             BOOL_AND(COALESCE("Investment_Tax_Estimate_Complete", FALSE)) AS inv_ok,
             BOOL_AND(COALESCE("Ledger_Tax_Estimate_Complete", FALSE)) AS led_ok,
             SUM(COALESCE("Investment_Tax_Estimate_Missing_Count", 0)) AS inv_miss,
@@ -477,12 +509,20 @@ def query_tax_fy(
         return None
 
     is_complete = (
-        bool(row.get("inv_ok"))
-        and bool(row.get("led_ok"))
-        and int(row.get("inv_miss") or 0) == 0
-        and int(row.get("led_miss") or 0) == 0
+        bool(row.get("total_complete"))
+        if has_total_complete and row.get("total_complete") is not None
+        else (
+            bool(row.get("inv_ok"))
+            and bool(row.get("led_ok"))
+            and int(row.get("inv_miss") or 0) == 0
+            and int(row.get("led_miss") or 0) == 0
+        )
     )
     return {
+        "total_tax_liability": row.get("total_tax_liability"),
+        "net_tax_payable": row.get("net_tax_payable"),
+        "est_ledger_tax": row.get("est_ledger_tax"),
+        "est_inv_tax": row.get("est_inv_tax"),
         "exposure": row.get("exposure"),
         "unrealized_tax": row.get("unrealized_tax"),
         "harvest_save": row.get("harvest_save"),
