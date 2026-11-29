@@ -118,7 +118,9 @@ def build_tax_indicative_exposure_figure(
     labels = ["Unrealized Tax-If-Sold", "Harvest Tax Savings", "Indicative Net Exposure"]
     vals = [unr, sav, net]
     y_ticks = currency_ticks(vals, currency_id, include_zero=True)
-    layout = studio_plotly_layout(height=340, y_ticks=y_ticks, x_axis_type="category")
+    layout = studio_plotly_layout(
+        height=340, y_ticks=y_ticks, x_axis_type="category", x_categories=labels
+    )
     layout["showlegend"] = False
     return {
         "data": [
@@ -535,7 +537,7 @@ def build_tax_harvesting_holding_figure(
     losses = [buckets[c][1] for c in cats]
     y_ticks = currency_ticks([0.0, *mvs, *losses], currency_id, include_zero=True)
     layout = studio_plotly_layout(
-        height=360, barmode="group", y_ticks=y_ticks, x_axis_type="category"
+        height=360, barmode="group", y_ticks=y_ticks, x_axis_type="category", x_categories=cats
     )
     return {
         "data": [
@@ -552,6 +554,451 @@ def build_tax_harvesting_holding_figure(
                 "y": losses,
                 "name": "Unrealized Loss / Gain",
                 "marker": {"color": "#FBBF24"},
+            },
+        ],
+        "layout": layout,
+    }
+
+
+def build_tax_waterfall_figure(
+    summary: Any,
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Waterfall bridging Ledger Tax + Inv. Tax -> Total Liability -> Credits -> Net Payable."""
+    led = float(getattr(summary, "total_estimated_ledger_tax", 0.0) or 0.0)
+    inv = float(getattr(summary, "total_estimated_investment_tax", 0.0) or 0.0)
+    total_liab = float(getattr(summary, "total_indicative_tax_liability", 0.0) or (led + inv))
+    tax_credits = float(getattr(summary, "total_tax_credits", 0.0) or 0.0)
+    net_pay = float(
+        getattr(summary, "indicative_net_tax_payable", 0.0) or (total_liab + tax_credits)
+    )
+    if led == 0 and inv == 0 and tax_credits == 0 and net_pay == 0:
+        return None
+    labels = ["Ledger Tax", "Inv. Tax", "Total Liability", "Tax Credits (TDS)", "Net Payable"]
+    y_vals = [led, inv, total_liab, tax_credits, net_pay]
+    measures = ["relative", "relative", "total", "relative", "total"]
+    y_ticks = currency_ticks([0.0, led, total_liab, net_pay], currency_id, include_zero=True)
+    layout = studio_plotly_layout(
+        height=340, y_ticks=y_ticks, x_axis_type="category", x_categories=labels
+    )
+    layout["showlegend"] = False
+    return {
+        "data": [
+            {
+                "type": "waterfall",
+                "x": labels,
+                "y": y_vals,
+                "measure": measures,
+                "connector": {"line": {"color": "rgba(148, 163, 184, 0.35)"}},
+                "increasing": {"marker": {"color": "#F87171"}},
+                "decreasing": {"marker": {"color": "#34D399"}},
+                "totals": {"marker": {"color": "#38BDF8"}},
+                "customdata": [format_currency(v, currency_id) for v in y_vals],
+                "hovertemplate": "%{x}<br>%{customdata}<extra></extra>",
+            }
+        ],
+        "layout": layout,
+    }
+
+
+def build_tax_multi_fy_liability_figure(
+    all_fy_rows: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build multi-FY Gross Tax Liability vs Credits vs Net Payable & Effective Tax Rate %."""
+    if not all_fy_rows:
+        return None
+    fys = [str(r.get("FY", "")) for r in all_fy_rows]
+    gross = [
+        float(
+            r.get("Total_Indicative_Tax_Liability")
+            if r.get("Total_Indicative_Tax_Liability") is not None
+            else (
+                float(r.get("Total_Estimated_Ledger_Tax") or 0.0)
+                + float(r.get("Total_Estimated_Investment_Tax") or 0.0)
+            )
+        )
+        for r in all_fy_rows
+    ]
+    credits_abs = [abs(float(r.get("Total_Tax_Credits") or 0.0)) for r in all_fy_rows]
+    net_pay = [
+        float(
+            r.get("Indicative_Net_Tax_Payable")
+            if r.get("Indicative_Net_Tax_Payable") is not None
+            else (g + float(r.get("Total_Tax_Credits") or 0.0))
+        )
+        for g, r in zip(gross, all_fy_rows, strict=True)
+    ]
+    eff_rates: list[float] = []
+    for g, r in zip(gross, all_fy_rows, strict=True):
+        base = max(
+            0.0,
+            float(r.get("Total_Ledger_Income") or 0.0)
+            + float(r.get("Total_Investment_Gain_Loss") or 0.0),
+        )
+        eff_rates.append(round((g / base) * 100.0, 2) if base > 0 else 0.0)
+
+    y_ticks = currency_ticks([0.0, *gross, *credits_abs, *net_pay], currency_id, include_zero=True)
+    y2_ticks = numeric_ticks([0.0, *eff_rates, 10.0], suffix="%")
+    layout = studio_plotly_layout(
+        height=340,
+        barmode="group",
+        y_ticks=y_ticks,
+        y2_suffix="%",
+        y2_ticks=y2_ticks,
+        x_axis_type="category",
+        x_categories=fys,
+    )
+    return {
+        "data": [
+            {
+                "type": "bar",
+                "x": fys,
+                "y": gross,
+                "name": "Gross Tax Liability",
+                "marker": {"color": "#F87171"},
+            },
+            {
+                "type": "bar",
+                "x": fys,
+                "y": credits_abs,
+                "name": "Tax Credits (TDS)",
+                "marker": {"color": "#34D399"},
+            },
+            {
+                "type": "bar",
+                "x": fys,
+                "y": net_pay,
+                "name": "Net Tax Payable",
+                "marker": {"color": "#38BDF8"},
+            },
+            {
+                "type": "scatter",
+                "mode": "lines+markers",
+                "x": fys,
+                "y": eff_rates,
+                "name": "Effective Rate %",
+                "yaxis": "y2",
+                "line": {"color": "#FBBF24", "width": 2.5},
+                "marker": {"size": 7},
+            },
+        ],
+        "layout": layout,
+    }
+
+
+def build_tax_breakdown_yoy_figure(
+    rows: Sequence[Any],
+    prior_rows: Sequence[Any],
+    fy: str,
+    prior_fy: str | None,
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Selected FY vs Prior FY comparison grouped by Income Head."""
+    if not rows:
+        return None
+    cur_map: dict[str, float] = {}
+    for r in rows:
+        ih = str(getattr(r, "income_head", "") or "Other")
+        cur_map[ih] = cur_map.get(ih, 0.0) + float(getattr(r, "event_amount_inr", 0.0) or 0.0)
+    prev_map: dict[str, float] = {}
+    for r in prior_rows:
+        ih = str(getattr(r, "income_head", "") or "Other")
+        prev_map[ih] = prev_map.get(ih, 0.0) + float(getattr(r, "event_amount_inr", 0.0) or 0.0)
+
+    heads = sorted(
+        set(cur_map.keys()) | set(prev_map.keys()),
+        key=lambda k: abs(cur_map.get(k, 0.0)),
+        reverse=True,
+    )
+    cur_vals = [cur_map.get(h, 0.0) for h in heads]
+    prev_vals = [prev_map.get(h, 0.0) for h in heads]
+    y_ticks = currency_ticks([0.0, *cur_vals, *prev_vals], currency_id, include_zero=True)
+    layout = studio_plotly_layout(
+        height=340,
+        barmode="group",
+        y_ticks=y_ticks,
+        x_axis_type="category",
+        x_categories=heads,
+    )
+    traces: list[dict[str, Any]] = [
+        {
+            "type": "bar",
+            "x": heads,
+            "y": cur_vals,
+            "name": f"FY {fy}",
+            "marker": {"color": "#38BDF8"},
+        }
+    ]
+    if prior_fy and prior_rows:
+        traces.append(
+            {
+                "type": "bar",
+                "x": heads,
+                "y": prev_vals,
+                "name": f"FY {prior_fy} (Prior)",
+                "marker": {"color": "#64748B"},
+            }
+        )
+    return {"data": traces, "layout": layout}
+
+
+def build_tax_effective_rate_figure(
+    rows: Sequence[Any],
+) -> dict[str, Any] | None:
+    """Build horizontal bar of effective tax rate % across top Tax Sub-Heads."""
+    rates: list[tuple[str, float]] = []
+    for r in rows:
+        amt = float(getattr(r, "event_amount_inr", 0.0) or 0.0)
+        tax = float(getattr(r, "estimated_tax_inr", 0.0) or 0.0)
+        if amt > 0.0 and tax != 0.0:
+            lbl = f"{getattr(r, 'tax_sub_head', '')} ({getattr(r, 'source_type', '')})"[:30]
+            rates.append((lbl, round((tax / amt) * 100.0, 2)))
+    if not rates:
+        return None
+    rates.sort(key=lambda x: x[1], reverse=True)
+    top = list(reversed(rates[:10]))
+    labels = [x[0] for x in top]
+    vals = [x[1] for x in top]
+    x_ticks = numeric_ticks([0.0, *vals], suffix="%")
+    layout = studio_plotly_layout(height=340, horizontal_bars=True)
+    if x_ticks is not None:
+        layout["xaxis"]["tickmode"] = "array"
+        layout["xaxis"]["tickvals"] = x_ticks[0]
+        layout["xaxis"]["ticktext"] = x_ticks[1]
+    layout["showlegend"] = False
+    return {
+        "data": [
+            {
+                "type": "bar",
+                "orientation": "h",
+                "y": labels,
+                "x": vals,
+                "marker": {"color": "#A78BFA"},
+                "hovertemplate": "%{y}<br>Eff. Rate: <b>%{x:.2f}%</b><extra></extra>",
+            }
+        ],
+        "layout": layout,
+    }
+
+
+def build_tax_recon_liability_figure(
+    rows: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build horizontal grouped bars of Total Liability, Tax Credits & Net Payable by Sub-Head."""
+    top = [
+        r
+        for r in rows
+        if abs(float(getattr(r, "total_indicative_tax_liability", 0.0) or 0.0)) > 0
+        or abs(float(getattr(r, "tax_credit_amount", 0.0) or 0.0)) > 0
+    ][:10]
+    if not top:
+        return None
+    top.reverse()
+    labels = [str(getattr(r, "tax_sub_head", ""))[:28] for r in top]
+    liab = [float(getattr(r, "total_indicative_tax_liability", 0.0) or 0.0) for r in top]
+    cred = [float(getattr(r, "tax_credit_amount", 0.0) or 0.0) for r in top]
+    net_p = [float(getattr(r, "indicative_net_tax_payable", 0.0) or 0.0) for r in top]
+    x_ticks = currency_ticks([0.0, *liab, *cred, *net_p], currency_id, include_zero=True)
+    layout = studio_plotly_layout(
+        height=340, barmode="group", horizontal_bars=True, x_currency_ticks=x_ticks
+    )
+    return {
+        "data": [
+            {
+                "type": "bar",
+                "orientation": "h",
+                "y": labels,
+                "x": liab,
+                "name": "Total Tax Liability",
+                "marker": {"color": "#F87171"},
+            },
+            {
+                "type": "bar",
+                "orientation": "h",
+                "y": labels,
+                "x": cred,
+                "name": "Tax Credits (TDS)",
+                "marker": {"color": "#34D399"},
+            },
+            {
+                "type": "bar",
+                "orientation": "h",
+                "y": labels,
+                "x": net_p,
+                "name": "Net Payable",
+                "marker": {"color": "#38BDF8"},
+            },
+        ],
+        "layout": layout,
+    }
+
+
+def build_tax_recon_yoy_figure(
+    rows: Sequence[Any],
+    prior_rows: Sequence[Any],
+    fy: str,
+    prior_fy: str | None,
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Selected FY vs Prior FY Total Tax Liability comparison by Tax Sub-Head."""
+    if not rows or not prior_fy or not prior_rows:
+        return None
+    cur_map = {
+        str(getattr(r, "tax_sub_head", "")): float(
+            getattr(r, "total_indicative_tax_liability", 0.0) or 0.0
+        )
+        for r in rows
+    }
+    prev_map = {
+        str(getattr(r, "tax_sub_head", "")): float(
+            getattr(r, "total_indicative_tax_liability", 0.0) or 0.0
+        )
+        for r in prior_rows
+    }
+    subs = sorted(
+        set(cur_map.keys()) | set(prev_map.keys()),
+        key=lambda k: max(abs(cur_map.get(k, 0.0)), abs(prev_map.get(k, 0.0))),
+        reverse=True,
+    )[:8]
+    if not subs:
+        return None
+    disp = [f"{s[:18]}…" if len(s) > 19 else s for s in subs]
+    cur_v = [cur_map.get(s, 0.0) for s in subs]
+    prev_v = [prev_map.get(s, 0.0) for s in subs]
+    y_ticks = currency_ticks([0.0, *cur_v, *prev_v], currency_id, include_zero=True)
+    layout = studio_plotly_layout(
+        height=340, barmode="group", y_ticks=y_ticks, x_axis_type="category", x_categories=disp
+    )
+    return {
+        "data": [
+            {
+                "type": "bar",
+                "x": disp,
+                "y": cur_v,
+                "name": f"FY {fy}",
+                "marker": {"color": "#38BDF8"},
+            },
+            {
+                "type": "bar",
+                "x": disp,
+                "y": prev_v,
+                "name": f"FY {prior_fy} (Prior)",
+                "marker": {"color": "#64748B"},
+            },
+        ],
+        "layout": layout,
+    }
+
+
+def build_tax_events_subhead_figure(
+    events: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build horizontal bars of Top 10 Tax Sub-Heads by Event Amount & Estimated Tax."""
+    if not events:
+        return None
+    agg: dict[str, tuple[float, float]] = {}
+    for ev in events:
+        sub = str(getattr(ev, "tax_sub_head", "") or "Unknown")
+        a0, t0 = agg.get(sub, (0.0, 0.0))
+        agg[sub] = (
+            a0 + float(getattr(ev, "amount_inr", 0.0) or 0.0),
+            t0 + float(getattr(ev, "estimated_tax", 0.0) or 0.0),
+        )
+    ranked = sorted(agg.items(), key=lambda kv: abs(kv[1][0]), reverse=True)[:10]
+    ranked.reverse()
+    labels = [k[:26] for k, _ in ranked]
+    amts = [v[0] for _, v in ranked]
+    taxes = [v[1] for _, v in ranked]
+    x_ticks = currency_ticks([0.0, *amts, *taxes], currency_id, include_zero=True)
+    layout = studio_plotly_layout(
+        height=340, barmode="group", horizontal_bars=True, x_currency_ticks=x_ticks
+    )
+    return {
+        "data": [
+            {
+                "type": "bar",
+                "orientation": "h",
+                "y": labels,
+                "x": amts,
+                "name": "Event Amount",
+                "marker": {"color": "#38BDF8"},
+            },
+            {
+                "type": "bar",
+                "orientation": "h",
+                "y": labels,
+                "x": taxes,
+                "name": "Estimated Tax",
+                "marker": {"color": "#F87171"},
+            },
+        ],
+        "layout": layout,
+    }
+
+
+def build_tax_events_cumulative_figure(
+    events: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build monthly cumulative Estimated Tax vs Tax Credits trajectory."""
+    if not events:
+        return None
+    monthly: dict[str, tuple[float, float]] = {}
+    for ev in events:
+        dt = getattr(ev, "event_date", None)
+        if dt is None:
+            continue
+        m_key = dt.strftime("%Y-%m")
+        t_cur, c_cur = monthly.get(m_key, (0.0, 0.0))
+        src = str(getattr(ev, "source_type", "") or "").upper()
+        amt = float(getattr(ev, "amount_inr", 0.0) or 0.0)
+        est = float(getattr(ev, "estimated_tax", 0.0) or 0.0)
+        if src == "TAX_CREDIT":
+            c_cur += abs(amt)
+        else:
+            t_cur += est
+        monthly[m_key] = (t_cur, c_cur)
+    if not monthly:
+        return None
+    months = sorted(monthly.keys())
+    cum_tax: list[float] = []
+    cum_cred: list[float] = []
+    run_t = 0.0
+    run_c = 0.0
+    for m in months:
+        t_m, c_m = monthly[m]
+        run_t += t_m
+        run_c += c_m
+        cum_tax.append(round(run_t, 2))
+        cum_cred.append(round(run_c, 2))
+    y_ticks = currency_ticks([0.0, *cum_tax, *cum_cred], currency_id, include_zero=True)
+    layout = studio_plotly_layout(
+        height=340, y_ticks=y_ticks, x_axis_type="category", x_categories=months
+    )
+    return {
+        "data": [
+            {
+                "type": "scatter",
+                "mode": "lines+markers",
+                "x": months,
+                "y": cum_tax,
+                "name": "Cumulative Est. Tax",
+                "line": {"color": "#F87171", "width": 2.5},
+                "fill": "tozeroy",
+                "fillcolor": "rgba(248, 113, 113, 0.12)",
+            },
+            {
+                "type": "scatter",
+                "mode": "lines+markers",
+                "x": months,
+                "y": cum_cred,
+                "name": "Cumulative Credits (TDS)",
+                "line": {"color": "#34D399", "width": 2.5},
+                "fill": "tozeroy",
+                "fillcolor": "rgba(52, 211, 153, 0.12)",
             },
         ],
         "layout": layout,

@@ -23,9 +23,13 @@ from pfetl_analytics_studio.ui import (
     BadgeTone,
     TableColumn,
     bounded_data_table,
+    build_tax_breakdown_yoy_figure,
     build_tax_completeness_figure,
     build_tax_composition_donut_figure,
+    build_tax_effective_rate_figure,
+    build_tax_events_cumulative_figure,
     build_tax_events_status_source_figure,
+    build_tax_events_subhead_figure,
     build_tax_events_timeline_figure,
     build_tax_fy_readiness_figure,
     build_tax_fy_trend_figure,
@@ -33,8 +37,12 @@ from pfetl_analytics_studio.ui import (
     build_tax_harvesting_holding_figure,
     build_tax_head_breakdown_figure,
     build_tax_indicative_exposure_figure,
+    build_tax_multi_fy_liability_figure,
     build_tax_recon_bridge_figure,
+    build_tax_recon_liability_figure,
+    build_tax_recon_yoy_figure,
     build_tax_source_type_figure,
+    build_tax_waterfall_figure,
     chart_panel,
     empty_state_panel,
     error_state_panel,
@@ -170,6 +178,16 @@ def render_tax_page(  # pylint: disable=too-many-statements
                     _render_kpi_grid(summary.kpis, currency_id)
                     with ui.element("div").classes("studio-chart-grid w-full mb-4"):
                         _render_chart_card(
+                            f"FY {active_fy} Tax Liability to Net Payable Waterfall",
+                            build_tax_waterfall_figure(summary, currency_id),
+                            "gold.tax_financial_year_summary",
+                        )
+                        _render_chart_card(
+                            "Multi-FY Gross Tax vs Credits & Effective Rate",
+                            build_tax_multi_fy_liability_figure(summary.all_fy_rows, currency_id),
+                            "gold.tax_financial_year_summary",
+                        )
+                        _render_chart_card(
                             "Multi-FY Tax & Income Trend",
                             build_tax_fy_trend_figure(summary.all_fy_rows, currency_id),
                             "gold.tax_financial_year_summary",
@@ -189,6 +207,7 @@ def render_tax_page(  # pylint: disable=too-many-statements
                             build_tax_fy_readiness_figure(summary.all_fy_rows),
                             "gold.tax_financial_year_summary",
                         )
+                    _render_multi_fy_comparison_table(summary.all_fy_rows, active_fy, currency_id)
                     _render_fy_params_card(summary.fy_params, active_fy, currency_id)
 
         def _ensure_tab_rendered(tab_key: str) -> None:
@@ -393,49 +412,211 @@ def _render_breakdown_body(snap: Any, fy: str, currency_id: str) -> None:
         )
         return
 
-    with ui.element("div").classes("studio-chart-grid w-full mb-4"):
-        _render_chart_card(
-            f"FY {fy} Tax Sub-Head Breakdown",
-            build_tax_head_breakdown_figure(snap.rows, currency_id),
-            "gold.tax_income_breakdown",
+    prior_fy = getattr(snap, "prior_fy", None)
+    prior_rows: tuple[Any, ...] = tuple(getattr(snap, "prior_rows", ()) or ())
+    prior_by_key = {(r.income_head, r.tax_sub_head, r.source_type): r for r in prior_rows}
+
+    filter_state: dict[str, str] = {"src": "ALL", "head": "ALL"}
+    body_box = ui.column().classes("w-full gap-4")
+
+    with ui.row().classes("w-full items-center gap-2 flex-wrap mb-3"):
+        src_sel = (
+            ui.select(
+                options={"ALL": "All Sources", **{s: s for s in snap.available_source_types}},
+                value="ALL",
+                label="Source Type",
+            )
+            .props("dense outlined dark")
+            .classes("w-44")
         )
-        _render_chart_card(
-            f"FY {fy} Tax by Source Type",
-            build_tax_source_type_figure(snap.rows, currency_id),
-            "gold.tax_income_breakdown",
+        head_sel = (
+            ui.select(
+                options={"ALL": "All Income Heads", **{h: h for h in snap.available_income_heads}},
+                value="ALL",
+                label="Income Head",
+            )
+            .props("dense outlined dark")
+            .classes("w-52")
         )
 
-    cols = [
-        TableColumn(name="head", label="Income Head", field="head", align="left"),
-        TableColumn(name="sub", label="Tax Sub-Head", field="sub", align="left"),
-        TableColumn(name="src", label="Source", field="src", align="left"),
-        TableColumn(name="amt", label="Event Amount", field="amt", align="right"),
-        TableColumn(name="tax", label="Est. Tax", field="tax", align="right"),
-        TableColumn(name="comp", label="Complete", field="comp", align="left"),
-        TableColumn(name="ev", label="Events", field="ev", align="right"),
-        TableColumn(name="chk", label="Check Req", field="chk", align="right"),
-    ]
-    rows = [
-        {
-            "head": r.income_head,
-            "sub": r.tax_sub_head,
-            "src": r.source_type,
-            "amt": format_currency(r.event_amount_inr, currency_id),
-            "tax": format_currency(r.estimated_tax_inr, currency_id),
-            "comp": "Yes"
-            if r.estimated_tax_complete
-            else f"No ({r.estimated_tax_missing_count} miss)",
-            "ev": str(r.event_count),
-            "chk": str(r.check_required_count),
-        }
-        for r in snap.rows
-    ]
-    bounded_data_table(
-        title=f"Tax Income Breakdown — FY {fy} ({len(rows)})",
-        columns=cols,
-        rows=rows,
-        pagination=15,
-    )
+    def _draw_breakdown() -> None:
+        cur_rows = [
+            r
+            for r in snap.rows
+            if (filter_state["src"] == "ALL" or r.source_type == filter_state["src"])
+            and (filter_state["head"] == "ALL" or r.income_head == filter_state["head"])
+        ]
+        prev_rows = [
+            r
+            for r in prior_rows
+            if (filter_state["src"] == "ALL" or r.source_type == filter_state["src"])
+            and (filter_state["head"] == "ALL" or r.income_head == filter_state["head"])
+        ]
+
+        tot_amt = sum(r.event_amount_inr for r in cur_rows)
+        tot_tax = sum(r.estimated_tax_inr for r in cur_rows)
+        tot_ev = sum(r.event_count for r in cur_rows)
+        tot_miss = sum(r.estimated_tax_missing_count for r in cur_rows)
+        tot_chk = sum(r.check_required_count for r in cur_rows)
+        eff_rate = (tot_tax / tot_amt) if tot_amt > 0 else None
+        prev_amt = sum(r.event_amount_inr for r in prev_rows) if prev_rows else None
+        prev_tax = sum(r.estimated_tax_inr for r in prev_rows) if prev_rows else None
+        yoy_amt_pct = (
+            ((tot_amt - prev_amt) / abs(prev_amt)) if prev_amt not in (None, 0.0) else None
+        )
+        yoy_tax_pct = (
+            ((tot_tax - prev_tax) / abs(prev_tax)) if prev_tax not in (None, 0.0) else None
+        )
+
+        head_totals: dict[str, float] = {}
+        for r in cur_rows:
+            head_totals[r.income_head] = head_totals.get(r.income_head, 0.0) + r.event_amount_inr
+        top_head, top_head_amt = (
+            max(head_totals.items(), key=lambda kv: abs(kv[1])) if head_totals else ("—", 0.0)
+        )
+        top_sub_row = max(cur_rows, key=lambda r: abs(r.estimated_tax_inr)) if cur_rows else None
+
+        body_box.clear()
+        with body_box:
+            with ui.element("div").classes("studio-kpi-grid w-full"):
+                kpi_card(
+                    title="Filtered Event Amount",
+                    value=format_currency(tot_amt, currency_id, compact=True),
+                    subtitle=f"{len(cur_rows)} sub-head rows · {tot_ev} events",
+                    delta=(
+                        f"{'+' if (yoy_amt_pct or 0) >= 0 else ''}{yoy_amt_pct * 100:.1f}% vs FY {prior_fy}"
+                        if yoy_amt_pct is not None and prior_fy
+                        else None
+                    ),
+                    delta_tone=BadgeTone.INFO if (yoy_amt_pct or 0) >= 0 else BadgeTone.WARNING,
+                    icon="payments",
+                )
+                kpi_card(
+                    title="Total Estimated Tax",
+                    value=format_currency(tot_tax, currency_id, compact=True),
+                    subtitle="Aggregated across filtered sub-heads",
+                    delta=(
+                        f"{'+' if (yoy_tax_pct or 0) >= 0 else ''}{yoy_tax_pct * 100:.1f}% vs FY {prior_fy}"
+                        if yoy_tax_pct is not None and prior_fy
+                        else None
+                    ),
+                    delta_tone=BadgeTone.WARNING if (yoy_tax_pct or 0) > 0 else BadgeTone.SUCCESS,
+                    icon="receipt_long",
+                )
+                kpi_card(
+                    title="Effective Tax Rate",
+                    value=format_percent(eff_rate) if eff_rate is not None else "—",
+                    subtitle="Estimated Tax / Positive Event Amount",
+                    icon="percent",
+                )
+                kpi_card(
+                    title="Top Income Head",
+                    value=top_head,
+                    subtitle=f"Amount: {format_currency(top_head_amt, currency_id, compact=True)}",
+                    icon="category",
+                )
+                kpi_card(
+                    title="Top Tax Sub-Head",
+                    value=(top_sub_row.tax_sub_head[:22] if top_sub_row else "—"),
+                    subtitle=(
+                        f"Est. Tax: {format_currency(top_sub_row.estimated_tax_inr, currency_id, compact=True)}"
+                        if top_sub_row
+                        else "No sub-head data"
+                    ),
+                    icon="label",
+                )
+                kpi_card(
+                    title="Estimate Coverage",
+                    value=f"{tot_ev - tot_miss}/{tot_ev}",
+                    subtitle="Complete" if tot_miss == 0 else f"{tot_miss} missing estimates",
+                    breakups=[("Check Req", str(tot_chk))],
+                    icon="fact_check",
+                )
+
+            with ui.element("div").classes("studio-chart-grid w-full"):
+                _render_chart_card(
+                    f"FY {fy} vs Prior FY {prior_fy or 'N/A'} by Income Head",
+                    build_tax_breakdown_yoy_figure(cur_rows, prev_rows, fy, prior_fy, currency_id),
+                    "gold.tax_income_breakdown",
+                )
+                _render_chart_card(
+                    f"FY {fy} Tax Sub-Head Breakdown",
+                    build_tax_head_breakdown_figure(cur_rows, currency_id),
+                    "gold.tax_income_breakdown",
+                )
+                _render_chart_card(
+                    f"FY {fy} Effective Tax Rate by Sub-Head",
+                    build_tax_effective_rate_figure(cur_rows),
+                    "gold.tax_income_breakdown",
+                )
+                _render_chart_card(
+                    f"FY {fy} Tax by Source Type",
+                    build_tax_source_type_figure(cur_rows, currency_id),
+                    "gold.tax_income_breakdown",
+                )
+
+            cols = [
+                TableColumn(name="head", label="Income Head", field="head", align="left"),
+                TableColumn(name="sub", label="Tax Sub-Head", field="sub", align="left"),
+                TableColumn(name="src", label="Source", field="src", align="left"),
+                TableColumn(name="amt", label="Event Amount", field="amt", align="right"),
+                TableColumn(
+                    name="prev_amt",
+                    label=f"Prior ({prior_fy or '—'})",
+                    field="prev_amt",
+                    align="right",
+                ),
+                TableColumn(name="yoy", label="YoY Δ", field="yoy", align="right"),
+                TableColumn(name="tax", label="Est. Tax", field="tax", align="right"),
+                TableColumn(name="rate", label="Eff. Rate", field="rate", align="right"),
+                TableColumn(name="comp", label="Complete", field="comp", align="left"),
+                TableColumn(name="ev", label="Ready/Ev", field="ev", align="right"),
+                TableColumn(name="chk", label="Check Req", field="chk", align="right"),
+            ]
+            rows: list[dict[str, str]] = []
+            for r in cur_rows:
+                pr = prior_by_key.get((r.income_head, r.tax_sub_head, r.source_type))
+                p_amt = pr.event_amount_inr if pr is not None else None
+                yoy_str = (
+                    f"{((r.event_amount_inr - p_amt) / abs(p_amt)) * 100:+.1f}%"
+                    if p_amt not in (None, 0.0)
+                    else "—"
+                )
+                eff = (r.estimated_tax_inr / r.event_amount_inr) if r.event_amount_inr > 0 else None
+                rows.append(
+                    {
+                        "head": r.income_head,
+                        "sub": r.tax_sub_head,
+                        "src": r.source_type,
+                        "amt": format_currency(r.event_amount_inr, currency_id),
+                        "prev_amt": format_currency(p_amt, currency_id)
+                        if p_amt is not None
+                        else "—",
+                        "yoy": yoy_str,
+                        "tax": format_currency(r.estimated_tax_inr, currency_id),
+                        "rate": format_percent(eff) if eff is not None else "—",
+                        "comp": "Yes"
+                        if r.estimated_tax_complete
+                        else f"No ({r.estimated_tax_missing_count} miss)",
+                        "ev": f"{r.ready_count}/{r.event_count}",
+                        "chk": str(r.check_required_count),
+                    }
+                )
+            bounded_data_table(
+                title=f"Tax Income Breakdown — FY {fy} ({len(rows)})",
+                columns=cols,
+                rows=rows,
+                pagination=15,
+            )
+
+    def _on_filter(_evt: Any) -> None:
+        filter_state["src"] = str(src_sel.value or "ALL")
+        filter_state["head"] = str(head_sel.value or "ALL")
+        _draw_breakdown()
+
+    src_sel.on_value_change(_on_filter)
+    head_sel.on_value_change(_on_filter)
+    _draw_breakdown()
 
 
 def _load_reconciliation_tab(
@@ -503,7 +684,87 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
         )
         return
 
+    prior_fy = getattr(snap, "prior_fy", None)
+    prior_rows: tuple[Any, ...] = tuple(getattr(snap, "prior_rows", ()) or ())
+    tot_liab = sum(r.total_indicative_tax_liability for r in snap.rows)
+    tot_cred = sum(r.tax_credit_amount for r in snap.rows)
+    tot_net = sum(r.indicative_net_tax_payable for r in snap.rows)
+    tot_led = sum(r.ledger_tax_event_amount for r in snap.rows)
+    tot_qnt = sum(r.quant_realized_gain_loss for r in snap.rows)
+    tot_diff = sum(r.investment_source_difference_inr for r in snap.rows)
+    tot_excl = sum(r.excluded_non_taxable_amount for r in snap.rows)
+    tot_excl_inv = sum(r.excluded_investment_ledger_amount for r in snap.rows)
+    tot_cred_ev = sum(r.tax_credit_event_count for r in snap.rows)
+    tot_chk_ev = sum(r.check_required_count for r in snap.rows)
+    comp_subs = sum(1 for r in snap.rows if r.total_tax_estimate_complete)
+    prev_liab = sum(r.total_indicative_tax_liability for r in prior_rows) if prior_rows else None
+    yoy_liab = ((tot_liab - prev_liab) / abs(prev_liab)) if prev_liab not in (None, 0.0) else None
+
+    with ui.element("div").classes("studio-kpi-grid w-full mb-4"):
+        kpi_card(
+            title="Total Tax Liability",
+            value=format_currency(tot_liab, currency_id, compact=True),
+            subtitle="Reconciled across all sub-heads",
+            delta=(
+                f"{'+' if (yoy_liab or 0) >= 0 else ''}{yoy_liab * 100:.1f}% vs FY {prior_fy}"
+                if yoy_liab is not None and prior_fy
+                else None
+            ),
+            delta_tone=BadgeTone.WARNING if (yoy_liab or 0) > 0 else BadgeTone.INFO,
+            icon="account_balance",
+        )
+        kpi_card(
+            title="Net Tax Payable",
+            value=format_currency(tot_net, currency_id, compact=True),
+            subtitle="Gross liability net of TDS/credits",
+            breakups=[("Gross", format_currency(tot_liab, currency_id, compact=True))],
+            icon="savings",
+        )
+        kpi_card(
+            title="Total Tax Credits (TDS)",
+            value=format_currency(tot_cred, currency_id, compact=True),
+            subtitle=f"{tot_cred_ev} tax credit events",
+            icon="verified",
+        )
+        kpi_card(
+            title="Ledger vs Quant Base",
+            value=format_currency(tot_led, currency_id, compact=True),
+            subtitle="Ledger tax events vs Quant realized P&L",
+            breakups=[
+                ("Quant P&L", format_currency(tot_qnt, currency_id, compact=True)),
+                ("Source Diff", format_currency(tot_diff, currency_id, compact=True)),
+            ],
+            icon="compare_arrows",
+        )
+        kpi_card(
+            title="Excluded Amounts",
+            value=format_currency(tot_excl + tot_excl_inv, currency_id, compact=True),
+            subtitle="Non-taxable & investment ledger exclusions",
+            breakups=[
+                ("Non-Taxable", format_currency(tot_excl, currency_id, compact=True)),
+                ("Inv. Ledger", format_currency(tot_excl_inv, currency_id, compact=True)),
+            ],
+            icon="filter_alt_off",
+        )
+        kpi_card(
+            title="Sub-Head Completeness",
+            value=f"{comp_subs}/{len(snap.rows)}",
+            subtitle="Sub-heads with complete tax estimates",
+            breakups=[("Check Req", str(tot_chk_ev))],
+            icon="fact_check",
+        )
+
     with ui.element("div").classes("studio-chart-grid w-full mb-4"):
+        _render_chart_card(
+            f"FY {fy} Tax Liability vs Credits vs Net Payable",
+            build_tax_recon_liability_figure(snap.rows, currency_id),
+            "gold.tax_reconciliation",
+        )
+        _render_chart_card(
+            f"FY {fy} vs Prior FY {prior_fy or 'N/A'} Tax Liability",
+            build_tax_recon_yoy_figure(snap.rows, prior_rows, fy, prior_fy, currency_id),
+            "gold.tax_reconciliation",
+        )
         _render_chart_card(
             f"FY {fy} Ledger vs Quant Bridge",
             build_tax_recon_bridge_figure(snap.rows, currency_id),
@@ -520,10 +781,14 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
         TableColumn(name="led", label="Ledger Amt", field="led", align="right"),
         TableColumn(name="qnt", label="Quant P&L", field="qnt", align="right"),
         TableColumn(name="diff", label="Source Diff", field="diff", align="right"),
-        TableColumn(name="excl", label="Excluded Non-Tax", field="excl", align="right"),
+        TableColumn(name="excl", label="Excl. Non-Tax", field="excl", align="right"),
+        TableColumn(name="excl_i", label="Excl. Inv", field="excl_i", align="right"),
+        TableColumn(name="tot_l", label="Total Liab", field="tot_l", align="right"),
         TableColumn(name="cred", label="Tax Credits", field="cred", align="right"),
-        TableColumn(name="est_l", label="Est. Ledger Tax", field="est_l", align="right"),
-        TableColumn(name="est_i", label="Est. Inv Tax", field="est_i", align="right"),
+        TableColumn(name="net_p", label="Net Payable", field="net_p", align="right"),
+        TableColumn(name="comp", label="Est. Complete", field="comp", align="left"),
+        TableColumn(name="cnts", label="L / Q / C Ev", field="cnts", align="right"),
+        TableColumn(name="chk", label="Check Req", field="chk", align="right"),
     ]
     rows = [
         {
@@ -532,9 +797,13 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
             "qnt": format_currency(r.quant_realized_gain_loss, currency_id),
             "diff": format_currency(r.investment_source_difference_inr, currency_id),
             "excl": format_currency(r.excluded_non_taxable_amount, currency_id),
+            "excl_i": format_currency(r.excluded_investment_ledger_amount, currency_id),
+            "tot_l": format_currency(r.total_indicative_tax_liability, currency_id),
             "cred": format_currency(r.tax_credit_amount, currency_id),
-            "est_l": format_currency(r.estimated_ledger_tax, currency_id),
-            "est_i": format_currency(r.estimated_investment_tax, currency_id),
+            "net_p": format_currency(r.indicative_net_tax_payable, currency_id),
+            "comp": "Yes" if r.total_tax_estimate_complete else "Partial",
+            "cnts": f"{r.ledger_event_count}/{r.quant_event_count}/{r.tax_credit_event_count}",
+            "chk": str(r.check_required_count),
         }
         for r in snap.rows
     ]
@@ -681,6 +950,44 @@ def _render_events_and_harvest_body(
         asyncio.ensure_future(_load_lot())
 
     if ev_snap.state == "ready":
+        ev_rows = ev_snap.rows
+        tot_ev = len(ev_rows)
+        ready_ev = sum(1 for r in ev_rows if str(r.tax_status).upper() == "READY")
+        chk_ev = sum(1 for r in ev_rows if str(r.tax_status).upper() == "CHECK_REQUIRED")
+        tot_ev_tax = sum(float(r.estimated_tax or 0.0) for r in ev_rows)
+        harv_lots = list(getattr(harv, "harvest_lots", ()) or ()) if harv.state == "ready" else []
+        mat_lots = list(getattr(harv, "maturing_lots", ()) or ()) if harv.state == "ready" else []
+        tot_harv_loss = sum(float(lot.unrealized_pl or 0.0) for lot in harv_lots)
+        tot_harv_sav = sum(abs(float(lot.tax_if_sold or 0.0)) for lot in harv_lots)
+
+        with ui.element("div").classes("studio-kpi-grid w-full mb-4"):
+            kpi_card(
+                title="Canonical Tax Events",
+                value=str(tot_ev),
+                subtitle=f"FY {fy} event-level tax ledger",
+                breakups=[
+                    ("Ready", str(ready_ev)),
+                    ("Check Req", str(chk_ev)),
+                ],
+                icon="receipt_long",
+            )
+            kpi_card(
+                title="Event Estimated Tax",
+                value=format_currency(tot_ev_tax, currency_id, compact=True),
+                subtitle="Sum of event-level tax estimates",
+                icon="calculate",
+            )
+            kpi_card(
+                title="Harvestable Loss Lots",
+                value=str(len(harv_lots)),
+                subtitle=f"Maturing ≤90d to LTCG: {len(mat_lots)} lots",
+                breakups=[
+                    ("Loss", format_currency(tot_harv_loss, currency_id, compact=True)),
+                    ("Tax Offset", format_currency(tot_harv_sav, currency_id, compact=True)),
+                ],
+                icon="trending_down",
+            )
+
         with ui.element("div").classes("studio-chart-grid w-full mb-4"):
             _render_chart_card(
                 f"FY {fy} Monthly Tax Events",
@@ -688,8 +995,18 @@ def _render_events_and_harvest_body(
                 "silver.fact_tax_events",
             )
             _render_chart_card(
+                f"FY {fy} Top Sub-Heads by Amount & Tax",
+                build_tax_events_subhead_figure(ev_snap.rows, currency_id),
+                "silver.fact_tax_events",
+            )
+            _render_chart_card(
                 f"FY {fy} Status & Source Breakdown",
                 build_tax_events_status_source_figure(ev_snap.rows, currency_id),
+                "silver.fact_tax_events",
+            )
+            _render_chart_card(
+                f"FY {fy} Cumulative Tax vs Credits Trajectory",
+                build_tax_events_cumulative_figure(ev_snap.rows, currency_id),
                 "silver.fact_tax_events",
             )
         cols = [
@@ -725,29 +1042,52 @@ def _render_events_and_harvest_body(
             }
             for r in ev_snap.rows
         ]
-        search_in = (
-            ui.input(placeholder="Search Event ID, ISIN, Lot ID, Sub-Head, Source, Status...")
-            .props("dense outlined dark clearable")
-            .classes("w-96 mb-2")
-        )
+        quick_chip: dict[str, str] = {"mode": "ALL"}
+        with ui.row().classes("w-full items-center gap-2 flex-wrap mb-2"):
+            search_in = (
+                ui.input(placeholder="Search Event ID, ISIN, Lot ID, Sub-Head, Source, Status...")
+                .props("dense outlined dark clearable")
+                .classes("w-96")
+            )
+            chip_sel = (
+                ui.select(
+                    options={
+                        "ALL": "All Events",
+                        "READY": "Ready Only",
+                        "CHECK_REQUIRED": "Check Required",
+                        "LEDGER": "Source: LEDGER",
+                        "QUANT": "Source: QUANT",
+                        "TAX_CREDIT": "Source: TAX_CREDIT",
+                    },
+                    value="ALL",
+                    label="Quick Filter",
+                )
+                .props("dense outlined dark")
+                .classes("w-48")
+            )
         tbl_box = ui.column().classes("w-full")
 
         def _render_ev_tbl(q: str = "") -> None:
             ql = q.strip().lower()
-            filtered = (
-                [
-                    r
-                    for r in rows
-                    if ql in str(r["id"]).lower()
+            mode = quick_chip["mode"]
+            filtered: list[dict[str, str]] = []
+            for r in rows:
+                if mode == "READY" and str(r["st"]).upper() != "READY":
+                    continue
+                if mode == "CHECK_REQUIRED" and str(r["st"]).upper() != "CHECK_REQUIRED":
+                    continue
+                if mode in ("LEDGER", "QUANT", "TAX_CREDIT") and str(r["src"]).upper() != mode:
+                    continue
+                if ql and not (
+                    ql in str(r["id"]).lower()
                     or ql in str(r["isin"]).lower()
                     or ql in str(r["lot_id"]).lower()
                     or ql in str(r["sub"]).lower()
                     or ql in str(r["src"]).lower()
                     or ql in str(r["st"]).lower()
-                ]
-                if ql
-                else rows
-            )
+                ):
+                    continue
+                filtered.append(r)
             tbl_box.clear()
             with tbl_box:
                 bounded_data_table(
@@ -761,6 +1101,11 @@ def _render_events_and_harvest_body(
                     on_row_click=lambda row: _open_lot(str(row.get("lot_id", "")), harv.as_of_date),
                 )
 
+        def _on_chip(e: Any) -> None:
+            quick_chip["mode"] = str(e.value or "ALL")
+            _render_ev_tbl(str(search_in.value or ""))
+
+        chip_sel.on_value_change(_on_chip)
         search_in.on_value_change(lambda e: _render_ev_tbl(str(e.value or "")))
         _render_ev_tbl("")
 
@@ -820,13 +1165,74 @@ def _render_events_and_harvest_body(
         )
 
 
+def _render_multi_fy_comparison_table(
+    all_fy_rows: tuple[dict[str, Any], ...],
+    active_fy: str,
+    currency_id: str,
+) -> None:
+    if not all_fy_rows:
+        return
+    cols = [
+        TableColumn(name="fy", label="FY", field="fy", align="left"),
+        TableColumn(name="inc", label="Ledger Income", field="inc", align="right"),
+        TableColumn(name="inv_gl", label="Inv. Gain/Loss", field="inv_gl", align="right"),
+        TableColumn(name="led_tax", label="Est. Ledger Tax", field="led_tax", align="right"),
+        TableColumn(name="inv_tax", label="Est. Inv Tax", field="inv_tax", align="right"),
+        TableColumn(name="tot_liab", label="Total Liability", field="tot_liab", align="right"),
+        TableColumn(name="cred", label="Tax Credits (TDS)", field="cred", align="right"),
+        TableColumn(name="net_pay", label="Net Payable", field="net_pay", align="right"),
+        TableColumn(name="eff", label="Eff. Rate", field="eff", align="right"),
+        TableColumn(name="unr", label="Unrealized Tax", field="unr", align="right"),
+        TableColumn(name="ready", label="Ready / Ev", field="ready", align="right"),
+    ]
+    rows: list[dict[str, str]] = []
+    for r in reversed(all_fy_rows):
+        fy_s = str(r.get("FY") or "")
+        inc = float(r.get("Total_Ledger_Income") or 0.0)
+        inv_gl = float(r.get("Total_Investment_Gain_Loss") or 0.0)
+        led_t = float(r.get("Total_Estimated_Ledger_Tax") or 0.0)
+        inv_t = float(r.get("Total_Estimated_Investment_Tax") or 0.0)
+        raw_tot_l = r.get("Total_Indicative_Tax_Liability")
+        tot_l = float(raw_tot_l) if raw_tot_l is not None else (led_t + inv_t)
+        cred = float(r.get("Total_Tax_Credits") or 0.0)
+        raw_net_p = r.get("Indicative_Net_Tax_Payable")
+        net_p = float(raw_net_p) if raw_net_p is not None else (tot_l + cred)
+        base = max(0.0, inc + inv_gl)
+        eff = (tot_l / base) if base > 0 else None
+        unr = float(r.get("Indicative_Unrealized_Tax_Liability") or 0.0)
+        rdy = int(r.get("Ready_Count") or 0)
+        tot_ev = int(r.get("Total_Event_Count") or 0)
+        rows.append(
+            {
+                "fy": f"FY {fy_s} ★" if fy_s == active_fy else f"FY {fy_s}",
+                "inc": format_currency(inc, currency_id),
+                "inv_gl": format_currency(inv_gl, currency_id),
+                "led_tax": format_currency(led_t, currency_id),
+                "inv_tax": format_currency(inv_t, currency_id),
+                "tot_liab": format_currency(tot_l, currency_id),
+                "cred": format_currency(cred, currency_id),
+                "net_pay": format_currency(net_p, currency_id),
+                "eff": format_percent(eff) if eff is not None else "—",
+                "unr": format_currency(unr, currency_id),
+                "ready": f"{rdy}/{tot_ev}",
+            }
+        )
+    with ui.column().classes("w-full mb-4"):
+        bounded_data_table(
+            title=f"Multi-FY Tax & Income Comparison ({len(rows)} FYs)",
+            columns=cols,
+            rows=rows,
+            pagination=10,
+        )
+
+
 def _render_fy_params_card(
     params: TaxFYParameters | None,
     fy: str,
     currency_id: str,
 ) -> None:
     with ui.card().classes("studio-card w-full p-4 rounded-lg"):
-        ui.label(f"REFERENCE TAX PARAMETERS — FY {fy}").classes(
+        ui.label(f"REFERENCE TAX & MACRO PARAMETERS — FY {fy}").classes(
             "text-caption font-semibold tracking-wider mb-3"
         ).style("color: var(--studio-text-muted);")
         if params is None:
@@ -834,31 +1240,55 @@ def _render_fy_params_card(
                 f"Reference parameters unavailable for FY {fy} in silver.ref_financial_year_parameters."
             ).classes("text-caption").style("color: #FBBF24;")
             return
-        with ui.grid(columns=4).classes("w-full gap-3"):
-            _param_tile(
+        tiles = [
+            (
                 "Equity Listed LTCG",
                 format_percent(params.equity_listed_ltcg)
                 if params.equity_listed_ltcg is not None
                 else "—",
-            )
-            _param_tile(
+            ),
+            (
                 "Equity Listed STCG",
                 format_percent(params.equity_listed_stcg)
                 if params.equity_listed_stcg is not None
                 else "—",
-            )
-            _param_tile(
+            ),
+            (
                 "Equity LTCG Exemption",
                 format_currency(float(params.equity_ltcg_exemption), currency_id)
                 if params.equity_ltcg_exemption is not None
                 else "—",
-            )
-            _param_tile(
+            ),
+            (
                 "Ordinary Income Rate",
                 format_percent(params.estimated_ordinary_income_tax_rate)
                 if params.estimated_ordinary_income_tax_rate is not None
                 else "—",
-            )
+            ),
+            (
+                "Gold LTCG / STCG",
+                f"{format_percent(params.gold_ltcg) if params.gold_ltcg is not None else '—'} / "
+                f"{format_percent(params.gold_stcg) if params.gold_stcg is not None else '—'}",
+            ),
+            (
+                "Debt MF Post-Cutoff LTCG / STCG",
+                f"{format_percent(params.debt_mf_post_cutoff_ltcg) if params.debt_mf_post_cutoff_ltcg is not None else '—'} / "
+                f"{format_percent(params.debt_mf_post_cutoff_stcg) if params.debt_mf_post_cutoff_stcg is not None else '—'}",
+            ),
+            (
+                "Equity Unlisted LTCG / STCG",
+                f"{format_percent(params.equity_unlisted_ltcg) if params.equity_unlisted_ltcg is not None else '—'} / "
+                f"{format_percent(params.equity_unlisted_stcg) if params.equity_unlisted_stcg is not None else '—'}",
+            ),
+            (
+                "Inflation / Risk-Free Rate",
+                f"{format_percent(params.inflation_rate) if params.inflation_rate is not None else '—'} / "
+                f"{format_percent(params.risk_free_rate) if params.risk_free_rate is not None else '—'}",
+            ),
+        ]
+        with ui.grid(columns=4).classes("w-full gap-3"):
+            for lbl, val in tiles:
+                _param_tile(lbl, val)
 
 
 def _param_tile(label: str, value: str) -> None:
@@ -880,6 +1310,15 @@ def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
                 for b in kpi.breakups
                 if b.value is not None
             ]
+            delta_str: str | None = None
+            delta_tone = BadgeTone.NEUTRAL
+            if kpi.delta_value is not None:
+                pct_val = kpi.delta_value * 100.0
+                sign = "+" if pct_val >= 0 else ""
+                lbl = f" {kpi.delta_label}" if kpi.delta_label else ""
+                delta_str = f"{sign}{pct_val:.1f}%{lbl}"
+                is_good = (pct_val >= 0) if kpi.delta_positive_is_good else (pct_val <= 0)
+                delta_tone = BadgeTone.SUCCESS if is_good else BadgeTone.WARNING
             kpi_card(
                 title=kpi.label,
                 value=format_metric_value(
@@ -890,6 +1329,8 @@ def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
                     unit_suffix=kpi.unit_suffix,
                 ),
                 subtitle=kpi.subtitle,
+                delta=delta_str,
+                delta_tone=delta_tone,
                 breakups=breakups,
                 icon="receipt_long",
             )
