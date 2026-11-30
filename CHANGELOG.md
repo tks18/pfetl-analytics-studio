@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.2...1.1.3) (2026-11-30)
+
+
+### Docs 📃
+
+* update readme ([a585104](https://github.com/tks18/pfetl-analytics-studio/commit/a5851049409951b5ab725555cea08978ec5a5867))
+
 ### [1.1.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.1...1.1.2) (2026-11-29)
 
 
