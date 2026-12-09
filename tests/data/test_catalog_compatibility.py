@@ -312,3 +312,50 @@ def test_catalog_degrades_gracefully_under_pipeline_lock(
     finally:
         if lock_file.exists():
             lock_file.unlink()
+
+
+def test_run_heads_utc_ordering_and_missing_sqlite(
+    profile_with_full_atlas: PFETLProfile,
+) -> None:
+    """Verify `get_run_heads()` normalizes UTC, excludes uncommitted SUCCESS, and handles missing SQLite."""
+    from datetime import UTC
+
+    scon = sqlite3.connect(profile_with_full_atlas.control_plane_path)
+    try:
+        # Insert a newer SUCCESS run whose commit_state is NOT in the committed set
+        scon.execute(
+            """
+            INSERT INTO cp_runs (
+                run_id, started_at, finished_at, status, commit_state, application_version
+            ) VALUES (
+                'run-uncommitted-success', '2026-12-01T15:30:00+05:30',
+                '2026-12-01T15:35:00+05:30', 'SUCCESS', 'STARTED', 'v12.3.2'
+            );
+            """
+        )
+        scon.commit()
+    finally:
+        scon.close()
+
+    catalog = PFETLCatalog(profile_with_full_atlas)
+    heads = catalog.get_run_heads()
+    assert heads.control_plane_state == ControlPlaneState.AVAILABLE
+    assert heads.committed is not None
+    assert heads.committed.run_id == "run-latest-002"
+    assert heads.attempt is not None
+    assert heads.attempt.run_id == "run-uncommitted-success"
+    assert heads.attempt.started_at is not None
+    assert heads.attempt.started_at.tzinfo == UTC
+    assert heads.attempt.started_at.hour == 10
+
+    latest_prov = catalog.get_latest_provenance()
+    assert latest_prov is not None
+    assert latest_prov.run_id == "run-latest-002"
+
+    # Missing SQLite returns absent heads + unavailable diagnostic
+    profile_with_full_atlas.control_plane_path.unlink()
+    missing_heads = catalog.get_run_heads()
+    assert missing_heads.committed is None
+    assert missing_heads.attempt is None
+    assert missing_heads.control_plane_state == ControlPlaneState.UNAVAILABLE
+    assert missing_heads.diagnostics
