@@ -377,8 +377,8 @@ def render_realized_tab(  # pylint: disable=too-many-statements
                 profile,
                 rf,
                 recon_search=recon_search,
-                run_id=context.provenance.run_id if context.provenance else None,
-                provenance=context.provenance,
+                run_id=context.effective_run_id,
+                provenance=context.analytical_provenance,
                 catalog_snapshot=context.catalog_snapshot,
                 cache=cache,
             )
@@ -574,8 +574,8 @@ def render_evidence_tab(
                 isin=isin_val,
                 benchmark_id=bm_val,
                 currency_id=cur_val,
-                run_id=context.provenance.run_id if context.provenance else None,
-                provenance=context.provenance,
+                run_id=context.effective_run_id,
+                provenance=context.analytical_provenance,
                 catalog_snapshot=context.catalog_snapshot,
                 cache=cache,
             )

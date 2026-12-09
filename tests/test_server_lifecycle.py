@@ -249,3 +249,38 @@ def test_export_chart_labels_thinned_and_formatted_across_pptx_and_pdf(tmp_path:
     pts: list[Any] = list(plot.series[0].points)
     assert pts[1].data_label.has_text_frame
     assert pts[1].data_label.text_frame.text == ""
+
+
+def test_build_decision_fixture_variants_and_path_guards() -> None:
+    """Verify `scripts.build_decision_fixture` produces valid isolated fixtures and rejects escapes."""
+    import shutil
+    import uuid
+
+    from scripts.build_decision_fixture import (
+        build_decision_fixture,
+        validate_fixture_destination,
+    )
+
+    with pytest.raises(ValueError, match="decision-manual"):
+        validate_fixture_destination("C:/Windows/Temp/escape")
+
+    with pytest.raises(ValueError, match="decision-manual"):
+        validate_fixture_destination("outputs/decision-manual/../escape")
+
+    tag = uuid.uuid4().hex[:8]
+    base_rel = f"outputs/decision-manual/test-base-{tag}"
+    sec_rel = f"outputs/decision-manual/test-second-{tag}"
+    base_dir = Path(base_rel)
+    sec_dir = Path(sec_rel)
+    try:
+        built_base = build_decision_fixture("base", base_rel)
+        assert (built_base / "settings.toml").is_file()
+        assert (built_base / "rules.toml").is_file()
+        with pytest.raises(ValueError, match="already exists"):
+            build_decision_fixture("base", base_rel)
+
+        built_sec = build_decision_fixture("second-profile", sec_rel)
+        assert (built_sec / "second_settings.toml").is_file()
+    finally:
+        shutil.rmtree(base_dir, ignore_errors=True)
+        shutil.rmtree(sec_dir, ignore_errors=True)
