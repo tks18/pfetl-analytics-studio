@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.6](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.5...1.1.6) (2026-12-09)
+
+
+### Code Refactoring 🖌
+
+* **studio:** restore 1.1.3 baseline and remove .plan ([70140d7](https://github.com/tks18/pfetl-analytics-studio/commit/70140d7589151ff93912d0fd9067d13415bf1a51))
+
 ### [1.1.5](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.4...1.1.5) (2026-12-09)
 
 
