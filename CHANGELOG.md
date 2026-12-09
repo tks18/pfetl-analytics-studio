@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.3...1.1.4) (2026-12-09)
+
+
+### Docs 📃
+
+* add comprehensive project plan ([68c9502](https://github.com/tks18/pfetl-analytics-studio/commit/68c9502063f67644748a060f8f01f7fffb933b72))
+* create new vision for the app ([9d8e6cb](https://github.com/tks18/pfetl-analytics-studio/commit/9d8e6cb29ab8e1524d930d084b9da26d3cdfc7cb))
+
+
+### Features 🔥
+
+* **context:** add WarehouseScope, access precedence & freshness ([d45d48f](https://github.com/tks18/pfetl-analytics-studio/commit/d45d48f5ed08bfc8db57526ef31c35c60f52d9d3))
+* **data:** add RunHeader, RunHeads, and UTC provenance ordering ([f853374](https://github.com/tks18/pfetl-analytics-studio/commit/f85337417411b15617e3956e8e8a12b26209235d))
+* **scripts:** add isolated manual decision fixture builder ([f53a1a2](https://github.com/tks18/pfetl-analytics-studio/commit/f53a1a2b102231f3b697b808315e74bfe1da2cad))
+* **ui:** separate Current warehouse and Inspect run in shell & routes ([3574cd9](https://github.com/tks18/pfetl-analytics-studio/commit/3574cd960126287569e92c6d7ab12c04dadc0ca1))
+
+
+### Tests 🧪
+
+* **phase-001:** add warehouse identity, freshness, and fixture tests ([6b2a9dd](https://github.com/tks18/pfetl-analytics-studio/commit/6b2a9dd4bc5341eaaa87db5400760029990d4489))
+
 ### [1.1.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.2...1.1.3) (2026-11-30)
 
 
