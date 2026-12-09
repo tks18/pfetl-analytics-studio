@@ -20,7 +20,7 @@ from pfetl_analytics_studio.analytics import (
     SurfaceColumnFilter,
     TablePreviewResult,
 )
-from pfetl_analytics_studio.context import ROUTES_BY_ID, AppContext
+from pfetl_analytics_studio.context import ROUTES_BY_ID, AppContext, WarehouseScopeReason
 from pfetl_analytics_studio.data import (
     CatalogSnapshot,
     PFETLDataAccessError,
@@ -1181,6 +1181,18 @@ def render_explorer_page(context: AppContext) -> None:
     )
 
     if context.profile is None or context.is_warehouse_locked or context.is_incompatible:
+        return
+    if context.warehouse_scope.reason in {
+        WarehouseScopeReason.WAREHOUSE_UNAVAILABLE,
+        WarehouseScopeReason.AMBIGUOUS_COMMIT,
+    }:
+        error_state_panel(
+            title="Explorer Paused: Warehouse Publication Unstable or Unavailable",
+            message=(
+                "Bounded catalog inspection is paused because the warehouse is unavailable "
+                "or has an ambiguous commit state. Inspect Operations for run details."
+            ),
+        )
         return
 
     profile = context.profile

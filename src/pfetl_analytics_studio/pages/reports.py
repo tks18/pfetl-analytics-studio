@@ -11,7 +11,7 @@ from typing import Any
 from nicegui import run, ui
 
 from pfetl_analytics_studio.analytics import OperationsAnalytics, RunHistoryFilter
-from pfetl_analytics_studio.context import ROUTES_BY_ID, AppContext
+from pfetl_analytics_studio.context import ROUTES_BY_ID, AppContext, WarehouseAccess
 from pfetl_analytics_studio.data import QueryCache, create_temp_export_path
 from pfetl_analytics_studio.pages.report_editor_ui import (
     open_delete_report_dialog,
@@ -68,18 +68,36 @@ from pfetl_analytics_studio.ui import (
 _REPORTS_CACHE = QueryCache(max_entries=32)
 
 
-def _render_provenance_block(block: RenderedProvenanceBlock) -> None:
+def _render_provenance_block(
+    block: RenderedProvenanceBlock,
+    *,
+    analytical_run_id: str | None = None,
+) -> None:
     """Render mandatory PFETL run provenance & snapshot badge card."""
+    is_historical_selection = (
+        analytical_run_id is not None
+        and block.pfetl_run_id
+        and block.pfetl_run_id != "latest"
+        and block.pfetl_run_id != analytical_run_id
+    )
     with ui.card().classes("studio-card w-full p-4 rounded-xl gap-2"):
         with ui.row().classes("w-full items-center justify-between flex-wrap gap-2"):
             ui.label("Report Provenance & Snapshot Audit").classes(
                 "text-xs font-semibold uppercase tracking-wider"
             ).style(f"color: {StudioColor.MUTED}")
-            status_badge(
-                f"Studio v{block.studio_version}",
-                tone=BadgeTone.INFO,
-                outline=True,
-            )
+            with ui.row().classes("items-center gap-2"):
+                status_badge(
+                    "Selected run (historical inspection)"
+                    if is_historical_selection
+                    else "Current warehouse",
+                    tone=BadgeTone.WARNING if is_historical_selection else BadgeTone.SUCCESS,
+                    outline=True,
+                )
+                status_badge(
+                    f"Studio v{block.studio_version}",
+                    tone=BadgeTone.INFO,
+                    outline=True,
+                )
         with ui.row().classes("w-full items-center gap-2 flex-wrap"):
             status_badge(f"Run: {block.pfetl_run_id}", tone=BadgeTone.INFO)
             if block.core_version:
@@ -229,6 +247,8 @@ def _render_broken_block(block: RenderedBrokenBlock) -> None:
 def _render_single_block(
     block: RenderedBlock,
     on_export_image: Callable[[RenderedChartBlock, str], Any] | None = None,
+    *,
+    analytical_run_id: str | None = None,
 ) -> None:
     """Dispatch one `RenderedBlock` to its corresponding NiceGUI component."""
     if isinstance(block, RenderedTextBlock):
@@ -251,7 +271,7 @@ def _render_single_block(
                     )
                 ui.label(block.body).classes("text-sm").style(f"color: {StudioColor.MUTED}")
     elif isinstance(block, RenderedProvenanceBlock):
-        _render_provenance_block(block)
+        _render_provenance_block(block, analytical_run_id=analytical_run_id)
     elif isinstance(block, RenderedKPIGroupBlock):
         _render_kpi_group_block(block)
     elif isinstance(block, RenderedChartBlock):
@@ -277,6 +297,8 @@ def _render_single_block(
 def _render_report_result(
     result: ReportResult,
     on_export_image: Callable[[RenderedChartBlock, str], Any] | None = None,
+    *,
+    analytical_run_id: str | None = None,
 ) -> None:
     """Render a complete `ReportResult` inside the preview pane."""
     with ui.row().classes("w-full items-center justify-between flex-wrap gap-2 mb-2"):
@@ -293,7 +315,11 @@ def _render_report_result(
 
     with ui.column().classes("w-full gap-4"):
         for block in result.blocks:
-            _render_single_block(block, on_export_image=on_export_image)
+            _render_single_block(
+                block,
+                on_export_image=on_export_image,
+                analytical_run_id=analytical_run_id,
+            )
 
 
 _GALLERY_PAGE_SIZE = 6
@@ -924,7 +950,11 @@ def render_reports_page(  # pylint: disable=too-many-statements
                 )
                 return
             _render_provenance_changes_banner(provenance_changes_state["items"])
-            _render_report_result(result, on_export_image=_export_chart_asset)
+            _render_report_result(
+                result,
+                on_export_image=_export_chart_asset,
+                analytical_run_id=context.analytical_run_id,
+            )
 
         @ui.refreshable
         def _history_container() -> None:
@@ -933,6 +963,17 @@ def render_reports_page(  # pylint: disable=too-many-statements
         async def _run_preview(defn: ReportDefinition) -> None:
             selected_def["current"] = defn
             error_state["error"] = None
+            if (
+                context.warehouse_scope.access == WarehouseAccess.BLOCKED
+                and defn.id != "operations"
+            ):
+                error_state["error"] = (
+                    f"Report '{defn.name}' is blocked ({context.warehouse_scope.reason}). "
+                    "Open Operations to inspect warehouse state."
+                )
+                rendered_state["result"] = None
+                _preview_container.refresh()
+                return
             req_val = period_override_state["period_req"]
             active_req = req_val if isinstance(req_val, PeriodRequest) else None
             overrides = _build_preview_overrides(
