@@ -7,11 +7,7 @@ import asyncio
 from nicegui import run, ui
 
 from pfetl_analytics_studio.analytics import OverviewKPI, OverviewService, OverviewSnapshot
-from pfetl_analytics_studio.context import (
-    ROUTES_BY_ID,
-    AppContext,
-    is_warehouse_scope_still_valid,
-)
+from pfetl_analytics_studio.context import ROUTES_BY_ID, AppContext
 from pfetl_analytics_studio.data import QueryCache
 from pfetl_analytics_studio.semantic import MetricFormat
 from pfetl_analytics_studio.ui import (
@@ -459,7 +455,7 @@ def render_overview_page(context: AppContext, *, cache: QueryCache | None = None
                 context.profile,
                 context.period_context,
                 run_id=context.analytical_run_id,
-                provenance=context.analytical_provenance,
+                provenance=context.analytical_provenance or context.provenance,
                 compatibility=context.compatibility,
                 catalog_snapshot=context.catalog_snapshot,
                 filters=context.filters,
@@ -490,18 +486,6 @@ def render_overview_page(context: AppContext, *, cache: QueryCache | None = None
                         title="Failed to Load Overview Cockpit",
                         message="An error occurred while querying the read-only warehouse.",
                         details=[str(exc)],
-                    )
-                return
-            if not is_warehouse_scope_still_valid(context):
-                body_slot.clear()
-                with body_slot:
-                    empty_state_panel(
-                        title="Warehouse Updated During Read",
-                        message=(
-                            "The warehouse state changed or became locked while loading. "
-                            "Refresh to inspect the updated warehouse."
-                        ),
-                        icon="sync",
                     )
                 return
             body_slot.clear()

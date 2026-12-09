@@ -532,7 +532,7 @@ def render_wealth_page(
                 context.profile,
                 context.period_context,
                 run_id=context.analytical_run_id,
-                provenance=context.analytical_provenance,
+                provenance=context.analytical_provenance or context.provenance,
                 compatibility=context.compatibility,
                 catalog_snapshot=context.catalog_snapshot,
                 filters=context.filters,

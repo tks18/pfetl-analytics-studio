@@ -658,7 +658,7 @@ def render_fire_page(
                 context.profile,
                 context.period_context,
                 run_id=context.effective_run_id,
-                provenance=context.analytical_provenance,
+                provenance=context.provenance,
                 catalog_snapshot=context.catalog_snapshot,
                 cache=cache,
             )
@@ -711,7 +711,7 @@ def render_fire_page(
                     return FireAnalytics.simulation_history(
                         context.profile,
                         run_id=context.effective_run_id,
-                        provenance=context.analytical_provenance,
+                        provenance=context.provenance,
                         catalog_snapshot=context.catalog_snapshot,
                         cache=cache,
                     )

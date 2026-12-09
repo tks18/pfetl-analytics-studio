@@ -495,7 +495,7 @@ def _render_income_tab(
             context.profile,
             context.period_context,
             run_id=context.analytical_run_id,
-            provenance=context.analytical_provenance,
+            provenance=context.analytical_provenance or context.provenance,
             compatibility=context.compatibility,
             catalog_snapshot=context.catalog_snapshot,
             filters=context.filters,
@@ -874,7 +874,7 @@ def _render_expense_tab(
             context.profile,
             context.period_context,
             run_id=context.analytical_run_id,
-            provenance=context.analytical_provenance,
+            provenance=context.analytical_provenance or context.provenance,
             compatibility=context.compatibility,
             catalog_snapshot=context.catalog_snapshot,
             filters=context.filters,
@@ -1260,7 +1260,7 @@ def _render_budget_cashflow_tab(
         assert context.profile is not None
         common: dict[str, Any] = {
             "run_id": context.analytical_run_id,
-            "provenance": context.analytical_provenance,
+            "provenance": context.analytical_provenance or context.provenance,
             "compatibility": context.compatibility,
             "catalog_snapshot": context.catalog_snapshot,
             "filters": context.filters,

@@ -27,12 +27,7 @@ from pfetl_analytics_studio.analytics import (
     SourceRegistryFilter,
     WarehouseHealthSnapshot,
 )
-from pfetl_analytics_studio.context import (
-    ROUTES_BY_ID,
-    AppContext,
-    RunSelectionMode,
-    WarehouseAccess,
-)
+from pfetl_analytics_studio.context import ROUTES_BY_ID, AppContext
 from pfetl_analytics_studio.data import QueryCache, create_temp_export_path
 from pfetl_analytics_studio.pages import render_domain_workspace
 from pfetl_analytics_studio.profile import PFETLProfile
@@ -1400,25 +1395,8 @@ def render_operations_page(  # pylint: disable=too-many-statements
                     )
                     if context.effective_run_id:
                         status_badge(
-                            f"Current warehouse: {context.effective_run_id[:12]}",
-                            tone=BadgeTone.SUCCESS
-                            if context.warehouse_scope.access == WarehouseAccess.READY
-                            else BadgeTone.WARNING,
-                            outline=True,
-                        )
-                    else:
-                        status_badge(
-                            f"Current warehouse: Unavailable ({context.warehouse_scope.reason})",
-                            tone=BadgeTone.ERROR,
-                            outline=True,
-                        )
-                    if (
-                        context.run_mode == RunSelectionMode.HISTORICAL_RUN
-                        and context.selected_run_id
-                    ):
-                        status_badge(
-                            f"Inspect run: {context.selected_run_id[:12]}",
-                            tone=BadgeTone.INFO,
+                            f"Active Run: {context.effective_run_id[:12]}",
+                            tone=BadgeTone.SUCCESS,
                             outline=True,
                         )
 
