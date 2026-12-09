@@ -1,4 +1,3 @@
-# pylint: disable=too-many-lines
 """Upstream PFETL runtime catalog, compatibility checking, provenance, and profile drift engine.
 
 Owns
@@ -18,13 +17,11 @@ Does not own
 
 from __future__ import annotations
 
-import contextlib
 import json
-import sqlite3
 import tomllib
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, cast
 
@@ -34,8 +31,6 @@ from pfetl_analytics_studio.data.control_plane_reader import ControlPlaneReader
 from pfetl_analytics_studio.data.duckdb_reader import DuckDBReader, validate_identifier
 from pfetl_analytics_studio.data.errors import (
     ControlPlaneState,
-    DatabaseCorruptedError,
-    DatabaseNotFoundError,
     PFETLDataAccessError,
     WarehouseState,
 )
@@ -166,27 +161,6 @@ class CompatibilityReport:
     missing_required_columns: dict[str, list[str]]
     extra_columns: dict[str, list[str]]
     diagnostics: list[str]
-
-
-@dataclass(frozen=True)
-class RunHeader:
-    """Header-only PFETL run record with normalized UTC timestamps."""
-
-    run_id: str
-    status: str | None
-    commit_state: str | None
-    started_at: datetime | None
-    finished_at: datetime | None
-
-
-@dataclass(frozen=True)
-class RunHeads:
-    """Latest committed run header and latest run attempt header from Control Plane."""
-
-    committed: RunHeader | None = None
-    attempt: RunHeader | None = None
-    control_plane_state: ControlPlaneState = ControlPlaneState.AVAILABLE
-    diagnostics: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -878,25 +852,20 @@ SURFACE_ATLAS: dict[str, SurfaceSpec] = {spec.physical_name: spec for spec in _A
 
 
 def _parse_iso_datetime(value: Any) -> datetime | None:
-    """Parse an ISO-8601 timestamp string or datetime instance normalized to UTC."""
+    """Parse an ISO-8601 timestamp string or datetime instance safely."""
     if value is None:
         return None
-    dt: datetime | None = None
     if isinstance(value, datetime):
-        dt = value
-    elif isinstance(value, str):
+        return value
+    if isinstance(value, str):
         text = value.strip()
         if not text:
             return None
         try:
-            dt = datetime.fromisoformat(text)
+            return datetime.fromisoformat(text)
         except ValueError:
             return None
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=UTC)
-    return dt.astimezone(UTC)
+    return None
 
 
 def _parse_json_mapping(
@@ -1330,97 +1299,6 @@ class PFETLCatalog:
             diagnostics=diagnostics,
         )
 
-    @staticmethod
-    def _row_to_run_header(row: sqlite3.Row | Mapping[str, Any] | None) -> RunHeader | None:
-        """Convert a `cp_runs` header row into a normalized `RunHeader`."""
-        if row is None:
-            return None
-        raw_id = row["run_id"] if "run_id" in row.keys() else None
-        if not raw_id:
-            return None
-        status_val = row["status"]
-        commit_val = row["commit_state"]
-        return RunHeader(
-            run_id=str(raw_id),
-            status=str(status_val) if status_val is not None else None,
-            commit_state=str(commit_val) if commit_val is not None else None,
-            started_at=_parse_iso_datetime(row["started_at"]),
-            finished_at=_parse_iso_datetime(row["finished_at"]),
-        )
-
-    def get_run_heads(self) -> RunHeads:
-        """Load latest committed and latest attempt headers from a single SQLite connection.
-
-        Returns
-        -------
-        RunHeads
-            Committed and attempt headers, or absent heads with an unavailable diagnostic
-            if Control Plane SQLite is missing or corrupt.
-        """
-        if self.cp_reader.get_state() != ControlPlaneState.AVAILABLE:
-            return RunHeads(
-                committed=None,
-                attempt=None,
-                control_plane_state=ControlPlaneState.UNAVAILABLE,
-                diagnostics=("Control Plane SQLite database is unavailable.",),
-            )
-
-        try:
-            with contextlib.closing(self.cp_reader.open_connection()) as conn:
-                cursor = conn.cursor()
-                cursor.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cp_runs' LIMIT 1;"
-                )
-                if cursor.fetchone() is None:
-                    return RunHeads(
-                        committed=None,
-                        attempt=None,
-                        control_plane_state=ControlPlaneState.UNAVAILABLE,
-                        diagnostics=("Control Plane table 'cp_runs' is missing.",),
-                    )
-
-                cursor.execute(
-                    """
-                    SELECT run_id, status, commit_state, started_at, finished_at
-                    FROM cp_runs
-                    WHERE UPPER(COALESCE(status, '')) = 'SUCCESS'
-                      AND UPPER(COALESCE(commit_state, '')) IN (
-                          'FULLY_COMMITTED', 'CONVERGED', 'COMMITTED'
-                      )
-                    ORDER BY finished_at DESC NULLS LAST, started_at DESC NULLS LAST, run_id DESC
-                    LIMIT 1;
-                    """
-                )
-                committed = self._row_to_run_header(cursor.fetchone())
-
-                cursor.execute(
-                    """
-                    SELECT run_id, status, commit_state, started_at, finished_at
-                    FROM cp_runs
-                    ORDER BY started_at DESC NULLS LAST, run_id DESC
-                    LIMIT 1;
-                    """
-                )
-                attempt = self._row_to_run_header(cursor.fetchone())
-                return RunHeads(
-                    committed=committed,
-                    attempt=attempt,
-                    control_plane_state=ControlPlaneState.AVAILABLE,
-                    diagnostics=(),
-                )
-        except (
-            DatabaseNotFoundError,
-            DatabaseCorruptedError,
-            PFETLDataAccessError,
-            sqlite3.Error,
-        ) as exc:
-            return RunHeads(
-                committed=None,
-                attempt=None,
-                control_plane_state=ControlPlaneState.UNAVAILABLE,
-                diagnostics=(f"Control Plane SQLite unavailable: {exc}",),
-            )
-
     def get_latest_provenance(self) -> RunProvenance | None:
         """Load provenance for the latest successful committed PFETL run, or None.
 
@@ -1440,11 +1318,9 @@ class PFETLCatalog:
                 """
                 SELECT run_id
                 FROM cp_runs
-                WHERE UPPER(COALESCE(status, '')) = 'SUCCESS'
-                  AND UPPER(COALESCE(commit_state, '')) IN (
-                      'FULLY_COMMITTED', 'CONVERGED', 'COMMITTED'
-                  )
-                ORDER BY finished_at DESC NULLS LAST, started_at DESC NULLS LAST, run_id DESC
+                WHERE UPPER(status) = 'SUCCESS'
+                  AND UPPER(commit_state) IN ('FULLY_COMMITTED', 'CONVERGED', 'COMMITTED')
+                ORDER BY finished_at DESC, started_at DESC
                 LIMIT 1;
                 """
             )

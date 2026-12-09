@@ -285,8 +285,8 @@ def render_tax_page(  # pylint: disable=too-many-statements
                 return TaxAnalytics.fy_summary(
                     profile,
                     req_fy,
-                    run_id=context.effective_run_id,
-                    provenance=context.analytical_provenance,
+                    run_id=context.provenance.run_id if context.provenance else None,
+                    provenance=context.provenance,
                     catalog_snapshot=context.catalog_snapshot,
                     cache=cache,
                 )
@@ -372,8 +372,8 @@ def _load_breakdown_tab(
             profile,
             fy,
             income_head=global_head,
-            run_id=context.effective_run_id,
-            provenance=context.analytical_provenance,
+            run_id=context.provenance.run_id if context.provenance else None,
+            provenance=context.provenance,
             catalog_snapshot=context.catalog_snapshot,
             cache=cache,
         )
@@ -644,8 +644,8 @@ def _load_reconciliation_tab(
         return TaxAnalytics.reconciliation(
             profile,
             fy,
-            run_id=context.effective_run_id,
-            provenance=context.analytical_provenance,
+            run_id=context.provenance.run_id if context.provenance else None,
+            provenance=context.provenance,
             catalog_snapshot=context.catalog_snapshot,
             cache=cache,
         )
@@ -855,8 +855,8 @@ def _load_events_tab(
             profile,
             fy,
             ev_filter,
-            run_id=context.effective_run_id,
-            provenance=context.analytical_provenance,
+            run_id=context.provenance.run_id if context.provenance else None,
+            provenance=context.provenance,
             catalog_snapshot=context.catalog_snapshot,
             cache=cache,
         )
@@ -864,8 +864,8 @@ def _load_events_tab(
             profile,
             context.period_context,
             isin=_global_val(FilterField.ISIN),
-            run_id=context.effective_run_id,
-            provenance=context.analytical_provenance,
+            run_id=context.provenance.run_id if context.provenance else None,
+            provenance=context.provenance,
             catalog_snapshot=context.catalog_snapshot,
             cache=cache,
         )

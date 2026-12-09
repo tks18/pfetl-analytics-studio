@@ -20,8 +20,6 @@ from pfetl_analytics_studio.context import (
     AppSessionManager,
     NavRoute,
     RunSelectionMode,
-    WarehouseAccess,
-    WarehouseScopeReason,
 )
 from pfetl_analytics_studio.data import CompatibilityStatus, SurfaceLayer
 from pfetl_analytics_studio.pages.explorer import render_explorer_page
@@ -53,8 +51,6 @@ from pfetl_analytics_studio.ui import (
     BadgeTone,
     StudioColor,
     apply_studio_theme,
-    empty_state_panel,
-    error_state_panel,
     filter_chips_bar,
     locked_warehouse_banner,
     period_selector,
@@ -73,68 +69,6 @@ __all__ = [
 ]
 
 _LATEST_SENTINEL = "__latest__"
-_FINANCE_ROUTES: frozenset[str] = frozenset(
-    {"overview", "household", "wealth", "investments", "tax", "fire"}
-)
-
-
-def _format_warehouse_date(ctx: AppContext) -> str:
-    """Return compact UTC date string for the current committed analytical warehouse."""
-    prov = ctx.analytical_provenance
-    if prov is None:
-        return "unknown date"
-    ts = prov.finished_at or prov.started_at
-    return ts.strftime("%Y-%m-%d") if ts is not None else "unknown date"
-
-
-def _warehouse_reason_copy(ctx: AppContext) -> tuple[str, str, str]:
-    """Return `(short_label, title, message)` for the active `WarehouseScope` reason."""
-    reason = ctx.warehouse_scope.reason
-    if reason == WarehouseScopeReason.WAREHOUSE_LOCKED:
-        return (
-            "locked",
-            "Warehouse Locked",
-            "PFETL Core holds `pipeline.lock` on the DuckDB warehouse. Financial views are "
-            "paused until Core finishes writing cleanly.",
-        )
-    if reason == WarehouseScopeReason.WAREHOUSE_UNAVAILABLE:
-        return (
-            "unavailable",
-            "Warehouse Unavailable",
-            "The DuckDB warehouse file is missing, unreadable, or could not be stat-verified.",
-        )
-    if reason == WarehouseScopeReason.INCOMPATIBLE_CONTRACT:
-        return (
-            "incompatible",
-            "Incompatible Warehouse Contract",
-            "Required upstream PFETL surfaces or columns did not match expected catalog contracts.",
-        )
-    if reason == WarehouseScopeReason.MISSING_COMMITTED_PROVENANCE:
-        return (
-            "unknown provenance",
-            "Unknown Analytical Provenance",
-            "No committed successful PFETL run was found in Control Plane SQLite. "
-            "Historical or failed runs cannot supply analytical warehouse identity.",
-        )
-    if reason == WarehouseScopeReason.AMBIGUOUS_COMMIT:
-        attempt_id = ctx.latest_attempt.run_id[:8] if ctx.latest_attempt else "latest"
-        return (
-            "ambiguous commit",
-            "Ambiguous Publication State",
-            f"Attempt '{attempt_id}' has an ambiguous or post-commit failure state. "
-            "Financial conclusions are withheld until a verified convergence.",
-        )
-    if reason == WarehouseScopeReason.FAILED_BEFORE_COMMIT:
-        attempt_id = ctx.latest_attempt.run_id[:8] if ctx.latest_attempt else "latest"
-        run_id = ctx.effective_run_id[:8] if ctx.effective_run_id else "unknown"
-        return (
-            "prior committed",
-            "Showing Prior Committed Warehouse",
-            f"Latest attempt '{attempt_id}' failed before commit. Displaying the last "
-            f"committed warehouse '{run_id}' ({_format_warehouse_date(ctx)}).",
-        )
-    return ("no profile", "No Profile Selected", "Select a PFETL profile to continue.")
-
 
 _PAGE_RENDERERS: dict[str, Callable[[AppContext], None]] = {
     "overview": render_overview_page,
@@ -894,29 +828,8 @@ def _render_shell_header(
 
         with ui.row().classes("items-center gap-2 shrink-0 no-wrap"):
             is_ops_route = active_path == "/operations"
-            if ctx.profile is not None:
-                short_reason, _, _ = _warehouse_reason_copy(ctx)
-                if ctx.warehouse_scope.access == WarehouseAccess.READY and ctx.effective_run_id:
-                    status_badge(
-                        f"Current warehouse: {ctx.effective_run_id[:8]} · {_format_warehouse_date(ctx)}",
-                        tone=BadgeTone.INFO,
-                        tooltip="Analytical views are bound to this committed warehouse run.",
-                    )
-                elif ctx.warehouse_scope.access == WarehouseAccess.LIMITED and ctx.effective_run_id:
-                    status_badge(
-                        f"Current warehouse: {ctx.effective_run_id[:8]} · {_format_warehouse_date(ctx)} (prior)",
-                        tone=BadgeTone.WARNING,
-                        tooltip="Latest attempt failed before commit; showing prior committed warehouse.",
-                    )
-                else:
-                    status_badge(
-                        f"Current warehouse: Unavailable ({short_reason})",
-                        tone=BadgeTone.ERROR,
-                        tooltip="Analytical warehouse is blocked; inspect Operations for details.",
-                    )
-
             if ctx.profile is not None and ctx.available_runs and is_ops_route:
-                run_opts: dict[str, str] = {_LATEST_SENTINEL: "Latest Committed Run"}
+                run_opts: dict[str, str] = {_LATEST_SENTINEL: "Latest Successful Run"}
                 for opt in ctx.available_runs:
                     run_opts[opt.run_id] = opt.label
                 current_run_val = (
@@ -934,19 +847,26 @@ def _render_shell_header(
                 ui.select(
                     options=run_opts,
                     value=current_run_val,
-                    label="Inspect run",
+                    label="Inspect Run (Ops)",
                     on_change=_on_run_change,
                 ).props("dense filled dark options-dark").classes("studio-field min-w-[205px]")
+            elif ctx.profile is not None and ctx.effective_run_id:
+                status_badge(
+                    f"Warehouse Run {ctx.effective_run_id[:8]}",
+                    tone=BadgeTone.INFO,
+                    tooltip="Analytical views are bound to the latest committed warehouse run.",
+                )
 
-            header_prov = ctx.provenance if is_ops_route else ctx.analytical_provenance
+            header_prov = (
+                ctx.provenance if is_ops_route else (ctx.analytical_provenance or ctx.provenance)
+            )
             if header_prov and header_prov.application_version:
                 status_badge(
                     f"Core {header_prov.application_version}",
                     tone=BadgeTone.NEUTRAL,
                 )
-            header_drift = ctx.drift if is_ops_route else ctx.analytical_drift
-            if header_drift is not None:
-                status_badge(header_drift.status.value, tone=_drift_tone(header_drift.status))
+            if ctx.drift is not None:
+                status_badge(ctx.drift.status.value, tone=_drift_tone(ctx.drift.status))
             if ctx.compatibility is not None:
                 status_badge(
                     ctx.compatibility.status.value,
@@ -1229,67 +1149,37 @@ def create_app(profile: PFETLProfile | None = None) -> None:
             if ctx.is_warehouse_locked:
                 locked_warehouse_banner()
 
-            if route.route_id in _FINANCE_ROUTES and ctx.profile is not None:
-                if ctx.warehouse_scope.access == WarehouseAccess.BLOCKED:
-                    _, block_title, block_msg = _warehouse_reason_copy(ctx)
-                    if (
-                        ctx.warehouse_scope.reason == WarehouseScopeReason.INCOMPATIBLE_CONTRACT
-                        and ctx.compatibility is not None
-                    ):
-                        error_state_panel(
-                            title=f"{route.label}: {block_title}",
-                            message=block_msg,
-                            details=list(ctx.compatibility.diagnostics[:6]),
-                        )
-                    empty_state_panel(
-                        title=f"{route.label} Blocked ({ctx.warehouse_scope.reason})",
-                        message=block_msg,
-                        icon="lock"
-                        if ctx.warehouse_scope.reason == WarehouseScopeReason.WAREHOUSE_LOCKED
-                        else "warning_amber",
-                        hint="Operational telemetry and run logs remain available under Operations.",
-                        action_label="Open Operations",
-                        action_target="/operations",
-                    )
-                    if show_profile_cards:
-                        _render_overview_context_cards(session, ctx)
-                    return
-                if ctx.warehouse_scope.access == WarehouseAccess.LIMITED:
-                    _, lim_title, lim_msg = _warehouse_reason_copy(ctx)
-                    locked_warehouse_banner(message=f"{lim_title}: {lim_msg}")
-
             _render_analytical_toolbar(session, ctx, active_path, route.route_id)
-            route_cache = session.scoped_cache(ctx.warehouse_scope)
 
             if route.route_id == "overview":
-                render_overview_page(ctx, cache=route_cache)
+                render_overview_page(ctx, cache=session.cache)
             elif route.route_id == "household":
                 render_household_page(
                     ctx,
-                    cache=route_cache,
+                    cache=session.cache,
                     initial_tab=ctx.active_tabs.get("household", "income"),
                     on_tab_change=lambda tab_id: session.set_active_tab("household", tab_id),
                 )
             elif route.route_id == "wealth":
-                render_wealth_page(ctx, cache=route_cache)
+                render_wealth_page(ctx, cache=session.cache)
             elif route.route_id == "investments":
                 render_investments_page(
                     ctx,
-                    cache=route_cache,
+                    cache=session.cache,
                     initial_tab=ctx.active_tabs.get("investments", "overview"),
                     on_tab_change=lambda tab_id: session.set_active_tab("investments", tab_id),
                 )
             elif route.route_id == "tax":
                 render_tax_page(
                     ctx,
-                    cache=route_cache,
+                    cache=session.cache,
                     initial_tab=ctx.active_tabs.get("tax", "overview"),
                     on_tab_change=lambda tab_id: session.set_active_tab("tax", tab_id),
                 )
             elif route.route_id == "fire":
                 render_fire_page(
                     ctx,
-                    cache=route_cache,
+                    cache=session.cache,
                     initial_tab=ctx.active_tabs.get("fire", "trajectory"),
                     on_tab_change=lambda tab_id: session.set_active_tab("fire", tab_id),
                 )
