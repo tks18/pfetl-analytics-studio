@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.5](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.4...1.1.5) (2026-12-09)
+
+
+### Features 🔥
+
+* **decisions:** add frozen decision, comparison, and policy contracts ([345091c](https://github.com/tks18/pfetl-analytics-studio/commit/345091c1de52ea0532f075a2bf1ed3fc24ebafad))
+* **decisions:** add period windows, scope resolver, and service ([0debe40](https://github.com/tks18/pfetl-analytics-studio/commit/0debe40aa4568282303f517e8e5230953a9cae3f))
+* **scripts:** add comparators fixture and --show-decisions CLI ([8d36bd8](https://github.com/tks18/pfetl-analytics-studio/commit/8d36bd8294a5c3966442066ec2a037186b12aa30))
+
+
+### Tests 🧪
+
+* **phase-002:** add decision contract and comparators fixture tests ([c5a4c73](https://github.com/tks18/pfetl-analytics-studio/commit/c5a4c73a9654f4e49096a5f68ee2523be575e326))
+
 ### [1.1.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.3...1.1.4) (2026-12-09)
 
 
