@@ -281,6 +281,25 @@ def test_build_decision_fixture_variants_and_path_guards() -> None:
 
         built_sec = build_decision_fixture("second-profile", sec_rel)
         assert (built_sec / "second_settings.toml").is_file()
+
+        comp_rel = f"outputs/decision-manual/test-comp-{tag}"
+        comp_dir = Path(comp_rel)
+        try:
+            from decimal import Decimal
+
+            from scripts.build_decision_fixture import show_decisions
+
+            built_comp = build_decision_fixture("comparators", comp_rel)
+            assert (built_comp / "settings.toml").is_file()
+            summary = show_decisions(comp_rel)
+            assert summary["expense_change"].absolute_delta == Decimal("10000")
+            assert summary["expense_change"].relative_delta_pct == Decimal("20")
+            assert summary["multi_stock"].value == Decimal("1000000")
+            assert summary["savings_rate_2m"].value == Decimal("56")
+            assert summary["partial_oct15_complete"] is False
+            assert summary["sparse_py_empty"] is True
+        finally:
+            shutil.rmtree(comp_dir, ignore_errors=True)
     finally:
         shutil.rmtree(base_dir, ignore_errors=True)
         shutil.rmtree(sec_dir, ignore_errors=True)
