@@ -1136,6 +1136,8 @@ def _render_events_and_harvest_body(
             TableColumn(name="d_ltcg", label="Days LTCG", field="d_ltcg", align="right"),
             TableColumn(name="xirr", label="XIRR", field="xirr", align="right"),
             TableColumn(name="tax", label="Tax If Sold", field="tax", align="right"),
+            TableColumn(name="ltcg_tax", label="LTCG Tax", field="ltcg_tax", align="right"),
+            TableColumn(name="stcg_tax", label="STCG Tax", field="stcg_tax", align="right"),
             TableColumn(name="rec", label="Recommendation", field="rec", align="left"),
         ]
         h_rows = [
@@ -1152,6 +1154,8 @@ def _render_events_and_harvest_body(
                 "d_ltcg": str(r.days_to_ltcg) if r.days_to_ltcg is not None else "—",
                 "xirr": format_percent(r.xirr) if r.xirr is not None else "—",
                 "tax": format_currency(r.tax_if_sold, currency_id),
+                "ltcg_tax": format_currency(r.ltcg_tax_if_sold, currency_id),
+                "stcg_tax": format_currency(r.stcg_tax_if_sold, currency_id),
                 "rec": r.harvest_recommendation,
             }
             for r in harv.harvest_lots
