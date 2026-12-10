@@ -867,12 +867,13 @@ def build_asset_class_mix_figure(
     *,
     currency_id: str = "INR_INR",
 ) -> dict[str, Any] | None:
-    """Build horizontal Asset Class valuation chart showing weight, XIRR, and Active Return."""
+    """Build Asset Class allocation Donut chart showing weight, XIRR, and Active Return."""
     if not points:
         return None
-    ordered = list(reversed(list(points)))
+    ordered = sorted(points, key=lambda pt: pt.current_value, reverse=True)
     labels = [pt.instrument_class for pt in ordered]
-    amounts = [round(pt.current_value, 2) for pt in ordered]
+    amounts = [max(0.0, round(pt.current_value, 2)) for pt in ordered]
+    total_val = sum(pt.current_value for pt in ordered)
     hover_texts = [
         (
             f"{format_currency(pt.current_value, currency_id, compact=True)} | "
@@ -884,20 +885,42 @@ def build_asset_class_mix_figure(
     ]
     traces: list[dict[str, Any]] = [
         {
-            "type": "bar",
-            "orientation": "h",
-            "name": "Market Value",
-            "y": labels,
-            "x": amounts,
+            "type": "pie",
+            "hole": 0.58,
+            "labels": labels,
+            "values": amounts,
             "customdata": hover_texts,
-            "hovertemplate": "<b>%{y}</b>: %{customdata}<extra></extra>",
-            "marker": {"color": "rgba(192, 132, 252, 0.78)"},
+            "textinfo": "label+percent",
+            "textposition": "outside",
+            "hovertemplate": "<b>%{label}</b><br>%{customdata}<extra></extra>",
+            "marker": {
+                "colors": [
+                    "#C084FC",
+                    "#60A5FA",
+                    "#34D399",
+                    "#FBBF24",
+                    "#F472B6",
+                    "#38BDF8",
+                    "#A78BFA",
+                ],
+                "line": {"color": StudioColor.CARD, "width": 2},
+            },
         }
     ]
-    layout = studio_plotly_layout(
-        horizontal_bars=True,
-        x_currency_ticks=_currency_ticks(amounts, currency_id, include_zero=True),
-    )
+    layout = studio_plotly_layout()
+    layout["margin"] = {"l": 24, "r": 24, "t": 32, "b": 24}
+    layout["annotations"] = [
+        {
+            "text": (
+                f"<b>{format_currency(total_val, currency_id, compact=True)}</b>"
+                "<br><span style='font-size:11px;color:#94A3B8'>Total</span>"
+            ),
+            "x": 0.5,
+            "y": 0.5,
+            "font": {"size": 14, "color": StudioColor.TEXT},
+            "showarrow": False,
+        }
+    ]
     return {
         "data": traces,
         "layout": layout,

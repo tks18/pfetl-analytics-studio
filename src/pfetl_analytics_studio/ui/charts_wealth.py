@@ -639,8 +639,21 @@ def build_wealth_growth_drawdown_bubble_figure(
                 else a.closing_balance
             )
         )
-        > 0.01
+        >= 1000.0
     ]
+    if not pts:
+        pts = [
+            a
+            for a in assets
+            if abs(
+                float(
+                    a.closing_balance_market
+                    if a.closing_balance_market is not None
+                    else a.closing_balance
+                )
+            )
+            > 0.01
+        ]
     if not pts:
         return None
     max_bal = max(
@@ -661,14 +674,25 @@ def build_wealth_growth_drawdown_bubble_figure(
         group = [a for a in pts if bool(a.is_liquid) is is_liq]
         if not group:
             continue
-        x_vals = [round(float(a.drawdown_from_peak or 0.0) * 100.0, 2) for a in group]
+        x_vals = [
+            max(-100.0, min(0.0, round(float(a.drawdown_from_peak or 0.0) * 100.0, 2)))
+            for a in group
+        ]
         y_vals = [
-            round(
-                float(
-                    a.yoy_growth_pct if a.yoy_growth_pct is not None else (a.mom_growth_pct or 0.0)
-                )
-                * 100.0,
-                2,
+            max(
+                -100.0,
+                min(
+                    250.0,
+                    round(
+                        float(
+                            a.yoy_growth_pct
+                            if a.yoy_growth_pct is not None
+                            else (a.mom_growth_pct or 0.0)
+                        )
+                        * 100.0,
+                        2,
+                    ),
+                ),
             )
             for a in group
         ]
@@ -833,6 +857,86 @@ def build_wealth_savings_vs_market_figure(
             x_axis_type="category",
             x_categories=names,
             barmode="group",
+        ),
+        "config": chart_config("cockpit"),
+    }
+
+
+def build_wealth_foreign_pnl_figure(
+    series: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Foreign Portfolio Cost vs Market & Asset/Forex P&L decomposition chart."""
+    pts = [
+        p
+        for p in series
+        if p.foreign_exposure is not None
+        or p.foreign_currency_invested is not None
+        or p.foreign_currency_asset_pnl is not None
+        or p.foreign_currency_forex_pnl is not None
+    ]
+    if not pts:
+        return None
+    x = [p.month_end.isoformat() for p in pts]
+    mkt_vals = [round(float(p.foreign_exposure or 0.0), 2) for p in pts]
+    cost_vals = [round(float(p.foreign_currency_invested or 0.0), 2) for p in pts]
+    ast_pnl = [round(float(p.foreign_currency_asset_pnl or 0.0), 2) for p in pts]
+    fx_pnl = [round(float(p.foreign_currency_forex_pnl or 0.0), 2) for p in pts]
+    traces: list[dict[str, Any]] = [
+        {
+            "type": "bar",
+            "name": "FX Asset P&L",
+            "x": x,
+            "y": ast_pnl,
+            "marker": {"color": "rgba(16, 185, 129, 0.78)"},
+            "customdata": [
+                format_currency(v, currency_id, compact=True, signed=True) for v in ast_pnl
+            ],
+            "hovertemplate": "FX Asset P&L: <b>%{customdata}</b><extra></extra>",
+        },
+        {
+            "type": "bar",
+            "name": "FX Rate P&L",
+            "x": x,
+            "y": fx_pnl,
+            "marker": {"color": "rgba(245, 158, 11, 0.80)"},
+            "customdata": [
+                format_currency(v, currency_id, compact=True, signed=True) for v in fx_pnl
+            ],
+            "hovertemplate": "FX Rate P&L: <b>%{customdata}</b><extra></extra>",
+        },
+        {
+            "type": "scatter",
+            "mode": "lines+markers",
+            "name": "Foreign Market",
+            "x": x,
+            "y": mkt_vals,
+            "line": {"color": "#38BDF8", "width": 2.4},
+            "marker": {"size": 5},
+            "customdata": [format_currency(v, currency_id, compact=True) for v in mkt_vals],
+            "hovertemplate": "Foreign Market: <b>%{customdata}</b><extra></extra>",
+        },
+        {
+            "type": "scatter",
+            "mode": "lines",
+            "name": "Foreign Cost",
+            "x": x,
+            "y": cost_vals,
+            "line": {"color": "#94A3B8", "width": 1.8, "dash": "dot"},
+            "customdata": [format_currency(v, currency_id, compact=True) for v in cost_vals],
+            "hovertemplate": "Foreign Cost: <b>%{customdata}</b><extra></extra>",
+        },
+    ]
+    return {
+        "data": traces,
+        "layout": studio_plotly_layout(
+            height=340,
+            y_ticks=currency_ticks(
+                [*mkt_vals, *cost_vals, *ast_pnl, *fx_pnl],
+                currency_id,
+                include_zero=True,
+            ),
+            barmode="relative",
         ),
         "config": chart_config("cockpit"),
     }

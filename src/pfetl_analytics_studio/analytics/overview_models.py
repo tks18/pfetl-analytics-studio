@@ -70,6 +70,21 @@ def chart_window_start(start_date: date, end_date: date) -> tuple[date, str]:
     return chart_start, f"Trailing 12M to {end_date.strftime('%b %Y')}"
 
 
+def month_overlaps_period(
+    month_end: date,
+    start_date: date,
+    end_date: date,
+    month_start: date | None = None,
+) -> bool:
+    """Return True when a calendar-month row overlaps ``[start_date, end_date]``.
+
+    Handles MTD windows (e.g. ``2026-12-01..2026-12-10``) where monthly Gold
+    marts store ``MONTH_END_DATE = 2026-12-31`` > ``end_date``.
+    """
+    m_start = month_start if month_start is not None else month_end.replace(day=1)
+    return month_end >= start_date and m_start <= end_date
+
+
 def slice_filters(filters: FilterSet, allowed_map: dict[FilterField, str]) -> FilterSet:
     """Extract subset of `FilterSet` applicable to a specific Gold table cleanly."""
     matched = tuple(spec for spec in filters.filters if spec.field in allowed_map)

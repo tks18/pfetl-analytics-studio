@@ -37,6 +37,11 @@ class WealthMonthlyPoint(BaseModel):
     closing_market_assets: float | None = None
     foreign_exposure: float | None = None
     foreign_exposure_pct: float | None = None
+    foreign_exposure_of_investments_pct: float | None = None
+    foreign_currency_invested: float | None = None
+    foreign_currency_unrealized_pl: float | None = None
+    foreign_currency_asset_pnl: float | None = None
+    foreign_currency_forex_pnl: float | None = None
     closing_unrealized_pl: float | None = None
     closing_asset_pnl: float | None = None
     closing_forex_pnl: float | None = None

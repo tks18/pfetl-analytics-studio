@@ -755,14 +755,14 @@ class OverviewService:
 
         return (
             nw_card,
+            sav_card,
+            port_card,
+            fi_card,
             inc_card,
             exp_card,
             cf_card,
-            sav_card,
             dep_card,
-            port_card,
             tax_card,
-            fi_card,
         )
 
     @staticmethod
@@ -774,7 +774,6 @@ class OverviewService:
         inv = bundle.inv_period or {}
         inv_db = bundle.inv_latest_db or {}
         bud = bundle.budget_summary or {}
-        rh = bundle.enriched_health
 
         eff_as_of = _as_date(ef_lat.get("m_end"))
         port_as_of = _as_date(inv.get("c_date"))
@@ -948,40 +947,31 @@ class OverviewService:
             ),
         )
 
-        health_card = OverviewKPI(
-            kpi_id="latest_pfetl_run",
-            label="PFETL Pipeline Health",
-            value=rh.status or "UNKNOWN",
-            format=MetricFormat.NUMBER,
-            subtitle=f"{rh.surfaces_discovered}/{rh.surfaces_expected} surfaces verified",
-            source_table="cp_runs + meta.m_Table_Row_Counts",
-            as_of_date=_as_date(rh.started_at),
-            drill_route="/operations",
-            status_badge=rh.compatibility_status,
-            status_tone=(
-                "success"
-                if rh.compatibility_status == CompatibilityStatus.COMPATIBLE.value
-                else "warning"
+        fx_nw_pct = _as_float(cs.get("fx_pct"))
+        fx_inv_pct = _as_float(cs.get("fx_inv_pct"))
+        fx_card = OverviewKPI(
+            kpi_id="foreign_exposure",
+            label="Foreign Currency Exposure",
+            value=fx_nw_pct,
+            format=MetricFormat.PERCENT,
+            subtitle=(
+                f"Inv Share {fx_inv_pct * 100:.1f}%"
+                if fx_inv_pct is not None
+                else "Non-INR share of market net worth"
             ),
-            available=rh.latest_run_id is not None,
-            tooltip=f"Latest run {rh.latest_run_id or '—'} ({rh.commit_state or '—'}).",
+            source_table="gold.core_monthly_fact",
+            as_of_date=_as_date(cs.get("m_end")),
+            drill_route="/wealth",
+            available=fx_nw_pct is not None,
+            tooltip=(
+                "Foreign-currency market exposure, cost basis, and pure Asset vs FX P&L.\n"
+                "Source: gold.core_monthly_fact"
+            ),
             breakups=(
-                OverviewBreakupItem(
-                    label="Run",
-                    value=rh.latest_run_id[:8] if rh.latest_run_id else "None",
-                    format=MetricFormat.NUMBER,
-                ),
-                OverviewBreakupItem(
-                    label="Rows",
-                    value=float(rh.warehouse_rows_total),
-                    format=MetricFormat.INTEGER,
-                ),
-                OverviewBreakupItem(
-                    label="Gold",
-                    value=float(rh.gold_tables_populated),
-                    format=MetricFormat.INTEGER,
-                    unit_suffix=" tbls",
-                ),
+                OverviewBreakupItem(label="FX Market", value=_as_float(cs.get("fx_mkt"))),
+                OverviewBreakupItem(label="FX Cost", value=_as_float(cs.get("fx_cost"))),
+                OverviewBreakupItem(label="Asset P&L", value=_as_float(cs.get("fx_asset_pnl"))),
+                OverviewBreakupItem(label="Forex P&L", value=_as_float(cs.get("fx_forex_pnl"))),
             ),
         )
 
@@ -989,9 +979,9 @@ class OverviewService:
             xirr_card,
             hhi_card,
             liq_card,
+            fx_card,
             pass_card,
             act_card,
-            health_card,
             *OverviewService._build_wealth_cards(bundle),
         )
 

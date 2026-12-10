@@ -14,7 +14,10 @@ Does not own
 from __future__ import annotations
 
 from pfetl_analytics_studio.analytics.overview import OverviewService
-from pfetl_analytics_studio.analytics.overview_models import chart_window_start
+from pfetl_analytics_studio.analytics.overview_models import (
+    chart_window_start,
+    month_overlaps_period,
+)
 from pfetl_analytics_studio.analytics.overview_queries import (
     enrich_meta_counts,
     reset_catalog_snapshot,
@@ -175,7 +178,9 @@ class WealthAnalytics:
             finally:
                 reset_catalog_snapshot(tok)
 
-        period_rows = tuple(r for r in all_series if start_dt <= r.month_end <= end_dt)
+        period_rows = tuple(
+            r for r in all_series if month_overlaps_period(r.month_end, start_dt, end_dt)
+        )
         if not period_rows:
             return WealthSummarySnapshot(
                 state="empty",
