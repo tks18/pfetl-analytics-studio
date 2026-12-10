@@ -26,7 +26,9 @@ from pfetl_analytics_studio.ui import (
     build_wealth_currency_donut_figure,
     build_wealth_drawdown_figure,
     build_wealth_foreign_exposure_trend_figure,
+    build_wealth_foreign_pnl_figure,
     build_wealth_group_treemap_figure,
+    build_wealth_growth_drawdown_bubble_figure,
     build_wealth_investment_book_vs_market_figure,
     build_wealth_liquid_vs_illiquid_figure,
     build_wealth_liquidity_debt_figure,
@@ -327,7 +329,14 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             title="Asset Group & Subcategory Composition",
             subtitle=f"Hierarchical mark-to-market wealth allocation ({snapshot.period_label})",
             figure=build_wealth_group_treemap_figure(assets, cid),
-            source_caption="Source: gold.wealth_asset_breakdown + silver.dim_asset_*",
+            source_caption="Source: gold.wealth_asset_breakdown",
+            on_point_click=_on_asset_click,
+        )
+        chart_panel(
+            title="Asset Growth vs Drawdown Quadrant (Click to Drill)",
+            subtitle=f"YoY/MoM growth vs peak drawdown sized by market balance ({snapshot.period_label})",
+            figure=build_wealth_growth_drawdown_bubble_figure(assets, cid),
+            source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
         chart_panel(
@@ -353,12 +362,18 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             title="Foreign Currency Exposure Breakup",
             subtitle=f"Base vs foreign currency wealth & FX P&L ({snapshot.period_label})",
             figure=build_wealth_currency_donut_figure(ab.currency_mix if ab else (), cid),
-            source_caption="Source: gold.wealth_asset_breakdown + silver.dim_asset_subcategory",
+            source_caption="Source: gold.wealth_asset_breakdown",
         )
         chart_panel(
             title="Foreign Exposure Amount & Share % Trend",
             subtitle=f"FX wealth value vs % of gross assets ({snapshot.chart_window_label})",
             figure=build_wealth_foreign_exposure_trend_figure(snapshot.monthly_series, cid),
+            source_caption="Source: gold.core_monthly_fact",
+        )
+        chart_panel(
+            title="Foreign Portfolio Cost vs Market & FX/Asset P&L",
+            subtitle=f"Non-INR cost basis, market value, and Asset vs Forex P&L ({snapshot.chart_window_label})",
+            figure=build_wealth_foreign_pnl_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
@@ -427,11 +442,14 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             cols = [
                 TableColumn(name="name", label="Asset", field="name", align="left"),
                 TableColumn(name="group", label="Group", field="group", align="left"),
+                TableColumn(name="curr", label="CCY", field="curr", align="left"),
                 TableColumn(name="liq", label="Liquidity", field="liq", align="left"),
                 TableColumn(name="book", label="Book Bal", field="book", align="right"),
                 TableColumn(name="mkt", label="Market Bal", field="mkt", align="right"),
                 TableColumn(name="ath", label="All-Time High", field="ath", align="right"),
                 TableColumn(name="dd", label="Drawdown", field="dd", align="right"),
+                TableColumn(name="mom", label="MoM %", field="mom", align="right"),
+                TableColumn(name="yoy", label="YoY %", field="yoy", align="right"),
                 TableColumn(name="ncf", label="Period Flow", field="ncf", align="right"),
                 TableColumn(name="runway", label="Runway", field="runway", align="right"),
             ]
@@ -440,6 +458,7 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                     "asset_id": a.asset_id,
                     "name": a.asset_name,
                     "group": a.asset_group,
+                    "curr": a.currency_id,
                     "liq": "Liquid" if a.is_liquid else "Illiquid",
                     "book": format_currency(a.closing_balance, cid),
                     "mkt": format_currency(a.closing_balance_market, cid)
@@ -450,6 +469,12 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                     else "—",
                     "dd": format_percent(a.drawdown_from_peak, decimals=1)
                     if a.drawdown_from_peak is not None
+                    else "—",
+                    "mom": format_percent(a.mom_growth_pct, decimals=1, signed=True)
+                    if a.mom_growth_pct is not None
+                    else "—",
+                    "yoy": format_percent(a.yoy_growth_pct, decimals=1, signed=True)
+                    if a.yoy_growth_pct is not None
                     else "—",
                     "ncf": format_currency(a.net_cashflow_month, cid, signed=True),
                     "runway": f"{a.months_of_runway:.1f} mos"

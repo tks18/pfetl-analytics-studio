@@ -106,6 +106,11 @@ def query_wealth_monthly_series(
             {_c("Closing_Balance_Asset_Market", "cl_mkt")},
             {_c("Total_Foreign_Currency_Exposure", "fx_exp")},
             {_c("Foreign_Exposure_Pct", "fx_pct")},
+            {_c("Foreign_Exposure_of_Investments_Pct", "fx_inv_pct")},
+            {_c("Foreign_Currency_Invested_Value", "fx_cost")},
+            {_c("Foreign_Currency_Unrealized_PL", "fx_upl")},
+            {_c("Foreign_Currency_Asset_PnL", "fx_ast_pnl")},
+            {_c("Foreign_Currency_Forex_PnL", "fx_fx_pnl")},
             {_c("Closing_Unrealized_PL", "unr_pl")},
             {_c("Closing_Asset_PnL", "ast_pnl")},
             {_c("Closing_Forex_PnL", "fx_pnl")},
@@ -148,6 +153,11 @@ def query_wealth_monthly_series(
                 closing_market_assets=as_float(row.get("cl_mkt")),
                 foreign_exposure=as_float(row.get("fx_exp")),
                 foreign_exposure_pct=as_float(row.get("fx_pct")),
+                foreign_exposure_of_investments_pct=as_float(row.get("fx_inv_pct")),
+                foreign_currency_invested=as_float(row.get("fx_cost")),
+                foreign_currency_unrealized_pl=as_float(row.get("fx_upl")),
+                foreign_currency_asset_pnl=as_float(row.get("fx_ast_pnl")),
+                foreign_currency_forex_pnl=as_float(row.get("fx_fx_pnl")),
                 closing_unrealized_pl=as_float(row.get("unr_pl")),
                 closing_asset_pnl=as_float(row.get("ast_pnl")),
                 closing_forex_pnl=as_float(row.get("fx_pnl")),
@@ -222,20 +232,44 @@ def query_wealth_asset_breakdown(
         else ""
     )
 
-    sub_filter = slice_filters(filters, _WEALTH_ASSET_FILTER_MAP)
-    where_extra, f_params = compile_filter_clause(sub_filter, _WEALTH_ASSET_FILTER_MAP)
+    has_w_name = table_has_column(duck_reader, s_w, t_w, "ASSET_NAME")
+    has_w_group = table_has_column(duck_reader, s_w, t_w, "ASSET_GROUP")
+    has_w_curr = table_has_column(duck_reader, s_w, t_w, "CURRENCY_ID")
+    has_w_liq = table_has_column(duck_reader, s_w, t_w, "Is_Liquid")
+
+    active_filter_map: dict[FilterField, str] = {
+        FilterField.ASSET_ID: "w.ASSET_SUBCATEGORY_ID",
+        FilterField.ASSET_GROUP: "w.ASSET_GROUP" if has_w_group else "ac.ASSET_GROUP",
+        FilterField.CURRENCY_ID: "w.CURRENCY_ID" if has_w_curr else "sa.CURRENCY_ID",
+        FilterField.IS_LIQUID: "w.Is_Liquid" if has_w_liq else "sa.Is_Liquid",
+        FilterField.IS_CASH_POOL: "sa.is_cash_pool",
+    }
+    sub_filter = slice_filters(filters, active_filter_map)
+    where_extra, f_params = compile_filter_clause(sub_filter, active_filter_map)
 
     asset_name_expr = (
-        f'COALESCE(sa."{name_col}", w."ASSET_SUBCATEGORY_ID")'
-        if name_col
-        else 'w."ASSET_SUBCATEGORY_ID"'
+        'COALESCE(w."ASSET_NAME", w."ASSET_SUBCATEGORY_ID")'
+        if has_w_name
+        else (
+            f'COALESCE(sa."{name_col}", w."ASSET_SUBCATEGORY_ID")'
+            if name_col
+            else 'w."ASSET_SUBCATEGORY_ID"'
+        )
     )
-    group_expr = "COALESCE(ac.\"ASSET_GROUP\", 'Unclassified')" if cat_join else "'Unclassified'"
+    group_expr = (
+        "COALESCE(w.\"ASSET_GROUP\", 'Unclassified')"
+        if has_w_group
+        else ("COALESCE(ac.\"ASSET_GROUP\", 'Unclassified')" if cat_join else "'Unclassified'")
+    )
     curr_expr = (
-        "COALESCE(sa.\"CURRENCY_ID\", 'INR_INR')"
-        if has_sub
-        and table_has_column(duck_reader, "silver", "dim_asset_subcategory", "CURRENCY_ID")
-        else "'INR_INR'"
+        "COALESCE(w.\"CURRENCY_ID\", 'INR_INR')"
+        if has_w_curr
+        else (
+            "COALESCE(sa.\"CURRENCY_ID\", 'INR_INR')"
+            if has_sub
+            and table_has_column(duck_reader, "silver", "dim_asset_subcategory", "CURRENCY_ID")
+            else "'INR_INR'"
+        )
     )
     role_expr = (
         "COALESCE(sa.\"ledger_role\", '')"
@@ -252,9 +286,14 @@ def query_wealth_asset_breakdown(
         else "''"
     )
     liq_expr = (
-        'COALESCE(sa."Is_Liquid", FALSE)'
-        if has_sub and table_has_column(duck_reader, "silver", "dim_asset_subcategory", "Is_Liquid")
-        else "FALSE"
+        'COALESCE(w."Is_Liquid", FALSE)'
+        if has_w_liq
+        else (
+            'COALESCE(sa."Is_Liquid", FALSE)'
+            if has_sub
+            and table_has_column(duck_reader, "silver", "dim_asset_subcategory", "Is_Liquid")
+            else "FALSE"
+        )
     )
     pool_expr = (
         'COALESCE(sa."is_cash_pool", FALSE)'
@@ -550,20 +589,20 @@ def build_wealth_kpis(
         label="Foreign Exposure",
         value=latest.foreign_exposure_pct,
         format=MetricFormat.PERCENT,
-        subtitle="Share of wealth in non-base currencies",
+        subtitle=(
+            f"Inv Share {latest.foreign_exposure_of_investments_pct * 100:.1f}%"
+            if latest.foreign_exposure_of_investments_pct is not None
+            else "Share of wealth in non-base currencies"
+        ),
         source_table="gold.core_monthly_fact",
         as_of_date=as_of,
         drill_route="/investments",
         available=latest.foreign_exposure_pct is not None,
         breakups=(
-            OverviewBreakupItem(label="Amount", value=latest.foreign_exposure),
-            OverviewBreakupItem(label="Asset P&L", value=latest.closing_asset_pnl),
-            OverviewBreakupItem(label="FX P&L", value=latest.closing_forex_pnl),
-            OverviewBreakupItem(
-                label="Inv XIRR",
-                value=latest.closing_investment_xirr,
-                format=MetricFormat.PERCENT,
-            ),
+            OverviewBreakupItem(label="FX Mkt", value=latest.foreign_exposure),
+            OverviewBreakupItem(label="FX Cost", value=latest.foreign_currency_invested),
+            OverviewBreakupItem(label="FX Asset P&L", value=latest.foreign_currency_asset_pnl),
+            OverviewBreakupItem(label="FX Rate P&L", value=latest.foreign_currency_forex_pnl),
         ),
     )
     real_growth = OverviewKPI(
@@ -585,13 +624,13 @@ def build_wealth_kpis(
         ),
     )
     return (
-        book_nw,
         mkt_nw,
         tot_assets,
+        liq_ratio,
+        real_growth,
+        book_nw,
         liab,
         liq_assets,
-        liq_ratio,
         debt_ratio,
         fx_exp,
-        real_growth,
     )
