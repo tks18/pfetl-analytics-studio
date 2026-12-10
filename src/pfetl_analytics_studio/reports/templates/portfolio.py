@@ -84,6 +84,7 @@ def _exec_class_allocation_chart(ctx: ReportSourceContext, block_id: str) -> Ren
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
+        filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
     rows = sorted(alloc.rows, key=lambda r: r.current_value, reverse=True)
@@ -96,6 +97,7 @@ def _exec_class_allocation_chart(ctx: ReportSourceContext, block_id: str) -> Ren
             run_id=ctx.report_context.pfetl_run_id,
             provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
             catalog_snapshot=ctx.app_context.catalog_snapshot,
+            filters=ctx.report_context.filters,
             cache=ctx.cache,
         )
         prior_map = {r.label: r.current_value for r in prior_alloc.rows}
@@ -167,6 +169,7 @@ def _exec_sector_allocation_chart(ctx: ReportSourceContext, block_id: str) -> Re
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
+        filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
     rows = sorted(alloc.rows, key=lambda r: r.current_value, reverse=True)[:10]

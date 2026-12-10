@@ -106,6 +106,7 @@ def _exec_currency_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIG
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
+        filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
     latest_w = wealth_snap.monthly_series[-1] if wealth_snap.monthly_series else None

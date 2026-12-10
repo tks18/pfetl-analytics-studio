@@ -31,8 +31,11 @@ from pfetl_analytics_studio.ui.formatting import format_currency
 def build_wealth_nw_comparison_figure(
     series: Sequence[Any],
     currency_id: str,
+    *,
+    comp_series: Sequence[Any] = (),
+    comp_label: str = "Prior",
 ) -> dict[str, Any] | None:
-    """Build Book vs Market Net Worth dual-line trajectory."""
+    """Build Book vs Market Net Worth dual-line trajectory (with optional comparison overlay)."""
     pts = [p for p in series if p.book_net_worth is not None or p.market_net_worth is not None]
     if not pts:
         return None
@@ -43,7 +46,14 @@ def build_wealth_nw_comparison_figure(
     mkt_vals = [
         round(float(p.market_net_worth), 2) if p.market_net_worth is not None else None for p in pts
     ]
-    all_vals = [v for v in (*book_vals, *mkt_vals) if v is not None]
+    comp_pts = [p for p in comp_series if p.market_net_worth is not None]
+    comp_mkt: list[float | None] = []
+    if comp_pts:
+        offset = max(0, len(pts) - len(comp_pts))
+        comp_mkt = [None] * offset + [
+            round(float(p.market_net_worth), 2) for p in comp_pts[-len(pts) :]
+        ]
+    all_vals = [v for v in (*book_vals, *mkt_vals, *comp_mkt) if v is not None]
     traces: list[dict[str, Any]] = []
     if any(v is not None for v in mkt_vals):
         traces.append(
@@ -65,6 +75,17 @@ def build_wealth_nw_comparison_figure(
                 "x": dates,
                 "y": book_vals,
                 "line": {"color": "#CBD5E1", "width": 2.0, "dash": "dash"},
+            }
+        )
+    if comp_mkt and any(v is not None for v in comp_mkt):
+        traces.append(
+            {
+                "type": "scatter",
+                "mode": "lines",
+                "name": f"Market NW ({comp_label})",
+                "x": dates,
+                "y": comp_mkt,
+                "line": {"color": "#F59E0B", "width": 1.8, "dash": "dot"},
             }
         )
     return {

@@ -53,6 +53,7 @@ class TaxAnalytics:
         profile: PFETLProfile,
         fy: str | None = None,
         *,
+        period_context: PeriodContext | None = None,
         run_id: str | None = None,
         provenance: RunProvenance | None = None,
         catalog_snapshot: CatalogSnapshot | None = None,
@@ -91,6 +92,17 @@ class TaxAnalytics:
                     )
                     row = next((r for r in all_rows if str(r.get("FY")) == sel_fy), None)
                     prior_fy = resolve_prior_fy(avail_fys, sel_fy)
+                    comp = getattr(period_context, "comparison", None) if period_context else None
+                    if (
+                        comp is not None
+                        and not getattr(comp, "is_empty", True)
+                        and getattr(comp, "end_date", None) is not None
+                    ):
+                        c_dt = comp.end_date
+                        c_yr = c_dt.year if c_dt.month >= 4 else c_dt.year - 1
+                        c_fy = f"{c_yr}-{(c_yr + 1) % 100:02d}"
+                        if c_fy in avail_fys and c_fy != sel_fy:
+                            prior_fy = c_fy
                     prior_row = (
                         next((r for r in all_rows if str(r.get("FY")) == prior_fy), None)
                         if prior_fy

@@ -290,7 +290,12 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
     chart_panel(
         "Net Worth Split by Asset Group",
         "Closing Market vs Book balance across wealth asset groups (including liabilities)",
-        build_wealth_asset_split_figure(snapshot.wealth_split, currency_id=snapshot.currency_id),
+        build_wealth_asset_split_figure(
+            snapshot.wealth_split,
+            currency_id=snapshot.currency_id,
+            comp_points=snapshot.comp_wealth_split,
+            comp_label=snapshot.comp_label or "Prior",
+        ),
         source_caption="Source: gold.wealth_asset_breakdown + silver.dim_asset_category",
         drill_route="/wealth",
     )
@@ -303,7 +308,10 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             "Net Worth & Attribution",
             f"Market vs Book Net Worth decomposed into Net Savings & Market Return ({snapshot.chart_window_label})",
             build_net_worth_attribution_figure(
-                snapshot.net_worth_series, currency_id=snapshot.currency_id
+                snapshot.net_worth_series,
+                currency_id=snapshot.currency_id,
+                comp_points=snapshot.comp_net_worth_series,
+                comp_label=snapshot.comp_label or "Prior",
             ),
             source_caption="Source: gold.core_monthly_fact",
             drill_route="/wealth",
@@ -312,7 +320,10 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             "Cashflow & Savings Flow",
             f"Monthly Income, Expense & Net Cashflow ({snapshot.chart_window_label})",
             build_cashflow_efficiency_figure(
-                snapshot.cashflow_series, currency_id=snapshot.currency_id
+                snapshot.cashflow_series,
+                currency_id=snapshot.currency_id,
+                comp_points=snapshot.comp_cashflow_series,
+                comp_label=snapshot.comp_label or "Prior",
             ),
             source_caption="Source: gold.core_monthly_fact + cashflow_efficiency_analytics",
             drill_route="/household",

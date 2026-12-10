@@ -167,6 +167,9 @@ class WealthSummarySnapshot(BaseModel):
     chart_window_label: str = ""
     kpis: tuple[OverviewKPI, ...] = ()
     monthly_series: tuple[WealthMonthlyPoint, ...] = ()
+    comp_monthly_series: tuple[WealthMonthlyPoint, ...] = ()
+    comp_assets: tuple[WealthAssetRow, ...] = ()
+    comp_label: str = ""
     attribution: NetWorthAttributionSnapshot | None = None
     asset_breakdown: AssetBreakdownSnapshot | None = None
     run_health: OverviewRunHealth = OverviewRunHealth()

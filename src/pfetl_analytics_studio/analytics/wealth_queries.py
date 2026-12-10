@@ -479,14 +479,72 @@ def query_wealth_asset_history(
 def build_wealth_kpis(
     latest: WealthMonthlyPoint,
     prior: WealthMonthlyPoint | None,
+    *,
+    comp_label: str = "vs Prior Period",
+    filtered_assets: tuple[WealthAssetRow, ...] = (),
+    is_filtered: bool = False,
+    comp_filtered_assets: tuple[WealthAssetRow, ...] = (),
 ) -> tuple[OverviewKPI, ...]:
-    """Build the 9-card Wealth KPI grid from the latest stock row."""
+    """Build the 9-card Wealth KPI grid from the latest stock row (and filtered assets when active)."""
     as_of = latest.month_end
 
     def _delta(curr: float | None, prev: float | None) -> float | None:
         if curr is None or prev is None or prev == 0:
             return None
         return (curr - prev) / abs(prev)
+
+    def _diff(curr: float | None, prev: float | None) -> float | None:
+        if curr is None or prev is None:
+            return None
+        return curr - prev
+
+    eff_mkt_assets = latest.total_assets_market
+    eff_book_assets = latest.total_assets
+    eff_liq_mkt = latest.liquid_assets_market
+    eff_liq_book = latest.liquid_assets
+    eff_upl = latest.closing_unrealized_pl
+    if is_filtered and filtered_assets:
+        eff_mkt_assets = sum(
+            (
+                a.closing_balance_market
+                if a.closing_balance_market is not None
+                else a.closing_balance
+            )
+            for a in filtered_assets
+        )
+        eff_book_assets = sum(a.closing_balance for a in filtered_assets)
+        eff_liq_mkt = sum(
+            (
+                a.closing_balance_market
+                if a.closing_balance_market is not None
+                else a.closing_balance
+            )
+            for a in filtered_assets
+            if a.is_liquid
+        )
+        eff_liq_book = sum(a.closing_balance for a in filtered_assets if a.is_liquid)
+        eff_upl = eff_mkt_assets - eff_book_assets
+
+    prev_mkt_assets = prior.total_assets_market if prior else None
+    prev_liq_mkt = prior.liquid_assets_market if prior else None
+    if is_filtered and comp_filtered_assets:
+        prev_mkt_assets = sum(
+            (
+                a.closing_balance_market
+                if a.closing_balance_market is not None
+                else a.closing_balance
+            )
+            for a in comp_filtered_assets
+        )
+        prev_liq_mkt = sum(
+            (
+                a.closing_balance_market
+                if a.closing_balance_market is not None
+                else a.closing_balance
+            )
+            for a in comp_filtered_assets
+            if a.is_liquid
+        )
 
     book_nw = OverviewKPI(
         kpi_id="wealth_book_nw",
@@ -495,7 +553,7 @@ def build_wealth_kpis(
         format=MetricFormat.CURRENCY,
         delta_value=_delta(latest.book_net_worth, prior.book_net_worth if prior else None),
         delta_format=MetricFormat.PERCENT,
-        delta_label="vs Prior Period",
+        delta_label=comp_label,
         subtitle="Historical cost basis assets minus liabilities",
         source_table="gold.core_monthly_fact",
         as_of_date=as_of,
@@ -510,32 +568,41 @@ def build_wealth_kpis(
         format=MetricFormat.CURRENCY,
         delta_value=_delta(latest.market_net_worth, prior.market_net_worth if prior else None),
         delta_format=MetricFormat.PERCENT,
-        delta_label="vs Prior Period",
+        delta_label=comp_label,
         subtitle="Mark-to-market net worth",
         source_table="gold.core_monthly_fact",
         as_of_date=as_of,
         drill_route="/wealth",
         available=latest.market_net_worth is not None,
         tooltip="Canonical Total_Net_Worth_Market; never substituted with book value.",
-        breakups=(OverviewBreakupItem(label="Unrealized P&L", value=latest.closing_unrealized_pl),),
+        breakups=(OverviewBreakupItem(label="Unrealized P&L", value=eff_upl),),
     )
     tot_assets = OverviewKPI(
         kpi_id="wealth_total_assets",
-        label="Total Assets (Market)",
-        value=latest.total_assets_market,
+        label="Filtered Assets (Market)" if is_filtered else "Total Assets (Market)",
+        value=eff_mkt_assets,
         format=MetricFormat.CURRENCY,
-        subtitle="Gross market valuation before liabilities",
-        source_table="gold.core_monthly_fact",
+        delta_value=_delta(eff_mkt_assets, prev_mkt_assets),
+        delta_format=MetricFormat.PERCENT,
+        delta_label=comp_label,
+        subtitle="Filtered market valuation"
+        if is_filtered
+        else "Gross market valuation before liabilities",
+        source_table="gold.wealth_asset_breakdown" if is_filtered else "gold.core_monthly_fact",
         as_of_date=as_of,
         drill_route="/wealth",
-        available=latest.total_assets_market is not None,
-        breakups=(OverviewBreakupItem(label="Book Assets", value=latest.total_assets),),
+        available=eff_mkt_assets is not None,
+        breakups=(OverviewBreakupItem(label="Book Assets", value=eff_book_assets),),
     )
     liab = OverviewKPI(
         kpi_id="wealth_liabilities",
         label="Total Liabilities",
         value=latest.total_liabilities,
         format=MetricFormat.CURRENCY,
+        delta_value=_delta(latest.total_liabilities, prior.total_liabilities if prior else None),
+        delta_format=MetricFormat.PERCENT,
+        delta_label=comp_label,
+        delta_positive_is_good=False,
         subtitle="Canonical Core liabilities representation",
         source_table="gold.core_monthly_fact",
         as_of_date=as_of,
@@ -545,14 +612,17 @@ def build_wealth_kpis(
     liq_assets = OverviewKPI(
         kpi_id="wealth_liquid_assets",
         label="Liquid Assets (Market)",
-        value=latest.liquid_assets_market,
+        value=eff_liq_mkt,
         format=MetricFormat.CURRENCY,
+        delta_value=_delta(eff_liq_mkt, prev_liq_mkt),
+        delta_format=MetricFormat.PERCENT,
+        delta_label=comp_label,
         subtitle="Readily accessible liquid wealth",
-        source_table="gold.core_monthly_fact",
+        source_table="gold.wealth_asset_breakdown" if is_filtered else "gold.core_monthly_fact",
         as_of_date=as_of,
         drill_route="/wealth",
-        available=latest.liquid_assets_market is not None,
-        breakups=(OverviewBreakupItem(label="Liquid Book", value=latest.liquid_assets),),
+        available=eff_liq_mkt is not None,
+        breakups=(OverviewBreakupItem(label="Liquid Book", value=eff_liq_book),),
     )
     liq_ratio = OverviewKPI(
         kpi_id="wealth_liquidity_ratio",
@@ -560,6 +630,11 @@ def build_wealth_kpis(
         value=latest.liquidity_ratio_months,
         format=MetricFormat.NUMBER,
         unit_suffix=" mos",
+        delta_value=_diff(
+            latest.liquidity_ratio_months, prior.liquidity_ratio_months if prior else None
+        ),
+        delta_format=MetricFormat.NUMBER,
+        delta_label=comp_label,
         subtitle="Months of core expense covered by liquid assets",
         source_table="gold.cashflow_efficiency_analytics",
         as_of_date=as_of,
@@ -578,6 +653,10 @@ def build_wealth_kpis(
         label="Debt / Assets",
         value=latest.debt_to_asset_pct,
         format=MetricFormat.PERCENT,
+        delta_value=_diff(latest.debt_to_asset_pct, prior.debt_to_asset_pct if prior else None),
+        delta_format=MetricFormat.PERCENT,
+        delta_label=comp_label,
+        delta_positive_is_good=False,
         subtitle="Canonical Debt_to_Asset_Ratio_Pct",
         source_table="gold.cashflow_efficiency_analytics",
         as_of_date=as_of,
@@ -589,6 +668,11 @@ def build_wealth_kpis(
         label="Foreign Exposure",
         value=latest.foreign_exposure_pct,
         format=MetricFormat.PERCENT,
+        delta_value=_diff(
+            latest.foreign_exposure_pct, prior.foreign_exposure_pct if prior else None
+        ),
+        delta_format=MetricFormat.PERCENT,
+        delta_label=comp_label,
         subtitle=(
             f"Inv Share {latest.foreign_exposure_of_investments_pct * 100:.1f}%"
             if latest.foreign_exposure_of_investments_pct is not None
@@ -610,6 +694,11 @@ def build_wealth_kpis(
         label="YoY Real NW Growth",
         value=latest.yoy_nw_growth_real_pct,
         format=MetricFormat.PERCENT,
+        delta_value=_diff(
+            latest.yoy_nw_growth_real_pct, prior.yoy_nw_growth_real_pct if prior else None
+        ),
+        delta_format=MetricFormat.PERCENT,
+        delta_label=comp_label,
         subtitle="Inflation-adjusted annual net worth growth",
         source_table="gold.cashflow_efficiency_analytics",
         as_of_date=as_of,

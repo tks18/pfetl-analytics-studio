@@ -291,7 +291,7 @@ class HouseholdAnalytics:
                         comp_active = as_float(c_flow.get("act_inc"))
                         comp_passive = as_float(c_flow.get("pass_inc"))
                         comp_cash = as_float(c_flow.get("cash_inc"))
-                        comp_label = "vs Prior Period"
+                        comp_label = f"vs {comp.label}"
                 elif (
                     eff_latest is not None and as_float(eff_latest.get("inc_mom_delta")) is not None
                 ):
@@ -818,7 +818,7 @@ class HouseholdAnalytics:
                         comp_core = as_float(c_flow.get("core_exp"))
                         comp_noncore = as_float(c_flow.get("noncore_exp"))
                         comp_cash = as_float(c_flow.get("cash_exp"))
-                        comp_label = "vs Prior Period"
+                        comp_label = f"vs {comp.label}"
                 elif (
                     eff_latest is not None and as_float(eff_latest.get("exp_mom_delta")) is not None
                 ):
@@ -1243,8 +1243,30 @@ class HouseholdAnalytics:
                 ),
             )
 
+        comp = period_context.comparison
+        comp_rows: tuple[Any, ...] = ()
+        comp_label = "Prior"
+        if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
+            comp_rows = tuple(
+                p
+                for p in all_series
+                if month_overlaps_period(p.month_end, comp.start_date, comp.end_date)
+            )
+            if not comp_rows:
+                with duck_reader.session() as session_reader:
+                    tok = use_catalog_snapshot(catalog_snapshot)
+                    try:
+                        comp_rows = query_budget_variance_series(
+                            session_reader, comp.start_date, comp.end_date
+                        )
+                    finally:
+                        reset_catalog_snapshot(tok)
+            comp_label = f"vs {comp.label}"
+
         rules_overlay = load_rules_budget_overlay(profile, provenance)
-        kpis = build_budget_kpis(period_rows, rules_overlay)
+        kpis = build_budget_kpis(
+            period_rows, rules_overlay, comp_rows=comp_rows, comp_label=comp_label
+        )
         latest = period_rows[-1]
         snap = HouseholdBudgetSnapshot(
             state="ready",
@@ -1367,7 +1389,27 @@ class HouseholdAnalytics:
                 ),
             )
 
-        kpis = build_cashflow_kpis(period_rows)
+        comp = period_context.comparison
+        comp_rows: tuple[Any, ...] = ()
+        comp_label = "Prior"
+        if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
+            comp_rows = tuple(
+                p
+                for p in all_series
+                if month_overlaps_period(p.month_end, comp.start_date, comp.end_date)
+            )
+            if not comp_rows:
+                with duck_reader.session() as session_reader:
+                    tok = use_catalog_snapshot(catalog_snapshot)
+                    try:
+                        comp_rows = query_cashflow_activity_series(
+                            session_reader, comp.start_date, comp.end_date
+                        )
+                    finally:
+                        reset_catalog_snapshot(tok)
+            comp_label = f"vs {comp.label}"
+
+        kpis = build_cashflow_kpis(period_rows, comp_rows=comp_rows, comp_label=comp_label)
         opening_cash = period_rows[0].opening_cash
         closing_cash = period_rows[-1].closing_cash
         net_op = sum(p.net_operating for p in period_rows)

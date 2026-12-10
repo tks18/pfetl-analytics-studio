@@ -149,15 +149,27 @@ class InvestmentAnalytics:
         start_dt = period_context.start_date
         end_dt = period_context.end_date
 
+        comp = period_context.comparison
+        prior_header: dict[str, Any] | None = None
+        comp_label = "vs Prior"
         with duck_reader.session() as session_reader:
             tok = use_catalog_snapshot(catalog_snapshot)
             try:
                 header = query_portfolio_header(session_reader, start_dt, end_dt)
+                if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
+                    prior_header = query_portfolio_header(
+                        session_reader, comp.start_date, comp.end_date
+                    )
+                    comp_label = f"vs {comp.label}"
                 holdings = query_portfolio_holdings(
                     session_reader, start_dt, end_dt, filters=active_filters
                 )
                 class_alloc = query_allocation(
-                    session_reader, AllocationDimension.CLASS, start_dt, end_dt
+                    session_reader,
+                    AllocationDimension.CLASS,
+                    start_dt,
+                    end_dt,
+                    filters=active_filters,
                 )
                 run_health = enrich_meta_counts(session_reader, run_health)
             finally:
@@ -183,7 +195,13 @@ class InvestmentAnalytics:
             currency_id=currency_id,
             as_of_date=as_of,
             period_label=period_context.label,
-            kpis=build_investment_kpis(header, holdings),
+            kpis=build_investment_kpis(
+                header,
+                holdings,
+                prior_header=prior_header,
+                comp_label=comp_label,
+                is_filtered=bool(active_filters.filters),
+            ),
             holdings=holdings,
             class_allocation=class_alloc,
             total_invested=as_float(h_dict.get("Total_Invested_Value")) or 0.0,
@@ -379,6 +397,7 @@ class InvestmentAnalytics:
                         dimension,
                         period_context.start_date,
                         period_context.end_date,
+                        filters=filters,
                     )
                     isin_perf_rows = (
                         seg_rows
@@ -388,6 +407,7 @@ class InvestmentAnalytics:
                             AllocationDimension.ISIN,
                             period_context.start_date,
                             period_context.end_date,
+                            filters=filters,
                         )
                     )
                     fx_country = query_fx_exposure(
@@ -629,6 +649,7 @@ class InvestmentAnalytics:
         profile: PFETLProfile,
         realized_filter: RealizedEventFilter | None = None,
         *,
+        period_context: PeriodContext | None = None,
         recon_search: str | None = None,
         run_id: str | None = None,
         provenance: RunProvenance | None = None,
@@ -664,6 +685,20 @@ class InvestmentAnalytics:
                 tok = use_catalog_snapshot(catalog_snapshot)
                 try:
                     realized_rows, avail_fys = query_realized_events(session_reader, rf)
+                    if (
+                        period_context is not None
+                        and not period_context.is_empty
+                        and period_context.start_date is not None
+                        and period_context.end_date is not None
+                        and not rf.fy
+                    ):
+                        s_dt = period_context.start_date
+                        e_dt = period_context.end_date
+                        realized_rows = tuple(
+                            r
+                            for r in realized_rows
+                            if r.disposal_date is not None and s_dt <= r.disposal_date <= e_dt
+                        )
                     recon_groups, recon_events = query_reconciliation_events(
                         session_reader, recon_search
                     )
@@ -686,7 +721,7 @@ class InvestmentAnalytics:
             "inv_realized_recon",
             profile.profile_id,
             active_run_id,
-            None,
+            period_context,
             None,
             {"filter": rf.model_dump(mode="json"), "recon_search": recon_search or ""},
         )

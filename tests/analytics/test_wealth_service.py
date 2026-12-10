@@ -13,6 +13,7 @@ from pfetl_analytics_studio.analytics import WealthAnalytics
 from pfetl_analytics_studio.data import DuckDBReader
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (
+    ComparisonMode,
     FilterField,
     FilterOperator,
     FilterSet,
@@ -213,6 +214,37 @@ def test_wealth_stock_latest_attribution_and_asset_drill(tmp_path: Path) -> None
     snap_mtd = WealthAnalytics.summary(prof, period_mtd)
     assert snap_mtd.state == "ready"
     assert snap_mtd.as_of_date == date(2026, 10, 31)
+
+    # ComparisonMode.PREVIOUS_PERIOD populates comp_monthly_series, comp_assets & deltas
+    period_comp = PeriodResolver(DuckDBReader(prof)).resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 31),
+            comparison_mode=ComparisonMode.PREVIOUS_PERIOD,
+        )
+    )
+    snap_comp = WealthAnalytics.summary(prof, period_comp)
+    assert snap_comp.state == "ready"
+    assert len(snap_comp.comp_monthly_series) == 1
+    assert len(snap_comp.comp_assets) >= 1
+    comp_kmap = {k.kpi_id: k for k in snap_comp.kpis}
+    assert comp_kmap["wealth_market_nw"].delta_value is not None
+
+    # Asset group filter propagates into Filtered Assets KPI
+    snap_flt = WealthAnalytics.summary(
+        prof,
+        period_comp,
+        filters=FilterSet(
+            filters=(
+                FilterSpec(
+                    field=FilterField.ASSET_GROUP, operator=FilterOperator.EQ, value="Equity"
+                ),
+            )
+        ),
+    )
+    flt_kmap = {k.kpi_id: k for k in snap_flt.kpis}
+    assert flt_kmap["wealth_total_assets"].value == pytest.approx(615000.0)
 
 
 def test_wealth_module_never_touches_bronze_or_ui() -> None:

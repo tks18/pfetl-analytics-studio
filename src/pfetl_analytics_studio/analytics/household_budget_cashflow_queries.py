@@ -585,6 +585,9 @@ def load_rules_budget_overlay(
 def build_budget_kpis(
     rows: tuple[BudgetMonthlyPoint, ...],
     rules_overlay: str | None,
+    *,
+    comp_rows: tuple[BudgetMonthlyPoint, ...] = (),
+    comp_label: str = "Prior",
 ) -> tuple[OverviewKPI, ...]:
     """Build Budget Variance KPI cards from Gold `forecast_budget_variance` rows."""
     latest = rows[-1]
@@ -605,6 +608,16 @@ def build_budget_kpis(
     act_inv = sum(r.actual_investment or 0.0 for r in rows)
     bud_inv = sum(r.budget_investment or 0.0 for r in rows)
     inv_var = act_inv - bud_inv if any(r.budget_investment is not None for r in rows) else None
+
+    def _pct_delta(cur: float, prev: float | None) -> float | None:
+        if prev is None or prev == 0:
+            return None
+        return (cur - prev) / abs(prev)
+
+    comp_core = sum(r.actual_core or 0.0 for r in comp_rows) if comp_rows else None
+    comp_nc = sum(r.actual_non_core or 0.0 for r in comp_rows) if comp_rows else None
+    comp_inv = sum(r.actual_investment or 0.0 for r in comp_rows) if comp_rows else None
+    _ = comp_core, comp_nc, comp_inv, _pct_delta, comp_label
 
     overlay_tip = f" {rules_overlay}" if rules_overlay else ""
 
@@ -741,7 +754,12 @@ def build_budget_kpis(
     return (inc_card, core_card, nc_card, inv_card, em_card)
 
 
-def build_cashflow_kpis(rows: tuple[CashflowActivityPoint, ...]) -> tuple[OverviewKPI, ...]:
+def build_cashflow_kpis(
+    rows: tuple[CashflowActivityPoint, ...],
+    *,
+    comp_rows: tuple[CashflowActivityPoint, ...] = (),
+    comp_label: str = "Prior",
+) -> tuple[OverviewKPI, ...]:
     """Build Cashflow Activity Statement KPI cards from `gold.cashflow_activity_summary`."""
     as_of = rows[-1].month_end
     opening = rows[0].opening_cash
@@ -756,12 +774,17 @@ def build_cashflow_kpis(rows: tuple[CashflowActivityPoint, ...]) -> tuple[Overvi
 
     op_in = sum(r.operating_inflows or 0.0 for r in rows)
     op_out = sum(r.operating_outflows or 0.0 for r in rows)
+    comp_op = sum(r.net_operating for r in comp_rows) if comp_rows else None
+    op_delta = (net_op - comp_op) / abs(comp_op) if comp_op is not None and comp_op != 0 else None
 
     op_card = OverviewKPI(
         kpi_id="cashflow_operating",
         label="Net Operating Cashflow",
         value=net_op,
         format=MetricFormat.CURRENCY,
+        delta_value=op_delta,
+        delta_format=MetricFormat.PERCENT,
+        delta_label=comp_label if op_delta is not None else None,
         subtitle="Operating inflows minus outflows",
         source_table="gold.cashflow_activity_summary",
         as_of_date=as_of,

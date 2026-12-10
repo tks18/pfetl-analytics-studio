@@ -38,7 +38,13 @@ from pfetl_analytics_studio.ui.theme import StudioColor
 def comparison_period_context(period: PeriodContext) -> PeriodContext | None:
     """Return a standalone `PeriodContext` for `period.comparison`, or `None`."""
     comp = period.comparison
-    if comp is None or comp.mode == ComparisonMode.NONE:
+    if (
+        comp is None
+        or comp.mode == ComparisonMode.NONE
+        or comp.is_empty
+        or comp.start_date is None
+        or comp.end_date is None
+    ):
         return None
     return PeriodContext(
         start_date=comp.start_date,

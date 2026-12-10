@@ -451,8 +451,10 @@ def build_investment_kpis(
     holdings: tuple[InvestmentHoldingRow, ...],
     *,
     prior_header: dict[str, Any] | None = None,
+    comp_label: str = "vs Prior",
+    is_filtered: bool = False,
 ) -> tuple[OverviewKPI, ...]:
-    """Build Investment Overview KPI cards from `gold.investment_by_portfolio`."""
+    """Build Investment Overview KPI cards from `gold.investment_by_portfolio` (or filtered holdings)."""
     if header is None and not holdings:
         return ()
     h = header or {}
@@ -471,12 +473,55 @@ def build_investment_kpis(
     asset_pnl = as_float(h.get("Asset_PnL"))
     forex_pnl = as_float(h.get("Forex_PnL"))
     after_tax_xirr = as_float(h.get("After_Tax_XIRR"))
+    if is_filtered and holdings:
+        inv_val = sum(row.book_value for row in holdings)
+        cur_val = sum(row.market_value for row in holdings)
+        unr_pl = sum(row.unrealized_pnl for row in holdings)
+        asset_pnl = sum(row.asset_pnl for row in holdings if row.asset_pnl is not None)
+        forex_pnl = sum(row.forex_pnl for row in holdings if row.forex_pnl is not None)
+        stocks = float(len(holdings))
+        w_num = sum(
+            ((row.xirr if row.xirr is not None else row.xirr_local) or 0.0) * row.market_value
+            for row in holdings
+            if (row.xirr is not None or row.xirr_local is not None)
+        )
+        w_den = sum(
+            row.market_value
+            for row in holdings
+            if (row.xirr is not None or row.xirr_local is not None)
+        )
+        if w_den > 0:
+            xirr = w_num / w_den
+        abs_ret = (unr_pl / inv_val) if inv_val > 0 else None
+
     gain_pct = (
         abs_ret
         if abs_ret is not None
         else (
             (unr_pl / inv_val * 100.0) if (unr_pl is not None and inv_val and inv_val > 0) else None
         )
+    )
+    p_cur = as_float(prior_header.get("Total_Current_Value")) if prior_header else None
+    p_xirr = as_float(prior_header.get("XIRR")) if prior_header else None
+    cur_delta = (
+        ((cur_val - p_cur) / abs(p_cur))
+        if (not is_filtered and cur_val is not None and p_cur is not None and p_cur != 0)
+        else gain_pct
+    )
+    cur_delta_lbl = (
+        comp_label
+        if (not is_filtered and cur_val is not None and p_cur is not None and p_cur != 0)
+        else "Gain %"
+    )
+    xirr_delta = (
+        (xirr - p_xirr)
+        if (not is_filtered and xirr is not None and p_xirr is not None)
+        else act_ret
+    )
+    xirr_delta_lbl = (
+        comp_label
+        if (not is_filtered and xirr is not None and p_xirr is not None)
+        else "Benchmark Alpha"
     )
 
     rebalance_count = sum(1 for row in holdings if row.rebalance_required)
@@ -494,14 +539,16 @@ def build_investment_kpis(
 
     cur_card = OverviewKPI(
         kpi_id="inv_current_value",
-        label="Portfolio Market Value",
+        label="Filtered Market Value" if is_filtered else "Portfolio Market Value",
         value=cur_val,
         format=MetricFormat.CURRENCY,
-        delta_value=gain_pct,
+        delta_value=cur_delta,
         delta_format=MetricFormat.PERCENT,
-        delta_label="Gain %",
+        delta_label=cur_delta_lbl,
         subtitle="Mark-to-market portfolio valuation",
-        source_table="gold.investment_by_portfolio",
+        source_table="gold.investment_portfolio_summary"
+        if is_filtered
+        else "gold.investment_by_portfolio",
         as_of_date=as_of,
         drill_route="/investments",
         available=cur_val is not None,
@@ -511,9 +558,9 @@ def build_investment_kpis(
         label="Portfolio XIRR",
         value=xirr,
         format=MetricFormat.PERCENT,
-        delta_value=act_ret,
+        delta_value=xirr_delta,
         delta_format=MetricFormat.PERCENT,
-        delta_label="Benchmark Alpha",
+        delta_label=xirr_delta_lbl,
         subtitle="Annualized money-weighted return",
         source_table="gold.investment_by_portfolio",
         as_of_date=as_of,

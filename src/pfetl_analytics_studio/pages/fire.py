@@ -694,6 +694,7 @@ def render_fire_page(
                 run_id=context.effective_run_id,
                 provenance=context.provenance,
                 catalog_snapshot=context.catalog_snapshot,
+                filters=context.filters,
                 cache=cache,
             )
 

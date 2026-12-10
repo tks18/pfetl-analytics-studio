@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from pfetl_analytics_studio.analytics.fire_models import (
     FireSummarySnapshot,
     SimulationHistorySnapshot,
@@ -28,7 +30,7 @@ from pfetl_analytics_studio.data import (
     build_cache_key,
 )
 from pfetl_analytics_studio.profile import PFETLProfile
-from pfetl_analytics_studio.semantic import PeriodContext
+from pfetl_analytics_studio.semantic import FilterSet, PeriodContext
 
 
 class FireAnalytics:
@@ -43,6 +45,7 @@ class FireAnalytics:
         run_id: str | None = None,
         provenance: RunProvenance | None = None,
         catalog_snapshot: CatalogSnapshot | None = None,
+        filters: FilterSet | None = None,
         cache: QueryCache | None = None,
     ) -> FireSummarySnapshot:
         """Return latest canonical FIRE row, monthly history, KPIs & simulation meta."""
@@ -82,11 +85,36 @@ class FireAnalytics:
                     history = query_fire_history(
                         session_reader, period_context.start_date, period_context.end_date
                     )
+                    if filters is not None and filters.filters:
+                        fy_vals = [
+                            str(spec.value[0] if isinstance(spec.value, tuple) else spec.value)
+                            for spec in filters.filters
+                            if spec.field.value == "fy" and spec.value is not None
+                        ]
+                        if fy_vals and "-" in fy_vals[0]:
+                            try:
+                                start_yr = int(fy_vals[0].split("-")[0])
+                                fy_s = date(start_yr, 4, 1)
+                                fy_e = date(start_yr + 1, 3, 31)
+                                fy_hist = tuple(
+                                    h
+                                    for h in history
+                                    if fy_s <= (h.month_end_date or h.month_start_date) <= fy_e
+                                )
+                                if fy_hist:
+                                    history = fy_hist
+                            except ValueError:
+                                pass
                     comp = period_context.comparison
                     prior = (
                         query_latest_fire_point(session_reader, comp.end_date)
                         if comp is not None and not comp.is_empty and comp.end_date is not None
                         else None
+                    )
+                    comp_label = (
+                        f"vs {comp.label}"
+                        if comp is not None and not comp.is_empty and comp.end_date is not None
+                        else "vs Prior"
                     )
                     latest_sim = query_latest_simulation_meta(session_reader)
                 finally:
@@ -101,7 +129,7 @@ class FireAnalytics:
                     latest_simulation=latest_sim,
                     diagnostics=("No rows found in gold.wealth_fire_analytics.",),
                 )
-            kpis = build_fire_kpis(latest, prior=prior)
+            kpis = build_fire_kpis(latest, prior=prior, comp_label=comp_label)
             as_of = latest.month_end_date or latest.month_start_date
             return FireSummarySnapshot(
                 state="ready",
