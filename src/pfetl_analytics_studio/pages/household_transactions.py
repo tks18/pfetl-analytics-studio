@@ -60,16 +60,23 @@ def _initial_tx_state(
     """Build initial transaction filter state seeded from global `FilterSet`."""
     init_flag = "all"
     core_val = _global_tx_filter_str(filters, FilterField.IS_CORE_EXPENSE).lower()
+    active_val = _global_tx_filter_str(filters, FilterField.IS_ACTIVE_INCOME).lower()
+    passive_val = _global_tx_filter_str(filters, FilterField.IS_PASSIVE_INCOME).lower()
     if core_val == "true":
         init_flag = "core"
     elif core_val == "false":
         init_flag = "non_core"
+    elif active_val == "true":
+        init_flag = "active"
+    elif passive_val == "true":
+        init_flag = "passive"
     return {
         "kind": "all",
         "flag": init_flag,
-        "category_name": _global_tx_filter_str(filters, FilterField.EXPENSE_CATEGORY)
+        "category_name": _global_tx_filter_str(filters, FilterField.EXPENSE_GROUP)
+        or _global_tx_filter_str(filters, FilterField.INCOME_GROUP),
+        "subcategory_name": _global_tx_filter_str(filters, FilterField.EXPENSE_CATEGORY)
         or _global_tx_filter_str(filters, FilterField.INCOME_CATEGORY),
-        "subcategory_name": "",
         "asset_id": _global_tx_filter_str(filters, FilterField.ASSET_ID),
         "currency_id": _global_tx_filter_str(filters, FilterField.CURRENCY_ID),
         "transfer_type": "",
@@ -590,7 +597,7 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
                         "interest": "Interest Income",
                         "non_cash": "Non-Cash Income",
                     },
-                    value="all",
+                    value=state["flag"],
                     label="Classification",
                     on_change=_make_updater("flag"),
                 )
@@ -600,7 +607,7 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
             controls["category_name"] = (
                 ui.select(
                     options=cat_opts,
-                    value="",
+                    value=state["category_name"] if state["category_name"] in cat_opts else "",
                     label="Category",
                     on_change=_make_updater("category_name"),
                 )
@@ -610,7 +617,9 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
             controls["subcategory_name"] = (
                 ui.select(
                     options=sub_opts,
-                    value="",
+                    value=state["subcategory_name"]
+                    if state["subcategory_name"] in sub_opts
+                    else "",
                     label="Subcategory",
                     on_change=_make_updater("subcategory_name"),
                 )
@@ -620,7 +629,7 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
             controls["asset_id"] = (
                 ui.select(
                     options=asset_opts,
-                    value="",
+                    value=state["asset_id"] if state["asset_id"] in asset_opts else "",
                     label="Account",
                     on_change=_make_updater("asset_id"),
                 )
@@ -630,7 +639,7 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
             controls["currency_id"] = (
                 ui.select(
                     options=curr_opts,
-                    value="",
+                    value=state["currency_id"] if state["currency_id"] in curr_opts else "",
                     label="Currency",
                     on_change=_make_updater("currency_id"),
                 )
@@ -696,9 +705,33 @@ def render_transactions_tab(context: AppContext) -> None:
     def _fetch_sync() -> HouseholdTransactionPage:
         assert context.profile is not None
         p_ctx = context.period_context
+        gf = context.filters
+        cat_seed = _global_tx_filter_str(gf, FilterField.EXPENSE_GROUP) or _global_tx_filter_str(
+            gf, FilterField.INCOME_GROUP
+        )
+        sub_seed = _global_tx_filter_str(gf, FilterField.EXPENSE_CATEGORY) or _global_tx_filter_str(
+            gf, FilterField.INCOME_CATEGORY
+        )
+        core_val = _global_tx_filter_str(gf, FilterField.IS_CORE_EXPENSE).lower()
+        act_val = _global_tx_filter_str(gf, FilterField.IS_ACTIVE_INCOME).lower()
+        pas_val = _global_tx_filter_str(gf, FilterField.IS_PASSIVE_INCOME).lower()
+        flag_seed: Literal["all", "core", "non_core", "active", "passive"] = "all"
+        if core_val == "true":
+            flag_seed = "core"
+        elif core_val == "false":
+            flag_seed = "non_core"
+        elif act_val == "true":
+            flag_seed = "active"
+        elif pas_val == "true":
+            flag_seed = "passive"
         q = HouseholdTransactionQuery(
             start_date=p_ctx.start_date if p_ctx else None,
             end_date=p_ctx.end_date if p_ctx else None,
+            category_name=cat_seed or None,
+            subcategory_name=sub_seed or None,
+            asset_id=_global_tx_filter_str(gf, FilterField.ASSET_ID) or None,
+            currency_id=_global_tx_filter_str(gf, FilterField.CURRENCY_ID) or None,
+            classification_flag=flag_seed,
         )
         return HouseholdAnalytics.household_transactions(
             context.profile,

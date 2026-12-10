@@ -635,11 +635,16 @@ def filter_chips_bar(
                     "outline dense size=sm no-caps color=primary"
                 ).classes("px-3 text-xs font-semibold")
 
-                # Quick one-click FY selector when live options exist
+                # Quick one-click FY selector when live options exist and FY is in route scope
+                fy_allowed = allowed_fields is None or FilterField.FY in allowed_fields
                 fy_choices = (
-                    list(filter_options.options_for(FilterField.FY))
-                    if filter_options is not None and filter_options.options_for(FilterField.FY)
-                    else list(available_fys)
+                    (
+                        list(filter_options.options_for(FilterField.FY))
+                        if filter_options is not None and filter_options.options_for(FilterField.FY)
+                        else list(available_fys)
+                    )
+                    if fy_allowed
+                    else []
                 )
                 if fy_choices:
                     active_fy = next(
@@ -678,10 +683,13 @@ def filter_chips_bar(
                         on_change=_on_quick_fy,
                     ).props("dense filled dark options-dark").classes("studio-field min-w-[145px]")
 
-                # Quick Instrument Class selector when live classes exist
+                # Quick Instrument Class selector when live classes exist and field is in route scope
+                cls_allowed = (
+                    allowed_fields is None or FilterField.INSTRUMENT_CLASS in allowed_fields
+                )
                 cls_choices = (
                     list(filter_options.options_for(FilterField.INSTRUMENT_CLASS))
-                    if filter_options is not None
+                    if cls_allowed and filter_options is not None
                     else []
                 )
                 if cls_choices:

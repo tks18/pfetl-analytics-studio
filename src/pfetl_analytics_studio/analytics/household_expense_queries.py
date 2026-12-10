@@ -450,6 +450,7 @@ def query_expense_account_mix(
                 {cat_expr} AS CATEGORY_NAME,
                 {grp_expr} AS CATEGORY_GROUPS,
                 CAST(t."ASSET_ID" AS VARCHAR) AS ASSET_ID,
+                CAST(t."CURRENCY_ID" AS VARCHAR) AS CURRENCY_ID,
                 COALESCE(t."Is_Core_Expense", FALSE) AS Is_Core_Expense,
                 t."BASE_AMOUNT" AS base_amount
             FROM silver.fact_expense_transactions t

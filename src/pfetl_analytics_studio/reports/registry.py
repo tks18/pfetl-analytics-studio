@@ -33,7 +33,6 @@ from pfetl_analytics_studio.reports.models import (
     RenderedTableBlock,
     ReportContext,
     ReportDefinition,
-    ReportKpiItem,
 )
 from pfetl_analytics_studio.reports.templates import (
     register_cashflow_expense_income_templates,
@@ -42,7 +41,6 @@ from pfetl_analytics_studio.reports.templates import (
     register_operations_forensic_evidence_templates,
     register_tax_fire_templates,
 )
-from pfetl_analytics_studio.ui.formatting import format_metric_value
 from pfetl_analytics_studio.ui.theme import StudioColor
 
 
@@ -159,27 +157,12 @@ def _load_overview_snapshot(ctx: ReportSourceContext) -> OverviewSnapshot:
 
 def _execute_overview_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
     """Build exporter-neutral KPI items from `OverviewService.get_snapshot`."""
+    from pfetl_analytics_studio.reports.comparison import (  # noqa: PLC0415
+        kpi_items_from_overview_kpis,
+    )
+
     snapshot = _load_overview_snapshot(ctx)
-    items: list[ReportKpiItem] = []
-    for kpi in snapshot.primary_kpis:
-        formatted = format_metric_value(
-            kpi.value,
-            kpi.format,
-            currency_id=snapshot.currency_id,
-            unit_suffix=kpi.unit_suffix,
-        )
-        items.append(
-            ReportKpiItem(
-                label=kpi.label,
-                value=str(kpi.value)
-                if not isinstance(kpi.value, (int, float))
-                else float(kpi.value),
-                formatted_value=formatted,
-                subtitle=kpi.subtitle,
-                tone=kpi.status_tone,
-                source_table=kpi.source_table,
-            )
-        )
+    items = kpi_items_from_overview_kpis(snapshot.primary_kpis, snapshot.currency_id, limit=9)
     return RenderedKPIGroupBlock(
         block_id=block_id,
         source_id="overview.kpis",
