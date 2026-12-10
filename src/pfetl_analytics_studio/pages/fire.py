@@ -198,6 +198,40 @@ def _render_trajectory_tab(snap: FireSummarySnapshot) -> None:
             figure=build_fire_horizon_years_figure(pts, currency_id=snap.currency_id),
             source_caption="Source: gold.wealth_fire_analytics",
         )
+    if pts:
+        cols = [
+            TableColumn(name="month", label="Month", field="month", align="left"),
+            TableColumn(name="target", label="Target FI", field="target", align="right"),
+            TableColumn(name="cov", label="Coverage %", field="cov", align="right"),
+            TableColumn(name="gap", label="FI Gap", field="gap", align="right"),
+            TableColumn(name="yrs", label="Years P50", field="yrs", align="right"),
+            TableColumn(name="prob", label="Success %", field="prob", align="right"),
+            TableColumn(name="runway", label="Runway P50", field="runway", align="right"),
+        ]
+        rows = [
+            {
+                "month": p.month_start_date.isoformat(),
+                "target": format_currency(p.target_fi_today, snap.currency_id),
+                "cov": format_percent(p.current_fi_coverage_pct, decimals=1)
+                if p.current_fi_coverage_pct is not None
+                else "—",
+                "gap": format_currency(p.fi_gap, snap.currency_id),
+                "yrs": f"{p.years_to_fi_p50:.1f}y" if p.years_to_fi_p50 is not None else "—",
+                "prob": format_percent(p.probability_of_success_pct, decimals=1)
+                if p.probability_of_success_pct is not None
+                else "—",
+                "runway": f"{p.runway_months_base_p50:.0f}m"
+                if p.runway_months_base_p50 is not None
+                else "—",
+            }
+            for p in reversed(pts)
+        ]
+        bounded_data_table(
+            title="Monthly FIRE Trajectory (gold.wealth_fire_analytics)",
+            columns=cols,
+            rows=rows,
+            pagination=12,
+        )
 
 
 def _render_sensitivity_sandbox(snap: FireSummarySnapshot) -> None:

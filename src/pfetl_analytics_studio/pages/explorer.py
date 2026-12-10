@@ -152,6 +152,34 @@ _GUIDED_RECIPES: tuple[_GuidedRecipe, ...] = (
         period_preset="rolling_12_months",
         sort_field="MONTH_END_DATE",
     ),
+    _GuidedRecipe(
+        id="fx_pnl",
+        label="Foreign Currency P&L Split",
+        icon="currency_exchange",
+        dataset_id="core_monthly_fact",
+        dimensions=("YEAR_MONTH",),
+        metrics=(
+            "foreign_currency_invested_value",
+            "foreign_currency_asset_pnl",
+            "foreign_currency_forex_pnl",
+        ),
+        period_preset="rolling_12_months",
+        sort_field="YEAR_MONTH",
+    ),
+    _GuidedRecipe(
+        id="port_tax",
+        label="Portfolio Tax-If-Sold Trend",
+        icon="account_balance_wallet",
+        dataset_id="investment_by_portfolio",
+        dimensions=("Closing_Date",),
+        metrics=(
+            "portfolio_ltcg_tax_if_sold",
+            "portfolio_stcg_tax_if_sold",
+            "portfolio_total_tax_if_sold",
+        ),
+        period_preset="rolling_12_months",
+        sort_field="Closing_Date",
+    ),
 )
 
 
