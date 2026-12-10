@@ -78,6 +78,7 @@ from pfetl_analytics_studio.analytics.overview_models import (
     as_date,
     as_float,
     chart_window_start,
+    month_overlaps_period,
 )
 from pfetl_analytics_studio.analytics.overview_queries import (
     enrich_meta_counts,
@@ -1227,7 +1228,9 @@ class HouseholdAnalytics:
             finally:
                 reset_catalog_snapshot(tok)
 
-        period_rows = tuple(p for p in all_series if start_dt <= p.month_end <= end_dt)
+        period_rows = tuple(
+            p for p in all_series if month_overlaps_period(p.month_end, start_dt, end_dt)
+        )
         if not period_rows:
             return HouseholdBudgetSnapshot(
                 state="empty",
@@ -1349,7 +1352,9 @@ class HouseholdAnalytics:
             finally:
                 reset_catalog_snapshot(tok)
 
-        period_rows = tuple(p for p in all_series if start_dt <= p.month_end <= end_dt)
+        period_rows = tuple(
+            p for p in all_series if month_overlaps_period(p.month_end, start_dt, end_dt)
+        )
         if not period_rows:
             return HouseholdCashflowSnapshot(
                 state="empty",

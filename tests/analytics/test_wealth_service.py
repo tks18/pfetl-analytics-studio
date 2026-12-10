@@ -202,6 +202,18 @@ def test_wealth_stock_latest_attribution_and_asset_drill(tmp_path: Path) -> None
     hist = WealthAnalytics.asset_history(prof, "a_hdfc", period_2m)
     assert len(hist) == 2
 
+    # MTD window (e.g. Oct 1..Oct 10) must match monthly Gold rows whose MONTH_END_DATE is Oct 31
+    period_mtd = PeriodResolver(DuckDBReader(prof)).resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 10),
+        )
+    )
+    snap_mtd = WealthAnalytics.summary(prof, period_mtd)
+    assert snap_mtd.state == "ready"
+    assert snap_mtd.as_of_date == date(2026, 10, 31)
+
 
 def test_wealth_module_never_touches_bronze_or_ui() -> None:
     """Enforce Gold/Silver boundary and headless purity on Wealth analytics modules."""
