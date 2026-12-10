@@ -55,7 +55,9 @@ class InvestmentHoldingRow(BaseModel):
     unrealized_pnl: float = 0.0
     asset_pnl: float | None = None
     forex_pnl: float | None = None
+    xirr: float | None = None
     xirr_local: float | None = None
+    fx_xirr_impact: float | None = None
     bm_xirr: float | None = None
     active_return: float | None = None
     isin_weight: float | None = None
@@ -118,6 +120,14 @@ class InvestmentPortfolioSnapshot(BaseModel):
     total_invested: float = 0.0
     total_current: float = 0.0
     unrealized_pl: float = 0.0
+    ltcg_tax_if_sold: float | None = None
+    stcg_tax_if_sold: float | None = None
+    total_tax_if_sold: float | None = None
+    ltcg_maturing_30d: float | None = None
+    ltcg_maturing_90d: float | None = None
+    ltcg_maturing_180d: float | None = None
+    ltcg_maturing_365d: float | None = None
+    ltcg_mature_value: float | None = None
     run_health: OverviewRunHealth = OverviewRunHealth()
     diagnostics: tuple[str, ...] = ()
 
@@ -251,6 +261,8 @@ class LotSummaryRow(BaseModel):
     age_days: int | None = None
     days_to_ltcg: int | None = None
     tax_if_sold: float = 0.0
+    ltcg_tax_if_sold: float = 0.0
+    stcg_tax_if_sold: float = 0.0
     after_tax_pl: float | None = None
     can_harvest_loss: bool = False
     harvest_recommendation: str = "HOLD"

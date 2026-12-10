@@ -175,7 +175,9 @@ def query_portfolio_holdings(
             {_opt(duck_reader, s, t, "ISIN_Unrealized_PnL", "unr_pnl", fallback="0.0")},
             {_opt(duck_reader, s, t, "ISIN_Asset_PnL", "ast_pnl")},
             {_opt(duck_reader, s, t, "ISIN_Forex_PnL", "fx_pnl")},
+            {_opt(duck_reader, s, t, "ISIN_XIRR", "xirr")},
             {_opt(duck_reader, s, t, "ISIN_XIRR_Local", "xirr_loc")},
+            {_opt(duck_reader, s, t, "ISIN_FX_XIRR_Impact", "fx_xirr_imp")},
             {_opt(duck_reader, s, t, "ISIN_BM_XIRR", "bm_xirr")},
             {_opt(duck_reader, s, t, "ISIN_Active_Return", "act_ret")},
             {_opt(duck_reader, s, t, "ISIN_Weight", "isin_w")},
@@ -215,7 +217,9 @@ def query_portfolio_holdings(
                 unrealized_pnl=as_float(r.get("unr_pnl")) or 0.0,
                 asset_pnl=as_float(r.get("ast_pnl")),
                 forex_pnl=as_float(r.get("fx_pnl")),
+                xirr=as_float(r.get("xirr")),
                 xirr_local=as_float(r.get("xirr_loc")),
+                fx_xirr_impact=as_float(r.get("fx_xirr_imp")),
                 bm_xirr=as_float(r.get("bm_xirr")),
                 active_return=as_float(r.get("act_ret")),
                 isin_weight=as_float(r.get("isin_w")),
@@ -268,11 +272,29 @@ def query_allocation(
         return ()
 
     s = "gold"
-    parent_expr = (
-        f"COALESCE(CAST(\"{parent_col}\" AS VARCHAR), 'Unclassified') AS parent_lbl"
-        if parent_col and table_has_column(duck_reader, s, table_name, parent_col)
-        else "NULL AS parent_lbl"
-    )
+    if dimension == AllocationDimension.ISIN and table_has_column(
+        duck_reader, s, table_name, "INSTRUMENT_NAME"
+    ):
+        lbl_expr = (
+            "COALESCE(NULLIF(TRIM(CAST(\"INSTRUMENT_NAME\" AS VARCHAR)), ''), "
+            'CAST("ISIN" AS VARCHAR)) AS lbl'
+        )
+    else:
+        lbl_expr = (
+            f"COALESCE(NULLIF(TRIM(CAST(\"{label_col}\" AS VARCHAR)), ''), 'Unclassified') AS lbl"
+        )
+    if dimension == AllocationDimension.ISIN and table_has_column(
+        duck_reader, s, table_name, "INSTRUMENT_CLASS"
+    ):
+        parent_expr = (
+            "COALESCE(CAST(\"INSTRUMENT_CLASS\" AS VARCHAR), 'Unclassified') AS parent_lbl"
+        )
+    else:
+        parent_expr = (
+            f"COALESCE(CAST(\"{parent_col}\" AS VARCHAR), 'Unclassified') AS parent_lbl"
+            if parent_col and table_has_column(duck_reader, s, table_name, parent_col)
+            else "NULL AS parent_lbl"
+        )
     extra_clauses: list[str] = []
     extra_params: list[Any] = []
     if filters and filters.filters:
@@ -307,7 +329,7 @@ def query_allocation(
     rows = duck_reader.fetch_all(
         f"""
         SELECT
-            COALESCE(NULLIF(TRIM(CAST("{label_col}" AS VARCHAR)), ''), 'Unclassified') AS lbl,
+            {lbl_expr},
             {parent_expr},
             "Closing_Date" AS c_dt,
             {_opt(duck_reader, s, table_name, "Total_Invested_Value", "inv_val", fallback="0.0")},
@@ -464,151 +486,162 @@ def build_investment_kpis(
         if row.harvestable_loss is not None and row.harvestable_loss != 0
     )
     top5_wt = as_float(h.get("Top5_Holdings_Weight"))
+    ltcg_tax = as_float(h.get("LTCG_Tax_If_Sold"))
+    stcg_tax = as_float(h.get("STCG_Tax_If_Sold"))
+    total_tax_if_sold = as_float(h.get("Total_Tax_If_Sold"))
+    if total_tax_if_sold is None and (ltcg_tax is not None or stcg_tax is not None):
+        total_tax_if_sold = (ltcg_tax or 0.0) + (stcg_tax or 0.0)
 
+    cur_card = OverviewKPI(
+        kpi_id="inv_current_value",
+        label="Portfolio Market Value",
+        value=cur_val,
+        format=MetricFormat.CURRENCY,
+        delta_value=gain_pct,
+        delta_format=MetricFormat.PERCENT,
+        delta_label="Gain %",
+        subtitle="Mark-to-market portfolio valuation",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=cur_val is not None,
+    )
+    xirr_card = OverviewKPI(
+        kpi_id="inv_xirr",
+        label="Portfolio XIRR",
+        value=xirr,
+        format=MetricFormat.PERCENT,
+        delta_value=act_ret,
+        delta_format=MetricFormat.PERCENT,
+        delta_label="Benchmark Alpha",
+        subtitle="Annualized money-weighted return",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=xirr is not None,
+        breakups=(
+            OverviewBreakupItem(label="BM XIRR", value=bm_xirr, format=MetricFormat.PERCENT),
+            OverviewBreakupItem(
+                label="After-Tax", value=after_tax_xirr, format=MetricFormat.PERCENT
+            ),
+        ),
+    )
+    tax_if_sold_card = OverviewKPI(
+        kpi_id="inv_tax_if_sold",
+        label="Total Tax If Sold",
+        value=total_tax_if_sold,
+        format=MetricFormat.CURRENCY,
+        subtitle="Estimated liquidation tax (LTCG + STCG)",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/tax",
+        available=total_tax_if_sold is not None,
+        breakups=(
+            OverviewBreakupItem(label="LTCG Tax", value=ltcg_tax),
+            OverviewBreakupItem(label="STCG Tax", value=stcg_tax),
+        ),
+    )
+    unr_card = OverviewKPI(
+        kpi_id="inv_unrealized_pl",
+        label="Unrealized P&L",
+        value=unr_pl,
+        format=MetricFormat.CURRENCY,
+        delta_value=gain_pct,
+        delta_format=MetricFormat.PERCENT,
+        delta_label="Gain %",
+        subtitle="Asset price + FX translation P&L",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=unr_pl is not None,
+        breakups=(OverviewBreakupItem(label="Asset P&L", value=asset_pnl),),
+    )
+    after_tax_card = OverviewKPI(
+        kpi_id="inv_after_tax_xirr",
+        label="After-Tax XIRR",
+        value=after_tax_xirr,
+        format=MetricFormat.PERCENT,
+        delta_value=(
+            (after_tax_xirr - xirr) if (after_tax_xirr is not None and xirr is not None) else None
+        ),
+        delta_format=MetricFormat.PERCENT,
+        delta_label="Tax Drag",
+        subtitle="Net annualized return post-tax",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=after_tax_xirr is not None,
+        breakups=(OverviewBreakupItem(label="Pre-Tax", value=xirr, format=MetricFormat.PERCENT),),
+    )
+    conc_card = OverviewKPI(
+        kpi_id="inv_concentration_rebalance",
+        label="Concentration & Rebalance",
+        value=hhi,
+        format=MetricFormat.NUMBER,
+        subtitle="HHI concentration, rebalance & tax harvest",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=hhi is not None,
+        breakups=(
+            OverviewBreakupItem(label="Top 5 Wt", value=top5_wt, format=MetricFormat.PERCENT),
+            OverviewBreakupItem(
+                label="Rebalance", value=float(rebalance_count), format=MetricFormat.INTEGER
+            ),
+            OverviewBreakupItem(
+                label="Harvest", value=harvestable_total, format=MetricFormat.CURRENCY
+            ),
+        ),
+    )
+    inv_card = OverviewKPI(
+        kpi_id="inv_invested_value",
+        label="Invested Capital",
+        value=inv_val,
+        format=MetricFormat.CURRENCY,
+        subtitle="Total historical cost basis deployed",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=inv_val is not None,
+        breakups=(
+            OverviewBreakupItem(label="Holdings", value=stocks, format=MetricFormat.INTEGER),
+        ),
+    )
+    fx_card = OverviewKPI(
+        kpi_id="inv_fx_pnl",
+        label="FX Translation P&L",
+        value=forex_pnl,
+        format=MetricFormat.CURRENCY,
+        subtitle="Currency impact separate from asset return",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=forex_pnl is not None,
+    )
+    dd_card = OverviewKPI(
+        kpi_id="inv_risk_concentration",
+        label="Max Drawdown",
+        value=max_dd,
+        format=MetricFormat.PERCENT,
+        subtitle="Peak-to-trough portfolio drawdown",
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=max_dd is not None,
+        breakups=(
+            OverviewBreakupItem(label="Holdings", value=stocks, format=MetricFormat.INTEGER),
+        ),
+    )
     return (
-        OverviewKPI(
-            kpi_id="inv_invested_value",
-            label="Invested Capital",
-            value=inv_val,
-            format=MetricFormat.CURRENCY,
-            subtitle="Total historical cost basis deployed",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=inv_val is not None,
-            breakups=(
-                OverviewBreakupItem(label="Holdings", value=stocks, format=MetricFormat.INTEGER),
-            ),
-        ),
-        OverviewKPI(
-            kpi_id="inv_current_value",
-            label="Portfolio Market Value",
-            value=cur_val,
-            format=MetricFormat.CURRENCY,
-            delta_value=gain_pct,
-            delta_format=MetricFormat.PERCENT,
-            delta_label="Gain %",
-            subtitle="Mark-to-market portfolio valuation",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=cur_val is not None,
-        ),
-        OverviewKPI(
-            kpi_id="inv_unrealized_pl",
-            label="Unrealized P&L",
-            value=unr_pl,
-            format=MetricFormat.CURRENCY,
-            delta_value=gain_pct,
-            delta_format=MetricFormat.PERCENT,
-            delta_label="Gain %",
-            subtitle="Asset price + FX translation P&L",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=unr_pl is not None,
-            breakups=(OverviewBreakupItem(label="Asset P&L", value=asset_pnl),),
-        ),
-        OverviewKPI(
-            kpi_id="inv_xirr",
-            label="Portfolio XIRR",
-            value=xirr,
-            format=MetricFormat.PERCENT,
-            delta_value=act_ret,
-            delta_format=MetricFormat.PERCENT,
-            delta_label="Benchmark Alpha",
-            subtitle="Annualized money-weighted return",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=xirr is not None,
-            breakups=(
-                OverviewBreakupItem(label="BM XIRR", value=bm_xirr, format=MetricFormat.PERCENT),
-                OverviewBreakupItem(
-                    label="After-Tax", value=after_tax_xirr, format=MetricFormat.PERCENT
-                ),
-            ),
-        ),
-        OverviewKPI(
-            kpi_id="inv_benchmark",
-            label="Benchmark XIRR",
-            value=bm_xirr,
-            format=MetricFormat.PERCENT,
-            delta_value=act_ret,
-            delta_format=MetricFormat.PERCENT,
-            delta_label="Active Alpha",
-            subtitle="Blended benchmark annualized return",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=bm_xirr is not None,
-        ),
-        OverviewKPI(
-            kpi_id="inv_after_tax_xirr",
-            label="After-Tax XIRR",
-            value=after_tax_xirr,
-            format=MetricFormat.PERCENT,
-            delta_value=(
-                (after_tax_xirr - xirr)
-                if (after_tax_xirr is not None and xirr is not None)
-                else None
-            ),
-            delta_format=MetricFormat.PERCENT,
-            delta_label="Tax Drag",
-            subtitle="Net annualized return post-tax",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=after_tax_xirr is not None,
-            breakups=(
-                OverviewBreakupItem(label="Pre-Tax", value=xirr, format=MetricFormat.PERCENT),
-            ),
-        ),
-        OverviewKPI(
-            kpi_id="inv_fx_pnl",
-            label="FX Translation P&L",
-            value=forex_pnl,
-            format=MetricFormat.CURRENCY,
-            subtitle="Currency impact separate from asset return",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=forex_pnl is not None,
-        ),
-        OverviewKPI(
-            kpi_id="inv_concentration_rebalance",
-            label="Concentration & Rebalance",
-            value=hhi,
-            format=MetricFormat.NUMBER,
-            subtitle="HHI concentration, rebalance & tax harvest",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=hhi is not None,
-            breakups=(
-                OverviewBreakupItem(label="Top 5 Wt", value=top5_wt, format=MetricFormat.PERCENT),
-                OverviewBreakupItem(
-                    label="Rebalance", value=float(rebalance_count), format=MetricFormat.INTEGER
-                ),
-                OverviewBreakupItem(
-                    label="Harvest", value=harvestable_total, format=MetricFormat.CURRENCY
-                ),
-            ),
-        ),
-        OverviewKPI(
-            kpi_id="inv_risk_concentration",
-            label="Max Drawdown",
-            value=max_dd,
-            format=MetricFormat.PERCENT,
-            subtitle="Peak-to-trough portfolio drawdown",
-            source_table="gold.investment_by_portfolio",
-            as_of_date=as_of,
-            drill_route="/investments",
-            available=max_dd is not None,
-            breakups=(
-                OverviewBreakupItem(label="Holdings", value=stocks, format=MetricFormat.INTEGER),
-            ),
-        ),
+        cur_card,
+        xirr_card,
+        tax_if_sold_card,
+        unr_card,
+        after_tax_card,
+        conc_card,
+        inv_card,
+        fx_card,
+        dd_card,
     )
 
 
@@ -714,8 +747,10 @@ def query_fx_exposure(
                 local_current=as_float(r.get("Total_Current_Value_Local")),
                 base_invested=as_float(r.get("Total_Invested_Value")) or 0.0,
                 base_current=as_float(r.get("Total_Current_Value")) or 0.0,
-                fx_rate=as_float(r.get("FX_Rate")),
-                blended_buy_rate=as_float(r.get("Blended_Buy_Rate")),
+                fx_rate=as_float(r.get("Current_FX_Rate") or r.get("FX_Rate")),
+                blended_buy_rate=as_float(
+                    r.get("Blended_FX_Buy_Rate") or r.get("Blended_Buy_Rate")
+                ),
                 currency_appreciation_pct=as_float(r.get("Currency_Appreciation_Pct")),
                 local_xirr=as_float(r.get("XIRR_Local")),
                 base_xirr=as_float(r.get("XIRR")),
@@ -1283,6 +1318,8 @@ def _build_lot_select_sql(
             f."Age_Days" AS age_days,
             f."Days_To_LTCG" AS days_to_ltcg,
             COALESCE(f."LTCG_Tax_If_Sold", 0.0) + COALESCE(f."STCG_Tax_If_Sold", 0.0) AS tax_if_sold,
+            COALESCE(f."LTCG_Tax_If_Sold", 0.0) AS ltcg_tax_if_sold,
+            COALESCE(f."STCG_Tax_If_Sold", 0.0) AS stcg_tax_if_sold,
             f."After_Tax_PL" AS after_tax_pl,
             COALESCE(f."Can_Harvest_Loss", FALSE) AS can_harvest,
             COALESCE(f."Harvest_Recommendation", 'HOLD') AS harvest_rec,
@@ -1318,6 +1355,8 @@ def _lot_row_from_dict(r: dict[str, Any], fallback_closing_date: date) -> LotSum
         age_days=int(r["age_days"]) if r.get("age_days") is not None else None,
         days_to_ltcg=int(r["days_to_ltcg"]) if r.get("days_to_ltcg") is not None else None,
         tax_if_sold=as_float(r.get("tax_if_sold")) or 0.0,
+        ltcg_tax_if_sold=as_float(r.get("ltcg_tax_if_sold")) or 0.0,
+        stcg_tax_if_sold=as_float(r.get("stcg_tax_if_sold")) or 0.0,
         after_tax_pl=as_float(r.get("after_tax_pl")),
         can_harvest_loss=bool(r.get("can_harvest")),
         harvest_recommendation=str(r.get("harvest_rec") or "HOLD"),

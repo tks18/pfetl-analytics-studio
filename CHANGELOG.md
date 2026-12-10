@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.8](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.7...1.1.8) (2026-12-10)
+
+
+### Features 🔥
+
+* **fire,explorer:** add FI monthly table and Gold recipes ([aa4bb52](https://github.com/tks18/pfetl-analytics-studio/commit/aa4bb52c86664ccd1fc0b7a6945eb2f01f061f26))
+* **household:** reorder KPIs, upgrade donuts and budget bars ([e2cde8c](https://github.com/tks18/pfetl-analytics-studio/commit/e2cde8c1e70c601bf8154d28e0909ad7e9f096d7))
+* **investments:** wire ISIN_XIRR, Gold metadata, Tax-If-Sold ([17a99d5](https://github.com/tks18/pfetl-analytics-studio/commit/17a99d554574169a2d51b3e659e6fcb35dccb7ef))
+* **reports:** remove KPI limits, fix metadata, add Gold cols ([a9c0767](https://github.com/tks18/pfetl-analytics-studio/commit/a9c07676ec42e5efbb14b2d798b1ca667a9b680d))
+* **tax:** lead with net payable and split LTCG/STCG lot tax ([b829957](https://github.com/tks18/pfetl-analytics-studio/commit/b829957f999d04d64107b89ea87997546d54ecf8))
+
 ### [1.1.7](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.6...1.1.7) (2026-12-10)
 
 

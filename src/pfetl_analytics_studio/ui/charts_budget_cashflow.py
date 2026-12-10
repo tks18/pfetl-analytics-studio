@@ -53,6 +53,23 @@ def build_budget_target_vs_actual_figure(
         return None
 
     cid = str(snapshot.currency_id)
+    # Color Actual bars by budget health: Income/Inv/Buffer higher is good; Core/Non-Core lower is good
+    higher_is_good = (True, False, False, True, True)
+    actual_colors = [
+        (
+            StudioColor.SUCCESS.value
+            if (act >= tgt if good_up else act <= tgt)
+            else StudioColor.WARNING.value
+        )
+        for act, tgt, good_up in zip(actuals, targets, higher_is_good, strict=True)
+    ]
+    actual_hovers = [
+        (
+            f"{format_currency(act, cid, compact=True)} "
+            f"({format_currency(act - tgt, cid, compact=True, signed=True)} vs Target)"
+        )
+        for act, tgt in zip(actuals, targets, strict=True)
+    ]
     return {
         "data": [
             {
@@ -62,16 +79,16 @@ def build_budget_target_vs_actual_figure(
                 "y": targets,
                 "customdata": [format_currency(v, cid, compact=True) for v in targets],
                 "hovertemplate": "%{x}<br>Target: <b>%{customdata}</b><extra></extra>",
-                "marker": {"color": StudioColor.DIM.value, "opacity": 0.72},
+                "marker": {"color": StudioColor.DIM.value, "opacity": 0.55},
             },
             {
                 "type": "bar",
-                "name": "Actual",
+                "name": "Actual (Green = On Target)",
                 "x": buckets,
                 "y": actuals,
-                "customdata": [format_currency(v, cid, compact=True) for v in actuals],
+                "customdata": actual_hovers,
                 "hovertemplate": "%{x}<br>Actual: <b>%{customdata}</b><extra></extra>",
-                "marker": {"color": StudioColor.ACC_HOV.value},
+                "marker": {"color": actual_colors},
             },
         ],
         "layout": studio_plotly_layout(

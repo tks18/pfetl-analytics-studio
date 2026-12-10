@@ -475,12 +475,13 @@ def build_income_account_mix_figure(
     *,
     currency_id: str = "INR_INR",
 ) -> dict[str, Any] | None:
-    """Build horizontal Receiving Account Mix bar chart from Silver income inflows."""
+    """Build Receiving Account Mix Donut chart from Silver income inflows."""
     if not points:
         return None
-    ordered = list(reversed(list(points[:8])))
+    ordered = sorted(points[:8], key=lambda pt: pt.amount, reverse=True)
     labels = [pt.account_name for pt in ordered]
-    amounts = [round(pt.amount, 2) for pt in ordered]
+    amounts = [max(0.0, round(pt.amount, 2)) for pt in ordered]
+    total_amt = sum(pt.amount for pt in ordered)
     hovers = [
         (
             f"{format_currency(pt.amount, currency_id, compact=True)} | "
@@ -491,21 +492,45 @@ def build_income_account_mix_figure(
     ]
     traces: list[dict[str, Any]] = [
         {
-            "type": "bar",
-            "orientation": "h",
-            "name": "Inflow",
-            "y": labels,
-            "x": amounts,
+            "type": "pie",
+            "hole": 0.56,
+            "labels": labels,
+            "values": amounts,
             "customdata": hovers,
-            "hovertemplate": "<b>%{y}</b>: %{customdata}<extra></extra>",
-            "marker": {"color": "rgba(96, 165, 250, 0.82)"},
+            "textinfo": "label+percent",
+            "textposition": "outside",
+            "hovertemplate": "<b>%{label}</b><br>%{customdata}<extra></extra>",
+            "marker": {
+                "colors": [
+                    "#60A5FA",
+                    "#34D399",
+                    "#A78BFA",
+                    "#FBBF24",
+                    "#38BDF8",
+                    "#F472B6",
+                    "#818CF8",
+                    "#94A3B8",
+                ],
+                "line": {"color": "#111827", "width": 2},
+            },
+        }
+    ]
+    layout = studio_plotly_layout()
+    layout["margin"] = {"l": 24, "r": 24, "t": 32, "b": 24}
+    layout["annotations"] = [
+        {
+            "text": (
+                f"<b>{format_currency(total_amt, currency_id, compact=True)}</b>"
+                "<br><span style='font-size:11px;color:#94A3B8'>Inflows</span>"
+            ),
+            "x": 0.5,
+            "y": 0.5,
+            "font": {"size": 13, "color": "#F8FAFC"},
+            "showarrow": False,
         }
     ]
     return {
         "data": traces,
-        "layout": studio_plotly_layout(
-            horizontal_bars=True,
-            x_currency_ticks=currency_ticks(amounts, currency_id, include_zero=True),
-        ),
+        "layout": layout,
         "config": {"displayModeBar": False, "responsive": True},
     }

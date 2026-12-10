@@ -642,7 +642,7 @@ class HouseholdAnalytics:
         )
 
         return (
-            (total_card, gross_card, active_card, passive_card, budget_card, tax_card),
+            (total_card, budget_card, passive_card, active_card, gross_card, tax_card),
             (dep_card, conc_card, cash_card),
         )
 
@@ -1144,7 +1144,7 @@ class HouseholdAnalytics:
         )
 
         return (
-            (total_card, core_card, noncore_card, cash_card, real_card, fv_card),
+            (total_card, real_card, core_card, noncore_card, cash_card, fv_card),
             (nw_card, conc_card, acc_card),
         )
 

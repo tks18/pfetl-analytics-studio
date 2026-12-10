@@ -61,8 +61,8 @@ def _exec_cashflow_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIG
         filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
-    combined = list(budget.kpis[:4]) + list(cashflow.kpis[:4])
-    items = kpi_items_from_overview_kpis(combined, budget.currency_id, limit=8)
+    combined = list(budget.kpis[:5]) + list(cashflow.kpis[:4])
+    items = kpi_items_from_overview_kpis(combined, budget.currency_id, limit=9)
     return RenderedKPIGroupBlock(
         block_id=block_id,
         source_id="cashflow.kpis",

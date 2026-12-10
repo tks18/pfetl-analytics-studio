@@ -305,7 +305,7 @@ def _exec_income_transactions_table(ctx: ReportSourceContext, block_id: str) -> 
         rows=tuple(rows),
         total_rows=tx_page.total_count,
         truncated=tx_page.total_count > len(rows),
-        source_tables=("silver.fact_household_transactions",),
+        source_tables=("silver.fact_income_transactions",),
     )
 
 
@@ -425,7 +425,7 @@ def register_income_sources(registry: ReportRegistry) -> None:
             source_id="income.top_transactions_table",
             kind=ReportSourceKind.TABLE,
             title="Bounded Income Transactions Appendix",
-            source_tables=("silver.fact_household_transactions",),
+            source_tables=("silver.fact_income_transactions",),
             executor=_exec_income_transactions_table,
         )
     )

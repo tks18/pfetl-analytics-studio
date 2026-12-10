@@ -164,6 +164,24 @@ def build_tax_kpis(
 
     return (
         OverviewKPI(
+            kpi_id="tax_net_payable",
+            label="Indicative Net Tax Payable",
+            value=net_payable,
+            format=MetricFormat.CURRENCY,
+            subtitle=f"Gross tax net of TDS/credits for FY {fy}",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(net_payable, p_net_payable),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            delta_positive_is_good=False,
+            available=True,
+            breakups=(
+                OverviewBreakupItem(label="Gross Tax", value=total_liab),
+                OverviewBreakupItem(label="Credits", value=tax_credits),
+            ),
+        ),
+        OverviewKPI(
             kpi_id="tax_total_liability",
             label="Total Indicative Tax Liability",
             value=total_liab,
@@ -180,24 +198,6 @@ def build_tax_kpis(
                 OverviewBreakupItem(label="Ledger Tax", value=est_led_tax),
                 OverviewBreakupItem(label="Inv. Tax", value=est_inv_tax),
                 OverviewBreakupItem(label="Eff. Rate", value=eff_rate, format=MetricFormat.PERCENT),
-            ),
-        ),
-        OverviewKPI(
-            kpi_id="tax_net_payable",
-            label="Indicative Net Tax Payable",
-            value=net_payable,
-            format=MetricFormat.CURRENCY,
-            subtitle=f"Gross tax net of TDS/credits for FY {fy}",
-            source_table="gold.tax_financial_year_summary",
-            drill_route="/tax",
-            delta_value=_yoy_pct(net_payable, p_net_payable),
-            delta_format=MetricFormat.PERCENT,
-            delta_label=d_lbl,
-            delta_positive_is_good=False,
-            available=True,
-            breakups=(
-                OverviewBreakupItem(label="Gross Tax", value=total_liab),
-                OverviewBreakupItem(label="Credits", value=tax_credits),
             ),
         ),
         OverviewKPI(

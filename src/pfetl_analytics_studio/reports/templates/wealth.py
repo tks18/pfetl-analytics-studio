@@ -57,7 +57,7 @@ def _exec_wealth_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGro
         filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
-    items = kpi_items_from_overview_kpis(snap.kpis, snap.currency_id, limit=8)
+    items = kpi_items_from_overview_kpis(snap.kpis, snap.currency_id, limit=9)
     return RenderedKPIGroupBlock(
         block_id=block_id,
         source_id="wealth.kpis",
@@ -340,7 +340,7 @@ def register_wealth_sources(registry: ReportRegistry) -> None:
             source_id="wealth.cum_return_chart",
             kind=ReportSourceKind.CHART,
             title="Cumulative Savings vs Market Return",
-            source_tables=("gold.core_monthly_fact",),
+            source_tables=("gold.wealth_asset_breakdown",),
             executor=_exec_cum_return_chart,
         )
     )

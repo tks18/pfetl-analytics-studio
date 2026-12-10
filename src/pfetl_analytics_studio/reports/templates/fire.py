@@ -56,7 +56,7 @@ def _exec_fire_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroup
         catalog_snapshot=ctx.app_context.catalog_snapshot,
         cache=ctx.cache,
     )
-    items = kpi_items_from_overview_kpis(snap.kpis, snap.currency_id, limit=8)
+    items = kpi_items_from_overview_kpis(snap.kpis, snap.currency_id, limit=12)
     return RenderedKPIGroupBlock(
         block_id=block_id,
         source_id="fire.kpis",

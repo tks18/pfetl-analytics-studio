@@ -56,7 +56,7 @@ def _exec_fy_headline_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedK
         filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
-    items = kpi_items_from_overview_kpis(snap.primary_kpis, snap.currency_id, limit=8)
+    items = kpi_items_from_overview_kpis(snap.primary_kpis, snap.currency_id, limit=9)
     return RenderedKPIGroupBlock(
         block_id=block_id,
         source_id="fy.headline_kpis",

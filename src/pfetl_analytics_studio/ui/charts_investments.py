@@ -286,12 +286,22 @@ def build_inv_risk_return_scatter_figure(
         h
         for h in holdings
         if getattr(h, "isin_weight", None) is not None
-        and getattr(h, "xirr_local", None) is not None
+        and (getattr(h, "xirr", None) is not None or getattr(h, "xirr_local", None) is not None)
     ]
     if not pts:
         return None
     x_vals = [float(getattr(h, "isin_weight", 0.0) or 0.0) for h in pts]
-    y_vals = [float(getattr(h, "xirr_local", 0.0) or 0.0) for h in pts]
+    y_vals = [
+        float(
+            (
+                getattr(h, "xirr", None)
+                if getattr(h, "xirr", None) is not None
+                else getattr(h, "xirr_local", 0.0)
+            )
+            or 0.0
+        )
+        for h in pts
+    ]
     mkt_vals = [max(float(getattr(h, "market_value", 0.0)), 1.0) for h in pts]
     max_mv = max(mkt_vals)
     sizes = [max(10.0, min(38.0, (mv / max_mv) * 38.0)) for mv in mkt_vals]
@@ -1153,4 +1163,75 @@ def build_lot_gain_loss_by_class_figure(
             },
         ],
         "layout": layout,
+    }
+
+
+def build_inv_ltcg_maturity_ladder_figure(
+    snapshot: Any,
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Portfolio LTCG Maturity Ladder (30D / 90D / 180D / 365D / Mature)."""
+    buckets = ["0–30 Days", "31–90 Days", "91–180 Days", "181–365 Days", "LTCG Mature"]
+    raw = [
+        float(getattr(snapshot, "ltcg_maturing_30d", None) or 0.0),
+        float(getattr(snapshot, "ltcg_maturing_90d", None) or 0.0),
+        float(getattr(snapshot, "ltcg_maturing_180d", None) or 0.0),
+        float(getattr(snapshot, "ltcg_maturing_365d", None) or 0.0),
+        float(getattr(snapshot, "ltcg_mature_value", None) or 0.0),
+    ]
+    if not any(v > 0 for v in raw):
+        return None
+    colors = ["#FBBF24", "#F59E0B", "#60A5FA", "#38BDF8", "#10B981"]
+    return {
+        "data": [
+            {
+                "type": "bar",
+                "x": buckets,
+                "y": raw,
+                "marker": {"color": colors},
+                "customdata": [format_currency(v, currency_id, compact=True) for v in raw],
+                "hovertemplate": "%{x}<br>Value: <b>%{customdata}</b><extra></extra>",
+            }
+        ],
+        "layout": studio_plotly_layout(
+            height=340,
+            y_ticks=currency_ticks(raw, currency_id, include_zero=True),
+            x_axis_type="category",
+        ),
+    }
+
+
+def build_inv_tax_if_sold_figure(
+    snapshot: Any,
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Portfolio-wide Estimated Liquidation Tax breakdown (LTCG vs STCG vs Total)."""
+    ltcg = getattr(snapshot, "ltcg_tax_if_sold", None)
+    stcg = getattr(snapshot, "stcg_tax_if_sold", None)
+    total = getattr(snapshot, "total_tax_if_sold", None)
+    if ltcg is None and stcg is None and total is None:
+        return None
+    ltcg_v = float(ltcg or 0.0)
+    stcg_v = float(stcg or 0.0)
+    total_v = float(total if total is not None else (ltcg_v + stcg_v))
+    if ltcg_v == 0.0 and stcg_v == 0.0 and total_v == 0.0:
+        return None
+    labels = ["LTCG Tax If Sold", "STCG Tax If Sold", "Total Tax If Sold"]
+    vals = [ltcg_v, stcg_v, total_v]
+    return {
+        "data": [
+            {
+                "type": "bar",
+                "x": labels,
+                "y": vals,
+                "marker": {"color": ["#38BDF8", "#F59E0B", "#EF4444"]},
+                "customdata": [format_currency(v, currency_id, compact=True) for v in vals],
+                "hovertemplate": "%{x}<br>Est. Tax: <b>%{customdata}</b><extra></extra>",
+            }
+        ],
+        "layout": studio_plotly_layout(
+            height=340,
+            y_ticks=currency_ticks(vals, currency_id, include_zero=True),
+            x_axis_type="category",
+        ),
     }
