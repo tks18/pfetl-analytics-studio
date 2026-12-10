@@ -376,6 +376,7 @@ def render_realized_tab(  # pylint: disable=too-many-statements
             return InvestmentAnalytics.realized_and_reconciliation(
                 profile,
                 rf,
+                period_context=context.period_context,
                 recon_search=recon_search,
                 run_id=context.provenance.run_id if context.provenance else None,
                 provenance=context.provenance,

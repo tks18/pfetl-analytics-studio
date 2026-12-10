@@ -285,6 +285,7 @@ def render_tax_page(  # pylint: disable=too-many-statements
                 return TaxAnalytics.fy_summary(
                     profile,
                     req_fy,
+                    period_context=context.period_context,
                     run_id=context.provenance.run_id if context.provenance else None,
                     provenance=context.provenance,
                     catalog_snapshot=context.catalog_snapshot,
