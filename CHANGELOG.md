@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.2.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.8...1.2.0) (2026-12-10)
+
+
+### Bug Fixes 🛠
+
+* **filters,reports:** enforce scope, guard empty comparison, fix SQL ([e0f3359](https://github.com/tks18/pfetl-analytics-studio/commit/e0f33593b289325ad105ff6e02e3511f200d9a03))
+
+
+### Features 🔥
+
+* **fire,reports:** wire comparison deltas and FY/domain filters ([4843a01](https://github.com/tks18/pfetl-analytics-studio/commit/4843a01c3edfcaf2f2a91f30283f1f4b63b8fc6e))
+* **household:** wire budget/cashflow comparison and period labels ([f70f418](https://github.com/tks18/pfetl-analytics-studio/commit/f70f418da22cb083062f8c158f05d0d4811b621d))
+* **investments,tax:** propagate comparison and filters across tabs ([475f139](https://github.com/tks18/pfetl-analytics-studio/commit/475f1397e76994208e643450af88cf6bb0e362d0))
+* **overview,wealth:** wire comparison overlays and domain filters ([1055ae2](https://github.com/tks18/pfetl-analytics-studio/commit/1055ae25fe9919b752feace25230512e9552578a))
+
 ### [1.1.8](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.7...1.1.8) (2026-12-10)
 
 
