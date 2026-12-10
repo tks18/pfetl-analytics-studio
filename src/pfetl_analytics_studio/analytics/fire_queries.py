@@ -123,6 +123,7 @@ def build_fire_kpis(
     latest: FireMonthlyPoint | None,
     *,
     prior: FireMonthlyPoint | None = None,
+    comp_label: str = "vs Prior",
 ) -> tuple[OverviewKPI, ...]:
     """Build 9 comprehensive KPIs from `gold.wealth_fire_analytics`."""
     if latest is None:
@@ -242,6 +243,18 @@ def build_fire_kpis(
             label=f"Years to FI (P50: {proj_str})",
             value=latest.years_to_fi_p50,
             format=MetricFormat.NUMBER,
+            delta_value=(
+                (latest.years_to_fi_p50 - prior.years_to_fi_p50)
+                if (
+                    prior is not None
+                    and latest.years_to_fi_p50 is not None
+                    and prior.years_to_fi_p50 is not None
+                )
+                else None
+            ),
+            delta_format=MetricFormat.NUMBER,
+            delta_label=comp_label,
+            delta_positive_is_good=False,
             subtitle="Median Monte Carlo horizon to Financial Independence",
             source_table="gold.wealth_fire_analytics",
             as_of_date=as_of,
@@ -305,6 +318,17 @@ def build_fire_kpis(
             value=latest.runway_months_base_p50,
             format=MetricFormat.NUMBER,
             unit_suffix="m",
+            delta_value=(
+                (latest.runway_months_base_p50 - prior.runway_months_base_p50)
+                if (
+                    prior is not None
+                    and latest.runway_months_base_p50 is not None
+                    and prior.runway_months_base_p50 is not None
+                )
+                else None
+            ),
+            delta_format=MetricFormat.NUMBER,
+            delta_label=comp_label,
             subtitle="Simulated base-case retirement runway",
             source_table="gold.wealth_fire_analytics",
             as_of_date=as_of,
@@ -409,6 +433,17 @@ def build_fire_kpis(
             label="Wealth Velocity (Monthly)",
             value=latest.wealth_velocity,
             format=MetricFormat.CURRENCY,
+            delta_value=(
+                (latest.wealth_velocity - prior.wealth_velocity)
+                if (
+                    prior is not None
+                    and latest.wealth_velocity is not None
+                    and prior.wealth_velocity is not None
+                )
+                else None
+            ),
+            delta_format=MetricFormat.CURRENCY,
+            delta_label=comp_label,
             subtitle="Monthly net worth growth pace",
             source_table="gold.wealth_fire_analytics",
             as_of_date=as_of,
@@ -431,6 +466,13 @@ def build_fire_kpis(
             label="Terminal Wealth (P50 Nominal)",
             value=latest.terminal_wealth_nominal_p50,
             format=MetricFormat.CURRENCY,
+            delta_value=(
+                (latest.terminal_wealth_nominal_p50 - prior.terminal_wealth_nominal_p50)
+                if prior is not None
+                else None
+            ),
+            delta_format=MetricFormat.CURRENCY,
+            delta_label=comp_label,
             subtitle="Median simulated end-of-horizon wealth",
             source_table="gold.wealth_fire_analytics",
             as_of_date=as_of,

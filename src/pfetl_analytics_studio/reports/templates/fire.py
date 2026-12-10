@@ -54,6 +54,7 @@ def _exec_fire_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroup
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
+        filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
     items = kpi_items_from_overview_kpis(snap.kpis, snap.currency_id, limit=12)
@@ -77,6 +78,7 @@ def _exec_fire_trajectory_chart(ctx: ReportSourceContext, block_id: str) -> Rend
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
+        filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
     dates = [
