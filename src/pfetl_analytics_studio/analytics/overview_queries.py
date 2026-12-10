@@ -173,6 +173,12 @@ def query_core_monthly(
 
     cpi_expr = _opt_stock("INFLATION_YOY_PCT", "cpi_yoy")
     fx_expr = _opt_stock("Foreign_Exposure_Pct", "fx_pct")
+    fx_inv_pct_expr = _opt_stock("Foreign_Exposure_of_Investments_Pct", "fx_inv_pct")
+    fx_mkt_expr = _opt_stock("Total_Foreign_Currency_Exposure", "fx_mkt")
+    fx_cost_expr = _opt_stock("Foreign_Currency_Invested_Value", "fx_cost")
+    fx_upl_expr = _opt_stock("Foreign_Currency_Unrealized_PL", "fx_upl")
+    fx_asset_pnl_expr = _opt_stock("Foreign_Currency_Asset_PnL", "fx_asset_pnl")
+    fx_forex_pnl_expr = _opt_stock("Foreign_Currency_Forex_PnL", "fx_forex_pnl")
     upl_expr = _opt_stock("Closing_Unrealized_PL", "upl")
     asset_pnl_expr = _opt_stock("Closing_Asset_PnL", "asset_pnl")
     fx_pnl_expr = _opt_stock("Closing_Forex_PnL", "fx_pnl")
@@ -212,7 +218,13 @@ def query_core_monthly(
             {asset_pnl_expr},
             {fx_pnl_expr},
             {cpi_expr},
-            {fx_expr}
+            {fx_expr},
+            {fx_inv_pct_expr},
+            {fx_mkt_expr},
+            {fx_cost_expr},
+            {fx_upl_expr},
+            {fx_asset_pnl_expr},
+            {fx_forex_pnl_expr}
         FROM gold.core_monthly_fact
         WHERE "MONTH_END_DATE" >= ? AND "MONTH_START_DATE" <= ?
         ORDER BY "MONTH_END_DATE" DESC
@@ -753,17 +765,45 @@ def query_wealth_asset_split(
         return ()
     date_row = duck_reader.fetch_one(
         'SELECT MAX(TRY_CAST("MONTH_END_DATE" AS DATE)) AS m_end '
-        'FROM gold.wealth_asset_breakdown WHERE TRY_CAST("MONTH_END_DATE" AS DATE) <= ?;',
+        'FROM gold.wealth_asset_breakdown WHERE TRY_CAST("MONTH_START_DATE" AS DATE) <= ?;',
         (end_date,),
     )
     target_dt = as_date(date_row["m_end"]) if date_row else None
     if target_dt is None:
         return ()
 
+    has_native_group = table_has_column(
+        duck_reader, "gold", "wealth_asset_breakdown", "ASSET_GROUP"
+    )
+    needs_cash_pool = any(spec.field == FilterField.IS_CASH_POOL for spec in filters.filters)
     has_dims = table_exists(duck_reader, "silver", "dim_asset_subcategory") and table_exists(
         duck_reader, "silver", "dim_asset_category"
     )
-    if has_dims:
+    if has_native_group and not needs_cash_pool:
+        native_map: dict[FilterField, str] = {
+            FilterField.ASSET_ID: "w.ASSET_SUBCATEGORY_ID",
+            FilterField.ASSET_GROUP: "w.ASSET_GROUP",
+            FilterField.IS_LIQUID: "w.Is_Liquid",
+        }
+        sub_filter = slice_filters(filters, native_map)
+        where_extra, f_params = compile_filter_clause(sub_filter, native_map)
+        sql = f"""
+            SELECT
+                COALESCE(w."ASSET_GROUP", 'Unclassified') AS asset_group,
+                SUM(w."Closing_Balance_Market") AS mkt_val,
+                SUM(w."Closing_Balance") AS book_val,
+                SUM(w."Cumulative_Net_Savings") AS cum_sav,
+                SUM(w."All_Time_High_Balance") AS ath_val
+            FROM gold.wealth_asset_breakdown w
+            WHERE TRY_CAST(w."MONTH_END_DATE" AS DATE) = ?
+              AND ({where_extra})
+            GROUP BY 1
+            HAVING ABS(SUM(w."Closing_Balance_Market")) >= 1.0
+                OR ABS(SUM(w."Closing_Balance")) >= 1.0
+            ORDER BY mkt_val DESC;
+        """
+        params = [target_dt, *f_params]
+    elif has_dims:
         sub_filter = slice_filters(filters, _WEALTH_SPLIT_FILTER_MAP)
         where_extra, f_params = compile_filter_clause(sub_filter, _WEALTH_SPLIT_FILTER_MAP)
         sql = f"""
@@ -783,7 +823,7 @@ def query_wealth_asset_split(
                 OR ABS(SUM(w."Closing_Balance")) >= 1.0
             ORDER BY mkt_val DESC;
         """
-        params: list[Any] = [target_dt, *f_params]
+        params = [target_dt, *f_params]
     else:
         sql = """
             SELECT

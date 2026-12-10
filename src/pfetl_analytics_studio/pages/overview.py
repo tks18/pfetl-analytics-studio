@@ -45,6 +45,7 @@ _KPI_ICONS: dict[str, str] = {
     "portfolio_xirr": "show_chart",
     "portfolio_hhi": "pie_chart",
     "liquidity_runway": "water_drop",
+    "foreign_exposure": "currency_exchange",
     "passive_coverage": "autorenew",
     "active_dependency": "work_outline",
     "latest_pfetl_run": "engineering",
