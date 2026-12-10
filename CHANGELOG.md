@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.7](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.6...1.1.7) (2026-12-10)
+
+
+### Bug Fixes 🛠
+
+* **analytics:** handle MTD overlap in wealth and household ([128bbb8](https://github.com/tks18/pfetl-analytics-studio/commit/128bbb87a25d0ccac4cc1d011a6ed4be59c5afae))
+
+
+### Features 🔥
+
+* **overview:** reorder KPIs, add FX card, upgrade mix donut ([77d12d3](https://github.com/tks18/pfetl-analytics-studio/commit/77d12d3f0ddd8bbcbb6df82e5b76f934025f49e2))
+* **semantic:** register upgraded PFETL Core Gold columns ([b8fa7f0](https://github.com/tks18/pfetl-analytics-studio/commit/b8fa7f042056a021281e91b6510de959f92cfae8))
+* **wealth:** wire native Gold cols, FX breakdown, and quadrant ([2e2aee8](https://github.com/tks18/pfetl-analytics-studio/commit/2e2aee8731d90e82f298e599ac29956a9722abcd))
+
 ### [1.1.6](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.5...1.1.6) (2026-12-09)
 
 
