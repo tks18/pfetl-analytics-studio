@@ -177,6 +177,7 @@ class InvestmentAnalytics:
             if header
             else (holdings[0].closing_date if holdings else None)
         )
+        h_dict = header or {}
         snap = InvestmentPortfolioSnapshot(
             state="ready",
             currency_id=currency_id,
@@ -185,9 +186,17 @@ class InvestmentAnalytics:
             kpis=build_investment_kpis(header, holdings),
             holdings=holdings,
             class_allocation=class_alloc,
-            total_invested=as_float((header or {}).get("Total_Invested_Value")) or 0.0,
-            total_current=as_float((header or {}).get("Total_Current_Value")) or 0.0,
-            unrealized_pl=as_float((header or {}).get("Unrealized_PL")) or 0.0,
+            total_invested=as_float(h_dict.get("Total_Invested_Value")) or 0.0,
+            total_current=as_float(h_dict.get("Total_Current_Value")) or 0.0,
+            unrealized_pl=as_float(h_dict.get("Unrealized_PL")) or 0.0,
+            ltcg_tax_if_sold=as_float(h_dict.get("LTCG_Tax_If_Sold")),
+            stcg_tax_if_sold=as_float(h_dict.get("STCG_Tax_If_Sold")),
+            total_tax_if_sold=as_float(h_dict.get("Total_Tax_If_Sold")),
+            ltcg_maturing_30d=as_float(h_dict.get("LTCG_Maturing_30D")),
+            ltcg_maturing_90d=as_float(h_dict.get("LTCG_Maturing_90D")),
+            ltcg_maturing_180d=as_float(h_dict.get("LTCG_Maturing_180D")),
+            ltcg_maturing_365d=as_float(h_dict.get("LTCG_Maturing_365D")),
+            ltcg_mature_value=as_float(h_dict.get("LTCG_Mature_Value")),
             run_health=run_health,
         )
         if cache is not None:

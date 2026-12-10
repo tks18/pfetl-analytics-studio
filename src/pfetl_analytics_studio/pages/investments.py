@@ -38,6 +38,7 @@ from pfetl_analytics_studio.ui import (
     build_inv_gainers_losers_figure,
     build_inv_holdings_top_figure,
     build_inv_isin_history_figure,
+    build_inv_ltcg_maturity_ladder_figure,
     build_inv_perf_alpha_trend_figure,
     build_inv_perf_asset_vs_fx_pnl_figure,
     build_inv_perf_concentration_figure,
@@ -49,6 +50,7 @@ from pfetl_analytics_studio.ui import (
     build_inv_pnl_decomposition_figure,
     build_inv_risk_return_scatter_figure,
     build_inv_tax_harvest_figure,
+    build_inv_tax_if_sold_figure,
     build_lot_alpha_scatter_figure,
     build_lot_days_to_ltcg_figure,
     build_lot_gain_loss_by_class_figure,
@@ -117,9 +119,13 @@ def _aggregate_sub_allocation(
         forex_p = sum(i.forex_pnl for i in items if i.forex_pnl is not None)
         wt = sum(i.isin_weight for i in items if i.isin_weight is not None)
         weighted_xirr_num = sum(
-            (i.xirr_local or 0.0) * i.market_value for i in items if i.xirr_local is not None
+            ((i.xirr if i.xirr is not None else i.xirr_local) or 0.0) * i.market_value
+            for i in items
+            if (i.xirr is not None or i.xirr_local is not None)
         )
-        weighted_xirr_den = sum(i.market_value for i in items if i.xirr_local is not None)
+        weighted_xirr_den = sum(
+            i.market_value for i in items if (i.xirr is not None or i.xirr_local is not None)
+        )
         xirr = (weighted_xirr_num / weighted_xirr_den) if weighted_xirr_den > 0 else None
         rows.append(
             AllocationRow(
@@ -401,10 +407,15 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                         ui.button(icon="close", on_click=dlg.close).props("flat round dense")
 
                     if latest is not None:
+                        base_xirr = latest.xirr if latest.xirr is not None else latest.xirr_local
                         with ui.grid(columns=3).classes("w-full gap-3 mb-4"):
                             _detail_stat(
-                                "XIRR vs Benchmark",
-                                f"{format_percent(latest.xirr_local) if latest.xirr_local is not None else '—'} / {format_percent(latest.bm_xirr) if latest.bm_xirr is not None else '—'}",
+                                "Base XIRR / Benchmark",
+                                f"{format_percent(base_xirr) if base_xirr is not None else '—'} / {format_percent(latest.bm_xirr) if latest.bm_xirr is not None else '—'}",
+                            )
+                            _detail_stat(
+                                "Local XIRR / FX Impact",
+                                f"{format_percent(latest.xirr_local) if latest.xirr_local is not None else '—'} / {format_percent(latest.fx_xirr_impact, signed=True) if latest.fx_xirr_impact is not None else '—'}",
                             )
                             _detail_stat(
                                 "Active Alpha",
@@ -421,12 +432,8 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                                 f"{format_percent(latest.class_weight) if latest.class_weight is not None else '—'} / {format_percent(latest.class_target_weight) if latest.class_target_weight is not None else '—'}",
                             )
                             _detail_stat(
-                                "Rebalance Signal",
-                                "Rebalance Required" if latest.rebalance_required else "On Target",
-                            )
-                            _detail_stat(
-                                "Harvestable Loss",
-                                format_currency(latest.harvestable_loss or 0.0, currency_id),
+                                "Rebalance / Harvest",
+                                f"{'Rebalance' if latest.rebalance_required else 'On Target'} · {format_currency(latest.harvestable_loss or 0.0, currency_id)}",
                             )
                     hist_fig = build_inv_isin_history_figure(detail.history, currency_id)
                     if hist_fig is not None:
@@ -518,6 +525,14 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                 _render_chart_card(
                     "Active Alpha by Holding (vs Benchmark)",
                     build_inv_active_alpha_figure(snapshot.holdings),
+                )
+                _render_chart_card(
+                    "Portfolio LTCG Maturity Ladder",
+                    build_inv_ltcg_maturity_ladder_figure(snapshot, currency_id),
+                )
+                _render_chart_card(
+                    "Unrealized Tax If Sold (LTCG vs STCG)",
+                    build_inv_tax_if_sold_figure(snapshot, currency_id),
                 )
 
             _render_allocation_table(alloc_rows, currency_id, effective_label)
@@ -691,7 +706,9 @@ def _render_holdings_table(
         TableColumn(name="current", label="Current Value", field="current", align="right"),
         TableColumn(name="weight", label="Weight %", field="weight", align="right"),
         TableColumn(name="unrealized", label="Unrealized P&L", field="unrealized", align="right"),
-        TableColumn(name="xirr", label="XIRR", field="xirr", align="right"),
+        TableColumn(name="xirr", label="XIRR (Base)", field="xirr", align="right"),
+        TableColumn(name="xirr_local", label="Local XIRR", field="xirr_local", align="right"),
+        TableColumn(name="fx_impact", label="FX Impact", field="fx_impact", align="right"),
     ]
     table_rows = [
         {
@@ -702,7 +719,13 @@ def _render_holdings_table(
             "current": format_currency(h.market_value, currency_id),
             "weight": format_percent(h.isin_weight) if h.isin_weight is not None else "—",
             "unrealized": format_currency(h.unrealized_pnl, currency_id),
-            "xirr": format_percent(h.xirr_local) if h.xirr_local is not None else "—",
+            "xirr": format_percent(h.xirr if h.xirr is not None else h.xirr_local)
+            if (h.xirr is not None or h.xirr_local is not None)
+            else "—",
+            "xirr_local": format_percent(h.xirr_local) if h.xirr_local is not None else "—",
+            "fx_impact": format_percent(h.fx_xirr_impact, signed=True)
+            if h.fx_xirr_impact is not None
+            else "—",
         }
         for h in snapshot.holdings
     ]
@@ -959,7 +982,8 @@ def _render_isin_alpha_leaderboard(rows: tuple[Any, ...], currency_id: str) -> N
         reverse=True,
     )
     columns = [
-        TableColumn(name="isin", label="ISIN", field="isin", align="left"),
+        TableColumn(name="isin", label="Instrument", field="isin", align="left"),
+        TableColumn(name="asset_class", label="Class", field="asset_class", align="left"),
         TableColumn(name="current", label="Current Value", field="current", align="right"),
         TableColumn(name="xirr", label="XIRR %", field="xirr", align="right"),
         TableColumn(name="bm_xirr", label="BM XIRR %", field="bm_xirr", align="right"),
@@ -969,6 +993,7 @@ def _render_isin_alpha_leaderboard(rows: tuple[Any, ...], currency_id: str) -> N
     table_rows = [
         {
             "isin": r.label,
+            "asset_class": r.parent_label or "—",
             "current": format_currency(r.current_value, currency_id),
             "xirr": format_percent(r.xirr) if r.xirr is not None else "—",
             "bm_xirr": format_percent(r.bm_xirr) if r.bm_xirr is not None else "—",
