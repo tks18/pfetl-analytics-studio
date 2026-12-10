@@ -316,7 +316,12 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
         chart_panel(
             title="Book vs Market Net Worth",
             subtitle=f"Separate cost-basis and mark-to-market trajectories ({snapshot.chart_window_label})",
-            figure=build_wealth_nw_comparison_figure(snapshot.monthly_series, cid),
+            figure=build_wealth_nw_comparison_figure(
+                snapshot.monthly_series,
+                cid,
+                comp_series=snapshot.comp_monthly_series,
+                comp_label=snapshot.comp_label or "Prior",
+            ),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
@@ -435,6 +440,8 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             bounded_data_table(c_cols, c_rows, row_key="curr")
 
     if assets:
+        comp_asset_map = {a.asset_id: a for a in snapshot.comp_assets}
+        has_comp_assets = bool(comp_asset_map)
         with ui.card().classes("studio-card w-full p-5 rounded-xl gap-3"):
             ui.label(
                 "Asset-Subcategory Breakdown (gold.wealth_asset_breakdown — click row to inspect)"
@@ -446,15 +453,52 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                 TableColumn(name="liq", label="Liquidity", field="liq", align="left"),
                 TableColumn(name="book", label="Book Bal", field="book", align="right"),
                 TableColumn(name="mkt", label="Market Bal", field="mkt", align="right"),
-                TableColumn(name="ath", label="All-Time High", field="ath", align="right"),
-                TableColumn(name="dd", label="Drawdown", field="dd", align="right"),
-                TableColumn(name="mom", label="MoM %", field="mom", align="right"),
-                TableColumn(name="yoy", label="YoY %", field="yoy", align="right"),
-                TableColumn(name="ncf", label="Period Flow", field="ncf", align="right"),
-                TableColumn(name="runway", label="Runway", field="runway", align="right"),
             ]
-            rows = [
-                {
+            if has_comp_assets:
+                cols.extend(
+                    [
+                        TableColumn(
+                            name="prior_mkt",
+                            label=f"Prior ({snapshot.comp_label or 'Comp'})",
+                            field="prior_mkt",
+                            align="right",
+                        ),
+                        TableColumn(
+                            name="comp_pct", label="Comp Δ %", field="comp_pct", align="right"
+                        ),
+                    ]
+                )
+            cols.extend(
+                [
+                    TableColumn(name="ath", label="All-Time High", field="ath", align="right"),
+                    TableColumn(name="dd", label="Drawdown", field="dd", align="right"),
+                    TableColumn(name="mom", label="MoM %", field="mom", align="right"),
+                    TableColumn(name="yoy", label="YoY %", field="yoy", align="right"),
+                    TableColumn(name="ncf", label="Period Flow", field="ncf", align="right"),
+                    TableColumn(name="runway", label="Runway", field="runway", align="right"),
+                ]
+            )
+            rows: list[dict[str, Any]] = []
+            for a in assets:
+                cur_mkt = (
+                    a.closing_balance_market
+                    if a.closing_balance_market is not None
+                    else a.closing_balance
+                )
+                ca = comp_asset_map.get(a.asset_id)
+                p_mkt = (
+                    (
+                        ca.closing_balance_market
+                        if ca.closing_balance_market is not None
+                        else ca.closing_balance
+                    )
+                    if ca is not None
+                    else None
+                )
+                c_pct = (
+                    ((cur_mkt - p_mkt) / abs(p_mkt)) if (p_mkt is not None and p_mkt != 0) else None
+                )
+                row_d: dict[str, Any] = {
                     "asset_id": a.asset_id,
                     "name": a.asset_name,
                     "group": a.asset_group,
@@ -481,8 +525,12 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                     if a.months_of_runway is not None
                     else "—",
                 }
-                for a in assets
-            ]
+                if has_comp_assets:
+                    row_d["prior_mkt"] = format_currency(p_mkt, cid) if p_mkt is not None else "—"
+                    row_d["comp_pct"] = (
+                        format_percent(c_pct, decimals=1, signed=True) if c_pct is not None else "—"
+                    )
+                rows.append(row_d)
             tbl_card = bounded_data_table(cols, rows, row_key="asset_id")
             for child in tbl_card.default_slot.children:
                 if isinstance(child, ui.table):

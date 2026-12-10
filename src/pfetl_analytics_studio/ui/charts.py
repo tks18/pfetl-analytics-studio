@@ -567,6 +567,8 @@ def build_net_worth_attribution_figure(
     points: Sequence[NetWorthPointProto],
     *,
     currency_id: str = "INR_INR",
+    comp_points: Sequence[NetWorthPointProto] = (),
+    comp_label: str = "Prior",
 ) -> dict[str, Any] | None:
     """Build Net Worth trend lines (Market & Book) + Net Savings / Market Return bars."""
     if not points:
@@ -613,6 +615,22 @@ def build_net_worth_attribution_figure(
         },
     ]
     all_nw_vals = list(nw_vals)
+    if comp_points:
+        offset = max(0, len(points) - len(comp_points))
+        comp_nw: list[float | None] = [None] * offset + [
+            round(pt.net_worth_market, 2) for pt in comp_points[-len(points) :]
+        ]
+        all_nw_vals.extend(v for v in comp_nw if v is not None)
+        traces.append(
+            {
+                "type": "scatter",
+                "mode": "lines",
+                "name": f"Market NW ({comp_label})",
+                "x": dates,
+                "y": comp_nw,
+                "line": {"color": "#F59E0B", "width": 1.8, "dash": "dot"},
+            }
+        )
     if any(v is not None for v in book_vals):
         all_nw_vals.extend(v for v in book_vals if v is not None)
         traces.append(
@@ -646,6 +664,8 @@ def build_cashflow_efficiency_figure(
     points: Sequence[CashflowPointProto],
     *,
     currency_id: str = "INR_INR",
+    comp_points: Sequence[CashflowPointProto] = (),
+    comp_label: str = "Prior",
 ) -> dict[str, Any] | None:
     """Build monthly Income vs Expense bar comparison with Net Cashflow trend line."""
     if not points:
@@ -686,6 +706,21 @@ def build_cashflow_efficiency_figure(
             "marker": {"size": 6},
         },
     ]
+    if comp_points:
+        offset = max(0, len(points) - len(comp_points))
+        comp_nets: list[float | None] = [None] * offset + [
+            round(pt.net_cashflow, 2) for pt in comp_points[-len(points) :]
+        ]
+        traces.append(
+            {
+                "type": "scatter",
+                "mode": "lines",
+                "name": f"Net Cashflow ({comp_label})",
+                "x": dates,
+                "y": comp_nets,
+                "line": {"color": "#F59E0B", "width": 1.8, "dash": "dot"},
+            }
+        )
     layout = studio_plotly_layout(
         y_ticks=_currency_ticks([*incomes, *expenses, *nets], currency_id, include_zero=True),
         barmode="group",
@@ -1008,6 +1043,8 @@ def build_wealth_asset_split_figure(
     points: Sequence[WealthAssetSplitProto],
     *,
     currency_id: str = "INR_INR",
+    comp_points: Sequence[WealthAssetSplitProto] = (),
+    comp_label: str = "Prior",
 ) -> dict[str, Any] | None:
     """Build horizontal Market vs Book Net Worth split chart from `wealth_asset_breakdown`."""
     if not points:
@@ -1051,6 +1088,21 @@ def build_wealth_asset_split_figure(
             "marker": {"color": "rgba(148, 163, 184, 0.45)"},
         },
     ]
+    if comp_points:
+        comp_map = {pt.asset_group: pt.market_value for pt in comp_points}
+        comp_vals = [round(comp_map.get(lbl, 0.0), 2) for lbl in labels]
+        traces.append(
+            {
+                "type": "bar",
+                "orientation": "h",
+                "name": f"Market ({comp_label})",
+                "y": labels,
+                "x": comp_vals,
+                "customdata": [format_currency(v, currency_id, compact=True) for v in comp_vals],
+                "hovertemplate": f"<b>%{{y}}</b> ({comp_label}): %{{customdata}}<extra></extra>",
+                "marker": {"color": "rgba(245, 158, 11, 0.65)"},
+            }
+        )
     layout = studio_plotly_layout(
         height=340,
         horizontal_bars=True,

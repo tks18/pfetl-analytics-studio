@@ -119,6 +119,11 @@ class _OverviewQueryBundle:
     wealth_agg: dict[str, Any] | None = None
     comp_tax: float | None = None
     comp_tax_label: str | None = None
+    comp_sr: float | None = None
+    comp_port: float | None = None
+    filtered_inc: float | None = None
+    filtered_exp: float | None = None
+    filtered_port: float | None = None
 
 
 class OverviewService:
@@ -465,15 +470,20 @@ class OverviewService:
         )
 
         # 2. Total Income & Breakup
-        inc_val = _as_float(cf.get("inc"))
+        inc_val = (
+            bundle.filtered_inc if bundle.filtered_inc is not None else _as_float(cf.get("inc"))
+        )
         inc_delta = (
             ((inc_val - bundle.comp_inc) / abs(bundle.comp_inc))
-            if inc_val is not None and bundle.comp_inc is not None and bundle.comp_inc != 0
+            if bundle.filtered_inc is None
+            and inc_val is not None
+            and bundle.comp_inc is not None
+            and bundle.comp_inc != 0
             else None
         )
         inc_card = OverviewKPI(
             kpi_id="total_income",
-            label="Total Income",
+            label="Filtered Income" if bundle.filtered_inc is not None else "Total Income",
             value=inc_val,
             format=MetricFormat.CURRENCY,
             subtitle="Active salary, passive & non-cash EPF",
@@ -493,10 +503,15 @@ class OverviewService:
         )
 
         # 3. Total Expense & Budget Guardrails
-        exp_val = _as_float(cf.get("exp"))
+        exp_val = (
+            bundle.filtered_exp if bundle.filtered_exp is not None else _as_float(cf.get("exp"))
+        )
         exp_delta = (
             ((exp_val - bundle.comp_exp) / abs(bundle.comp_exp))
-            if exp_val is not None and bundle.comp_exp is not None and bundle.comp_exp != 0
+            if bundle.filtered_exp is None
+            and exp_val is not None
+            and bundle.comp_exp is not None
+            and bundle.comp_exp != 0
             else None
         )
         healthy_flag = bud.get("all_healthy")
@@ -507,7 +522,7 @@ class OverviewService:
         )
         exp_card = OverviewKPI(
             kpi_id="total_expense",
-            label="Total Expense",
+            label="Filtered Expense" if bundle.filtered_exp is not None else "Total Expense",
             value=exp_val,
             format=MetricFormat.CURRENCY,
             subtitle="Core vs non-core & budget guardrail",
@@ -561,11 +576,19 @@ class OverviewService:
         # 5. Savings Rate
         sav_val = _as_float(ef_lat.get("Savings_Rate_Pct"))
         eff_as_of = _as_date(ef_lat.get("m_end"))
+        sav_delta = (
+            (sav_val - bundle.comp_sr)
+            if (sav_val is not None and bundle.comp_sr is not None)
+            else None
+        )
         sav_card = OverviewKPI(
             kpi_id="savings_rate",
             label="Savings Rate",
             value=sav_val,
             format=MetricFormat.PERCENT,
+            delta_value=sav_delta,
+            delta_format=MetricFormat.PERCENT,
+            delta_label=bundle.comp_label if sav_delta is not None else None,
             subtitle=f"As of {eff_as_of.isoformat()}" if eff_as_of else "Latest efficiency row",
             source_table="gold.cashflow_efficiency_analytics",
             as_of_date=eff_as_of,
@@ -621,27 +644,43 @@ class OverviewService:
         )
 
         # 7. Portfolio Value
-        port_val = _as_float(inv.get("Total_Current_Value"))
+        port_val = (
+            bundle.filtered_port
+            if bundle.filtered_port is not None
+            else _as_float(inv.get("Total_Current_Value"))
+        )
         port_cost = _as_float(inv.get("Total_Invested_Value"))
         port_pnl = _as_float(inv.get("Unrealized_PL"))
         port_as_of = _as_date(inv.get("c_date"))
-        port_delta = (
-            (port_pnl / port_cost)
-            if port_pnl is not None and port_cost is not None and port_cost != 0
-            else None
-        )
+        if (
+            bundle.filtered_port is None
+            and bundle.comp_port is not None
+            and bundle.comp_port != 0
+            and port_val is not None
+        ):
+            port_delta: float | None = (port_val - bundle.comp_port) / abs(bundle.comp_port)
+            port_delta_lbl = bundle.comp_label or "Prior"
+        else:
+            port_delta = (
+                (port_pnl / port_cost)
+                if port_pnl is not None and port_cost is not None and port_cost != 0
+                else None
+            )
+            port_delta_lbl = "Unrealized"
         port_card = OverviewKPI(
             kpi_id="portfolio_value",
-            label="Portfolio Value",
+            label="Filtered Portfolio" if bundle.filtered_port is not None else "Portfolio Value",
             value=port_val,
             format=MetricFormat.CURRENCY,
             subtitle=f"Closing {port_as_of.isoformat()}" if port_as_of else "No portfolio snapshot",
-            source_table="gold.investment_by_portfolio",
+            source_table="gold.investment_by_class"
+            if bundle.filtered_port is not None
+            else "gold.investment_by_portfolio",
             as_of_date=port_as_of,
             drill_route="/investments",
             delta_value=port_delta,
             delta_format=MetricFormat.PERCENT,
-            delta_label="Unrealized",
+            delta_label=port_delta_lbl,
             available=port_val is not None,
             tooltip="Point-in-time investment portfolio mark-to-market value.\nSource: gold.investment_by_portfolio",
             breakups=(
@@ -1176,6 +1215,38 @@ class OverviewService:
                     start_date=start_date,
                     has_core_stock=core_stock is not None,
                 )
+                income_breakup = query_income_breakup(
+                    db, start_date, end_date, filters=active_filters
+                )
+                expense_breakup = query_expense_breakup(
+                    db, start_date, end_date, filters=active_filters
+                )
+                asset_class_mix = query_asset_class_mix(db, end_date, filters=active_filters)
+                wealth_split = query_wealth_asset_split(db, end_date, filters=active_filters)
+
+                comp_sr: float | None = None
+                comp_port: float | None = None
+                comp_nw_series: tuple[NetWorthPoint, ...] = ()
+                comp_cf_series: tuple[CashflowPoint, ...] = ()
+                comp_wealth_split: tuple[WealthAssetSplitPoint, ...] = ()
+                if (
+                    comp_ctx is not None
+                    and not comp_ctx.is_empty
+                    and comp_ctx.start_date
+                    and comp_ctx.end_date
+                ):
+                    _, c_eff_lat = query_efficiency(db, comp_ctx.start_date, comp_ctx.end_date)
+                    comp_sr = _as_float(c_eff_lat.get("Savings_Rate_Pct")) if c_eff_lat else None
+                    c_inv, _ = query_portfolio_dual(db, comp_ctx.start_date, comp_ctx.end_date)
+                    comp_port = _as_float(c_inv.get("Total_Current_Value")) if c_inv else None
+                    comp_nw_series, comp_cf_series, _, _ = query_chart_series(
+                        db,
+                        chart_start=comp_ctx.start_date,
+                        end_date=comp_ctx.end_date,
+                    )
+                    comp_wealth_split = query_wealth_asset_split(
+                        db, comp_ctx.end_date, filters=active_filters
+                    )
 
                 bundle = _OverviewQueryBundle(
                     end_date=end_date,
@@ -1198,6 +1269,30 @@ class OverviewService:
                     wealth_agg=wealth_agg,
                     comp_tax=comp_tax_val,
                     comp_tax_label=comp_tax_lbl,
+                    comp_sr=comp_sr,
+                    comp_port=comp_port,
+                    filtered_inc=(
+                        sum(r.amount for r in income_breakup)
+                        if any(
+                            f.field.value.startswith(("income_", "is_active", "is_passive"))
+                            for f in active_filters.filters
+                        )
+                        else None
+                    ),
+                    filtered_exp=(
+                        sum(r.amount for r in expense_breakup)
+                        if any(
+                            f.field.value.startswith("expense_")
+                            or f.field.value == "is_core_expense"
+                            for f in active_filters.filters
+                        )
+                        else None
+                    ),
+                    filtered_port=(
+                        sum(r.current_value for r in asset_class_mix)
+                        if any(f.field.value == "instrument_class" for f in active_filters.filters)
+                        else None
+                    ),
                 )
                 primary_kpis = cls._build_primary_kpis(bundle)
                 secondary_kpis = cls._build_secondary_kpis(bundle)
@@ -1206,14 +1301,6 @@ class OverviewService:
                     chart_start=chart_start,
                     end_date=end_date,
                 )
-                income_breakup = query_income_breakup(
-                    db, start_date, end_date, filters=active_filters
-                )
-                expense_breakup = query_expense_breakup(
-                    db, start_date, end_date, filters=active_filters
-                )
-                asset_class_mix = query_asset_class_mix(db, end_date, filters=active_filters)
-                wealth_split = query_wealth_asset_split(db, end_date, filters=active_filters)
         finally:
             reset_catalog_snapshot(token)
         nw_as_of = _as_date(core_stock.get("m_end")) if core_stock else None
@@ -1251,16 +1338,20 @@ class OverviewService:
             as_of_date=nw_as_of or end_date,
             period_label=period_context.label,
             chart_window_label=chart_label,
+            comp_label=comp_label or "",
             primary_kpis=primary_kpis,
             secondary_kpis=secondary_kpis,
             net_worth_series=nw_series,
+            comp_net_worth_series=comp_nw_series,
             cashflow_series=cf_series,
+            comp_cashflow_series=comp_cf_series,
             portfolio_series=port_series,
             fire_series=fire_series,
             income_breakup=income_breakup,
             expense_breakup=expense_breakup,
             asset_class_mix=asset_class_mix,
             wealth_split=wealth_split,
+            comp_wealth_split=comp_wealth_split,
             attribution_bridge=bridge,
             run_health=enriched_health,
             diagnostics=(),

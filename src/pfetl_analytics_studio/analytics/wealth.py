@@ -167,6 +167,10 @@ class WealthAnalytics:
         end_dt = period_context.end_date
         chart_start, _ = chart_window_start(start_dt, end_dt)
 
+        comp = period_context.comparison
+        comp_series: tuple[WealthMonthlyPoint, ...] = ()
+        comp_assets: tuple[WealthAssetRow, ...] = ()
+        comp_label = "vs Prior Period"
         with duck_reader.session() as session_reader:
             tok = use_catalog_snapshot(catalog_snapshot)
             try:
@@ -174,6 +178,14 @@ class WealthAnalytics:
                 assets, group_mix = query_wealth_asset_breakdown(
                     session_reader, start_dt, end_dt, filters=active_filters
                 )
+                if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
+                    comp_series = query_wealth_monthly_series(
+                        session_reader, comp.start_date, comp.end_date
+                    )
+                    comp_assets, _ = query_wealth_asset_breakdown(
+                        session_reader, comp.start_date, comp.end_date, filters=active_filters
+                    )
+                    comp_label = f"vs {comp.label}"
                 run_health = enrich_meta_counts(session_reader, run_health)
             finally:
                 reset_catalog_snapshot(tok)
@@ -193,11 +205,22 @@ class WealthAnalytics:
 
         latest = period_rows[-1]
         prior = (
-            all_series[all_series.index(period_rows[0]) - 1]
-            if all_series.index(period_rows[0]) > 0
-            else None
+            comp_series[-1]
+            if comp_series
+            else (
+                all_series[all_series.index(period_rows[0]) - 1]
+                if all_series.index(period_rows[0]) > 0
+                else None
+            )
         )
-        kpis = build_wealth_kpis(latest, prior)
+        kpis = build_wealth_kpis(
+            latest,
+            prior,
+            comp_label=comp_label,
+            filtered_assets=assets,
+            is_filtered=bool(active_filters.filters),
+            comp_filtered_assets=comp_assets,
+        )
         attribution = _build_attribution(period_rows, currency_id, period_context.label)
 
         liq_mkt = sum(g.liquid_value for g in group_mix)
@@ -251,6 +274,9 @@ class WealthAnalytics:
             chart_window_label=f"{chart_start.isoformat()} to {end_dt.isoformat()}",
             kpis=kpis,
             monthly_series=all_series,
+            comp_monthly_series=comp_series,
+            comp_assets=comp_assets,
+            comp_label=comp_label if comp_series else "",
             attribution=attribution,
             asset_breakdown=asset_snap,
             run_health=run_health,

@@ -151,7 +151,8 @@ def test_overview_latest_month_values_and_chart_series(overview_profile: PFETLPr
     assert by_id["portfolio_xirr"].value == pytest.approx(0.125 + idx * 0.001)
     assert any(b.label.startswith("Latest (15 Nov)") for b in by_id["portfolio_xirr"].breakups)
     assert by_id["portfolio_hhi"].value == pytest.approx(0.145)
-    assert by_id["latest_pfetl_run"].value == "SUCCESS"
+    assert "foreign_exposure" in by_id
+    assert "latest_pfetl_run" not in by_id
     assert "book_vs_market" in by_id
     assert "wealth_origin" in by_id
     assert "liquid_illiquid_mix" in by_id
