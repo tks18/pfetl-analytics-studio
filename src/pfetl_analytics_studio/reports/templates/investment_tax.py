@@ -265,6 +265,8 @@ def _exec_harvest_lots_table(ctx: ReportSourceContext, block_id: str) -> Rendere
             "Market Value": lt.close_value,
             "Unrealized P&L": lt.unrealized_pl,
             "Tax If Sold": lt.tax_if_sold,
+            "LTCG Tax": lt.ltcg_tax_if_sold,
+            "STCG Tax": lt.stcg_tax_if_sold,
             "Recommendation": lt.harvest_recommendation or "HOLD",
         }
         for lt in combined
@@ -282,6 +284,8 @@ def _exec_harvest_lots_table(ctx: ReportSourceContext, block_id: str) -> Rendere
             "Market Value",
             "Unrealized P&L",
             "Tax If Sold",
+            "LTCG Tax",
+            "STCG Tax",
             "Recommendation",
         ),
         rows=tuple(rows[: ctx.max_rows]),

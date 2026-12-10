@@ -62,7 +62,7 @@ def _exec_portfolio_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPI
         filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
-    items = kpi_items_from_overview_kpis(snap.kpis, snap.currency_id, limit=8)
+    items = kpi_items_from_overview_kpis(snap.kpis, snap.currency_id, limit=9)
     return RenderedKPIGroupBlock(
         block_id=block_id,
         source_id="portfolio.kpis",
@@ -220,6 +220,11 @@ def _exec_holdings_drift_table(ctx: ReportSourceContext, block_id: str) -> Rende
             "Market Value": h.market_value,
             "Unrealized P&L": h.unrealized_pnl,
             "Weight (%)": (h.isin_weight * 100.0) if h.isin_weight is not None else None,
+            "Base XIRR (%)": (
+                ((h.xirr if h.xirr is not None else h.xirr_local) or 0.0) * 100.0
+                if (h.xirr is not None or h.xirr_local is not None)
+                else None
+            ),
             "Class Drift (%)": (h.class_drift * 100.0) if h.class_drift is not None else None,
             "Rebalance": "Yes" if h.rebalance_required else "No",
             "Harvest Loss": h.harvestable_loss,
@@ -236,6 +241,7 @@ def _exec_holdings_drift_table(ctx: ReportSourceContext, block_id: str) -> Rende
             "Market Value",
             "Unrealized P&L",
             "Weight (%)",
+            "Base XIRR (%)",
             "Class Drift (%)",
             "Rebalance",
             "Harvest Loss",
@@ -322,7 +328,7 @@ def _exec_top_holdings_chart(ctx: ReportSourceContext, block_id: str) -> Rendere
         source_id="portfolio.top_holdings_chart",
         title=ctx.title_override or "Top 12 Holdings by Market Value",
         figure_dict=fig or {},
-        source_tables=("gold.investment_by_isin",),
+        source_tables=("gold.investment_portfolio_summary",),
     )
 
 
@@ -334,7 +340,7 @@ def _exec_class_drift_chart(ctx: ReportSourceContext, block_id: str) -> Rendered
         source_id="portfolio.class_drift_chart",
         title=ctx.title_override or "Asset Class Drift: Actual vs Target Weight %",
         figure_dict=fig or {},
-        source_tables=("gold.investment_by_isin",),
+        source_tables=("gold.investment_portfolio_summary",),
     )
 
 
@@ -346,7 +352,7 @@ def _exec_gainers_losers_chart(ctx: ReportSourceContext, block_id: str) -> Rende
         source_id="portfolio.gainers_losers_chart",
         title=ctx.title_override or "Top Unrealized Gainers vs Losers",
         figure_dict=fig or {},
-        source_tables=("gold.investment_by_isin",),
+        source_tables=("gold.investment_portfolio_summary",),
     )
 
 
@@ -517,7 +523,7 @@ def register_portfolio_sources(registry: ReportRegistry) -> None:
             source_id="portfolio.top_holdings_chart",
             kind=ReportSourceKind.CHART,
             title="Top 12 Holdings by Market Value",
-            source_tables=("gold.investment_by_isin",),
+            source_tables=("gold.investment_portfolio_summary",),
             executor=_exec_top_holdings_chart,
         )
     )
@@ -526,7 +532,7 @@ def register_portfolio_sources(registry: ReportRegistry) -> None:
             source_id="portfolio.class_drift_chart",
             kind=ReportSourceKind.CHART,
             title="Asset Class Drift: Actual vs Target Weight %",
-            source_tables=("gold.investment_by_isin",),
+            source_tables=("gold.investment_portfolio_summary",),
             executor=_exec_class_drift_chart,
         )
     )
@@ -535,7 +541,7 @@ def register_portfolio_sources(registry: ReportRegistry) -> None:
             source_id="portfolio.gainers_losers_chart",
             kind=ReportSourceKind.CHART,
             title="Top Unrealized Gainers vs Losers",
-            source_tables=("gold.investment_by_isin",),
+            source_tables=("gold.investment_portfolio_summary",),
             executor=_exec_gainers_losers_chart,
         )
     )

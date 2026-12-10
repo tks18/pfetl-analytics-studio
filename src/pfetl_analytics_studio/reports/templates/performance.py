@@ -57,7 +57,7 @@ def _exec_performance_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedK
         filters=ctx.report_context.filters,
         cache=ctx.cache,
     )
-    items = kpi_items_from_overview_kpis(perf.kpis, perf.currency_id, limit=8)
+    items = kpi_items_from_overview_kpis(perf.kpis, perf.currency_id, limit=12)
     return RenderedKPIGroupBlock(
         block_id=block_id,
         source_id="performance.kpis",

@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pfetl_analytics_studio.analytics import InvestmentAnalytics
+from pfetl_analytics_studio.analytics import InvestmentAnalytics, WealthAnalytics
 from pfetl_analytics_studio.analytics.investments_models import (
     AllocationDimension,
     FxExposureRow,
@@ -100,6 +100,52 @@ def _exec_currency_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIG
         currency_id=perf.currency_id,
         comparison_label=prior_lbl,
     )
+    wealth_snap = WealthAnalytics.summary(
+        profile=profile,
+        period_context=ctx.report_context.period,
+        run_id=ctx.report_context.pfetl_run_id,
+        provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
+        catalog_snapshot=ctx.app_context.catalog_snapshot,
+        cache=ctx.cache,
+    )
+    latest_w = wealth_snap.monthly_series[-1] if wealth_snap.monthly_series else None
+    fx_extra_br: list[tuple[str, str]] = list(fx_br)
+    if latest_w is not None:
+        if latest_w.foreign_currency_invested is not None:
+            fx_extra_br.append(
+                (
+                    "FX Cost",
+                    format_currency(
+                        latest_w.foreign_currency_invested,
+                        currency_id=perf.currency_id,
+                        compact=True,
+                    ),
+                )
+            )
+        if latest_w.foreign_currency_asset_pnl is not None:
+            fx_extra_br.append(
+                (
+                    "FX Asset P&L",
+                    format_currency(
+                        latest_w.foreign_currency_asset_pnl,
+                        currency_id=perf.currency_id,
+                        compact=True,
+                        signed=True,
+                    ),
+                )
+            )
+        if latest_w.foreign_currency_forex_pnl is not None:
+            fx_extra_br.append(
+                (
+                    "FX Rate P&L",
+                    format_currency(
+                        latest_w.foreign_currency_forex_pnl,
+                        currency_id=perf.currency_id,
+                        compact=True,
+                        signed=True,
+                    ),
+                )
+            )
     items = (
         ReportKpiItem(
             label="Total Base Exposure",
@@ -116,10 +162,10 @@ def _exec_currency_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIG
             value=non_base,
             formatted_value=format_currency(non_base, currency_id=perf.currency_id),
             subtitle=f"{format_percent(fx_share)} of portfolio",
-            source_table="gold.investment_by_currency",
+            source_table="gold.investment_by_currency + gold.core_monthly_fact",
             delta_text=fx_d,
             delta_tone=fx_tone,
-            breakups=fx_br,
+            breakups=tuple(fx_extra_br),
         ),
         ReportKpiItem(
             label="Currencies Held",
