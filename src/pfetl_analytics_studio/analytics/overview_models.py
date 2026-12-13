@@ -15,6 +15,7 @@ Does not own
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Any, Literal
 
@@ -83,6 +84,17 @@ def month_overlaps_period(
     """
     m_start = month_start if month_start is not None else month_end.replace(day=1)
     return month_end >= start_date and m_start <= end_date
+
+
+def is_partial_month_selection(
+    start_date: date,
+    end_date: date,
+    month_ends: Sequence[date],
+) -> bool:
+    """Return True when `[start_date, end_date]` intersects any monthly bucket only partially."""
+    if start_date.day != 1:
+        return True
+    return any(m_end > end_date for m_end in month_ends)
 
 
 def slice_filters(filters: FilterSet, allowed_map: dict[FilterField, str]) -> FilterSet:

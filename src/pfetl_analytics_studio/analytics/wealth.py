@@ -16,11 +16,13 @@ from __future__ import annotations
 from pfetl_analytics_studio.analytics.overview import OverviewService
 from pfetl_analytics_studio.analytics.overview_models import (
     chart_window_start,
+    is_partial_month_selection,
     month_overlaps_period,
 )
 from pfetl_analytics_studio.analytics.overview_queries import (
     enrich_meta_counts,
     reset_catalog_snapshot,
+    table_exists,
     use_catalog_snapshot,
 )
 from pfetl_analytics_studio.analytics.wealth_models import (
@@ -171,14 +173,19 @@ class WealthAnalytics:
         comp_series: tuple[WealthMonthlyPoint, ...] = ()
         comp_assets: tuple[WealthAssetRow, ...] = ()
         comp_label = "vs Prior Period"
+        has_breakdown = False
+        has_comp = bool(
+            comp is not None and not comp.is_empty and comp.start_date and comp.end_date
+        )
         with duck_reader.session() as session_reader:
             tok = use_catalog_snapshot(catalog_snapshot)
             try:
+                has_breakdown = table_exists(session_reader, "gold", "wealth_asset_breakdown")
                 all_series = query_wealth_monthly_series(session_reader, chart_start, end_dt)
                 assets, group_mix = query_wealth_asset_breakdown(
                     session_reader, start_dt, end_dt, filters=active_filters
                 )
-                if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
+                if has_comp and comp is not None and comp.start_date and comp.end_date:
                     comp_series = query_wealth_monthly_series(
                         session_reader, comp.start_date, comp.end_date
                     )
@@ -203,14 +210,21 @@ class WealthAnalytics:
                 diagnostics=(f"No rows in gold.core_monthly_fact for {period_context.label}.",),
             )
 
+        is_partial_period = is_partial_month_selection(
+            start_dt, end_dt, [r.month_end for r in period_rows]
+        )
         latest = period_rows[-1]
         prior = (
-            comp_series[-1]
-            if comp_series
+            None
+            if is_partial_period
             else (
-                all_series[all_series.index(period_rows[0]) - 1]
-                if all_series.index(period_rows[0]) > 0
-                else None
+                comp_series[-1]
+                if comp_series
+                else (
+                    all_series[all_series.index(period_rows[0]) - 1]
+                    if all_series.index(period_rows[0]) > 0
+                    else None
+                )
             )
         )
         kpis = build_wealth_kpis(
@@ -219,7 +233,10 @@ class WealthAnalytics:
             comp_label=comp_label,
             filtered_assets=assets,
             is_filtered=bool(active_filters.filters),
-            comp_filtered_assets=comp_assets,
+            comp_filtered_assets=() if is_partial_period else comp_assets,
+            filtered_source_available=has_breakdown,
+            comp_source_available=has_breakdown and has_comp and not is_partial_period,
+            is_partial_period=is_partial_period,
         )
         attribution = _build_attribution(period_rows, currency_id, period_context.label)
 

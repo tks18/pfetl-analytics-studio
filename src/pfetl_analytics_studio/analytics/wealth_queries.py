@@ -484,6 +484,9 @@ def build_wealth_kpis(
     filtered_assets: tuple[WealthAssetRow, ...] = (),
     is_filtered: bool = False,
     comp_filtered_assets: tuple[WealthAssetRow, ...] = (),
+    filtered_source_available: bool = True,
+    comp_source_available: bool = False,
+    is_partial_period: bool = False,
 ) -> tuple[OverviewKPI, ...]:
     """Build the 9-card Wealth KPI grid from the latest stock row (and filtered assets when active)."""
     as_of = latest.month_end
@@ -498,53 +501,64 @@ def build_wealth_kpis(
             return None
         return curr - prev
 
-    eff_mkt_assets = latest.total_assets_market
-    eff_book_assets = latest.total_assets
-    eff_liq_mkt = latest.liquid_assets_market
-    eff_liq_book = latest.liquid_assets
-    eff_upl = latest.closing_unrealized_pl
-    if is_filtered and filtered_assets:
-        eff_mkt_assets = sum(
-            (
-                a.closing_balance_market
-                if a.closing_balance_market is not None
-                else a.closing_balance
+    eff_mkt_assets: float | None = latest.total_assets_market
+    eff_book_assets: float | None = latest.total_assets
+    eff_liq_mkt: float | None = latest.liquid_assets_market
+    eff_liq_book: float | None = latest.liquid_assets
+    eff_upl: float | None = latest.closing_unrealized_pl
+    if is_filtered:
+        if filtered_source_available:
+            eff_mkt_assets = sum(
+                (
+                    a.closing_balance_market
+                    if a.closing_balance_market is not None
+                    else a.closing_balance
+                )
+                for a in filtered_assets
             )
-            for a in filtered_assets
-        )
-        eff_book_assets = sum(a.closing_balance for a in filtered_assets)
-        eff_liq_mkt = sum(
-            (
-                a.closing_balance_market
-                if a.closing_balance_market is not None
-                else a.closing_balance
+            eff_book_assets = sum(a.closing_balance for a in filtered_assets)
+            eff_liq_mkt = sum(
+                (
+                    a.closing_balance_market
+                    if a.closing_balance_market is not None
+                    else a.closing_balance
+                )
+                for a in filtered_assets
+                if a.is_liquid
             )
-            for a in filtered_assets
-            if a.is_liquid
-        )
-        eff_liq_book = sum(a.closing_balance for a in filtered_assets if a.is_liquid)
-        eff_upl = eff_mkt_assets - eff_book_assets
+            eff_liq_book = sum(a.closing_balance for a in filtered_assets if a.is_liquid)
+            eff_upl = eff_mkt_assets - eff_book_assets
+        else:
+            eff_mkt_assets = None
+            eff_book_assets = None
+            eff_liq_mkt = None
+            eff_liq_book = None
+            eff_upl = None
 
-    prev_mkt_assets = prior.total_assets_market if prior else None
-    prev_liq_mkt = prior.liquid_assets_market if prior else None
-    if is_filtered and comp_filtered_assets:
-        prev_mkt_assets = sum(
-            (
-                a.closing_balance_market
-                if a.closing_balance_market is not None
-                else a.closing_balance
+    prev_mkt_assets: float | None = prior.total_assets_market if prior else None
+    prev_liq_mkt: float | None = prior.liquid_assets_market if prior else None
+    if is_filtered:
+        if comp_source_available:
+            prev_mkt_assets = sum(
+                (
+                    a.closing_balance_market
+                    if a.closing_balance_market is not None
+                    else a.closing_balance
+                )
+                for a in comp_filtered_assets
             )
-            for a in comp_filtered_assets
-        )
-        prev_liq_mkt = sum(
-            (
-                a.closing_balance_market
-                if a.closing_balance_market is not None
-                else a.closing_balance
+            prev_liq_mkt = sum(
+                (
+                    a.closing_balance_market
+                    if a.closing_balance_market is not None
+                    else a.closing_balance
+                )
+                for a in comp_filtered_assets
+                if a.is_liquid
             )
-            for a in comp_filtered_assets
-            if a.is_liquid
-        )
+        else:
+            prev_mkt_assets = None
+            prev_liq_mkt = None
 
     book_nw = OverviewKPI(
         kpi_id="wealth_book_nw",
@@ -569,7 +583,11 @@ def build_wealth_kpis(
         delta_value=_delta(latest.market_net_worth, prior.market_net_worth if prior else None),
         delta_format=MetricFormat.PERCENT,
         delta_label=comp_label,
-        subtitle="Mark-to-market net worth",
+        subtitle=(
+            f"Monthly bucket {as_of.isoformat()} (partial window)"
+            if is_partial_period
+            else "Mark-to-market net worth"
+        ),
         source_table="gold.core_monthly_fact",
         as_of_date=as_of,
         drill_route="/wealth",
@@ -676,7 +694,7 @@ def build_wealth_kpis(
         subtitle=(
             f"Inv Share {latest.foreign_exposure_of_investments_pct * 100:.1f}%"
             if latest.foreign_exposure_of_investments_pct is not None
-            else "Share of wealth in non-base currencies"
+            else "Foreign exposure relative to market net worth (may exceed 100%)"
         ),
         source_table="gold.core_monthly_fact",
         as_of_date=as_of,

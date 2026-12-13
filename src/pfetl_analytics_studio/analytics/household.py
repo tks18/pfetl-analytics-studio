@@ -78,6 +78,7 @@ from pfetl_analytics_studio.analytics.overview_models import (
     as_date,
     as_float,
     chart_window_start,
+    is_partial_month_selection,
     month_overlaps_period,
 )
 from pfetl_analytics_studio.analytics.overview_queries import (
@@ -1243,10 +1244,19 @@ class HouseholdAnalytics:
                 ),
             )
 
+        is_partial_period = is_partial_month_selection(
+            start_dt, end_dt, [p.month_end for p in period_rows]
+        )
         comp = period_context.comparison
         comp_rows: tuple[Any, ...] = ()
         comp_label = "Prior"
-        if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
+        if (
+            not is_partial_period
+            and comp is not None
+            and not comp.is_empty
+            and comp.start_date
+            and comp.end_date
+        ):
             comp_rows = tuple(
                 p
                 for p in all_series
@@ -1389,10 +1399,19 @@ class HouseholdAnalytics:
                 ),
             )
 
+        is_partial_period = is_partial_month_selection(
+            start_dt, end_dt, [p.month_end for p in period_rows]
+        )
         comp = period_context.comparison
         comp_rows: tuple[Any, ...] = ()
         comp_label = "Prior"
-        if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
+        if (
+            not is_partial_period
+            and comp is not None
+            and not comp.is_empty
+            and comp.start_date
+            and comp.end_date
+        ):
             comp_rows = tuple(
                 p
                 for p in all_series

@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 from datetime import date
 from pathlib import Path
+import shutil
+import tempfile
 
 import duckdb
 import pytest
@@ -12,18 +14,41 @@ import pytest
 from pfetl_analytics_studio.analytics import HouseholdAnalytics, HouseholdTransactionQuery
 from pfetl_analytics_studio.data import DuckDBReader, PFETLCatalog
 from pfetl_analytics_studio.profile import PFETLProfile
-from pfetl_analytics_studio.semantic import PeriodPreset, PeriodRequest, PeriodResolver
+from pfetl_analytics_studio.semantic import (
+    ComparisonMode,
+    PeriodPreset,
+    PeriodRequest,
+    PeriodResolver,
+)
 from tests.fixtures.build_fixture_databases import (
     create_full_atlas_databases,
     seed_overview_gold_tables,
 )
 
 
+_household_template_dbs: tuple[Path, Path] | None = None
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _bind_household_template(seeded_overview_template_dbs: tuple[Path, Path]) -> None:
+    """Bind module template to session-scoped seeded DBs to avoid redundant rebuilds."""
+    global _household_template_dbs  # noqa: PLW0603
+    _household_template_dbs = seeded_overview_template_dbs
+
+
 def _build_household_profile(tmp_path: Path) -> PFETLProfile:
     """Create isolated DuckDB + CP profile seeded with rich Income Gold & Silver rows."""
+    global _household_template_dbs  # noqa: PLW0603
+    if _household_template_dbs is None:
+        tmpl_dir = Path(tempfile.mkdtemp(prefix="household_tmpl_"))
+        _household_template_dbs = create_full_atlas_databases(tmpl_dir)
+        seed_overview_gold_tables(_household_template_dbs[0])
     base_dir = tmp_path / "outputs"
-    duck_path, cp_path = create_full_atlas_databases(base_dir)
-    seed_overview_gold_tables(duck_path)
+    base_dir.mkdir(parents=True, exist_ok=True)
+    duck_path = base_dir / _household_template_dbs[0].name
+    cp_path = base_dir / _household_template_dbs[1].name
+    shutil.copy2(_household_template_dbs[0], duck_path)
+    shutil.copy2(_household_template_dbs[1], cp_path)
     con = duckdb.connect(str(duck_path))
     try:
         con.execute("DROP TABLE IF EXISTS gold.cashflow_income_breakdown;")
@@ -768,3 +793,31 @@ def test_household_unified_transactions_pagination_and_linkage(tmp_path: Path) -
     csv_out = HouseholdAnalytics.export_transactions_csv(res_search)
     assert "UID,Kind,Date" in csv_out
     assert "tr_a" in csv_out
+
+
+
+def test_household_partial_month_suppresses_mismatched_comparison_deltas(tmp_path: Path) -> None:
+    """STUDIO-05: Historical Oct 1-10 selects Oct bucket but suppresses full-month comparison deltas."""
+    prof = _build_household_profile(tmp_path)
+    con = duckdb.connect(str(prof.duckdb_path))
+    try:
+        con.execute("DROP TABLE IF EXISTS gold.cashflow_activity_summary;")
+    finally:
+        con.close()
+    partial_period = PeriodResolver(DuckDBReader(prof)).resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 10),
+            comparison_mode=ComparisonMode.PREVIOUS_PERIOD,
+        )
+    )
+    assert partial_period.comparison is not None
+    comp_lbl = f"vs {partial_period.comparison.label}"
+    b_snap = HouseholdAnalytics.budget_summary(prof, partial_period)
+    if b_snap.state == "ready":
+        assert all(k.delta_value is None for k in b_snap.kpis if k.delta_label == comp_lbl)
+
+    c_snap = HouseholdAnalytics.cashflow_statement(prof, partial_period)
+    if c_snap.state == "ready":
+        assert all(k.delta_value is None for k in c_snap.kpis if k.delta_label == comp_lbl)
