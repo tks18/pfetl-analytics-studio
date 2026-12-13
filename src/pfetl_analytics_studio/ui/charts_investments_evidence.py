@@ -174,6 +174,15 @@ def build_inv_realized_tax_type_donut_figure(
     if sum(vals) <= 0:
         return None
     layout = studio_plotly_layout(height=340)
+    layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
+    layout["showlegend"] = True
+    layout["legend"] = {
+        "orientation": "v",
+        "x": 1.02,
+        "y": 0.5,
+        "yanchor": "middle",
+        "font": {"size": 11, "color": "#CBD5E1"},
+    }
     return {
         "data": [
             {
@@ -181,6 +190,10 @@ def build_inv_realized_tax_type_donut_figure(
                 "labels": labels,
                 "values": vals,
                 "hole": 0.55,
+                "textinfo": "percent",
+                "textposition": "inside",
+                "insidetextorientation": "horizontal",
+                "automargin": True,
                 "marker": {"colors": _DIM_PALETTE[: len(labels)]},
                 "hovertemplate": "%{label}<br>Proceeds: %{customdata}<br>(%{percent})<extra></extra>",
                 "customdata": [format_currency(v, currency_id) for v in vals],
@@ -428,17 +441,38 @@ def build_inv_evidence_normalized_index_figure(
     market_pts: Sequence[Any],
     bm_pts: Sequence[Any],
 ) -> dict[str, Any] | None:
-    """Build Rebased Index (= 100) comparing Instrument Price vs Benchmark Close."""
+    """Build Rebased Index (= 100) comparing Instrument Price vs Benchmark Close from common start."""
     if not market_pts or not bm_pts:
         return None
-    m_base = float(getattr(market_pts[0], "closing_price", 0.0) or 0.0)
-    b_base = float(getattr(bm_pts[0], "close", 0.0) or 0.0)
+    m_by_dt = {
+        str(getattr(p, "obs_date", "")): float(getattr(p, "closing_price", 0.0) or 0.0)
+        for p in market_pts
+    }
+    b_by_dt = {
+        str(getattr(p, "obs_date", "")): float(getattr(p, "close", 0.0) or 0.0) for p in bm_pts
+    }
+    common_dates = sorted(
+        d for d in (set(m_by_dt) & set(b_by_dt)) if m_by_dt[d] > 0 and b_by_dt[d] > 0
+    )
+    if common_dates:
+        anchor = common_dates[0]
+        m_base = m_by_dt[anchor]
+        b_base = b_by_dt[anchor]
+        m_pts_use = [p for p in market_pts if str(getattr(p, "obs_date", "")) >= anchor]
+        b_pts_use = [p for p in bm_pts if str(getattr(p, "obs_date", "")) >= anchor]
+    else:
+        m_pts_use = list(market_pts)
+        b_pts_use = list(bm_pts)
+        m_base = float(getattr(m_pts_use[0], "closing_price", 0.0) or 0.0)
+        b_base = float(getattr(b_pts_use[0], "close", 0.0) or 0.0)
     if m_base <= 0 or b_base <= 0:
         return None
-    m_dates = [str(getattr(p, "obs_date", "")) for p in market_pts]
-    m_idx = [float(getattr(p, "closing_price", 0.0) or 0.0) / m_base * 100.0 for p in market_pts]
-    b_dates = [str(getattr(p, "obs_date", "")) for p in bm_pts]
-    b_idx = [float(getattr(p, "close", 0.0) or 0.0) / b_base * 100.0 for p in bm_pts]
+    m_dates = [str(getattr(p, "obs_date", "")) for p in m_pts_use]
+    m_idx = [
+        round(float(getattr(p, "closing_price", 0.0) or 0.0) / m_base * 100.0, 2) for p in m_pts_use
+    ]
+    b_dates = [str(getattr(p, "obs_date", "")) for p in b_pts_use]
+    b_idx = [round(float(getattr(p, "close", 0.0) or 0.0) / b_base * 100.0, 2) for p in b_pts_use]
     y_ticks = numeric_ticks([*m_idx, *b_idx], suffix="")
     layout = studio_plotly_layout(
         height=340, y_ticks=y_ticks, x_axis_type="date", date_tick_format="%d %b"
@@ -451,6 +485,7 @@ def build_inv_evidence_normalized_index_figure(
                 "x": m_dates,
                 "y": m_idx,
                 "name": "Instrument (Base 100)",
+                "hovertemplate": "Instrument Index: <b>%{y:.1f}</b><extra></extra>",
                 "line": {"color": "#38BDF8", "width": 2.2},
             },
             {
@@ -459,6 +494,7 @@ def build_inv_evidence_normalized_index_figure(
                 "x": b_dates,
                 "y": b_idx,
                 "name": "Benchmark (Base 100)",
+                "hovertemplate": "Benchmark Index: <b>%{y:.1f}</b><extra></extra>",
                 "line": {"color": "#A78BFA", "width": 2.0, "dash": "dot"},
             },
         ],
@@ -478,8 +514,12 @@ def build_inv_evidence_provenance_bar_figure(
     imp_c: list[float] = []
     gap_c: list[float] = []
     for _, pts in series:
-        imp_n = sum(1 for p in pts if getattr(p, "is_imputed", False))
         gap_n = sum(1 for p in pts if getattr(p, "is_closure_gap", False))
+        imp_n = sum(
+            1
+            for p in pts
+            if getattr(p, "is_imputed", False) and not getattr(p, "is_closure_gap", False)
+        )
         obs_n = max(0, len(pts) - imp_n - gap_n)
         obs_c.append(float(obs_n))
         imp_c.append(float(imp_n))

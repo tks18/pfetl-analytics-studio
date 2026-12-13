@@ -33,8 +33,10 @@ from pfetl_analytics_studio.ui import (
     build_inv_active_alpha_figure,
     build_inv_allocation_bars_figure,
     build_inv_allocation_treemap_figure,
+    build_inv_alpha_gauge_figure,
     build_inv_class_drift_figure,
     build_inv_class_target_drift_figure,
+    build_inv_currency_sector_sunburst_figure,
     build_inv_gainers_losers_figure,
     build_inv_holdings_top_figure,
     build_inv_isin_history_figure,
@@ -54,8 +56,10 @@ from pfetl_analytics_studio.ui import (
     build_lot_alpha_scatter_figure,
     build_lot_days_to_ltcg_figure,
     build_lot_gain_loss_by_class_figure,
+    build_lot_harvest_priority_quadrant_figure,
     build_lot_harvest_rec_figure,
     build_lot_holding_type_split_figure,
+    build_lot_ltcg_gauge_figure,
     build_lot_pre_vs_after_tax_figure,
     chart_panel,
     empty_state_panel,
@@ -473,6 +477,14 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
         with alloc_container:
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
+                    "Portfolio XIRR vs Benchmark Gauge",
+                    build_inv_alpha_gauge_figure(snapshot),
+                )
+                _render_chart_card(
+                    "Currency × Class × Sector Sunburst",
+                    build_inv_currency_sector_sunburst_figure(snapshot.holdings, currency_id),
+                )
+                _render_chart_card(
                     f"Allocation by {effective_label}",
                     build_inv_allocation_treemap_figure(
                         alloc_rows, currency_id, dimension_label=effective_label
@@ -638,14 +650,49 @@ def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
             )
 
 
+_INV_CHART_HINTS: dict[str, tuple[str, str]] = {
+    "Portfolio XIRR vs Benchmark Gauge": (
+        "Annualized portfolio XIRR compared against blended benchmark XIRR",
+        "Green bar indicates outperformance vs benchmark; amber indicates trailing benchmark.",
+    ),
+    "Currency × Class × Sector Sunburst": (
+        "Multi-ring portfolio hierarchy across INR/USD currency, asset class, and sector",
+        "Click any inner ring (currency or asset class) to zoom into its sector breakdown.",
+    ),
+    "Class Drift: Actual vs Target Weight %": (
+        "Current asset class weights compared against target policy weights",
+        "Highlights over-weight and under-weight classes requiring rebalancing.",
+    ),
+    "Tax-Loss Harvesting Candidates": (
+        "Holdings with unrealized losses eligible for tax-loss harvesting",
+        "Ranked by Tax Harvesting Priority Score; empty when all holdings are in net gain.",
+    ),
+    "LTCG-Mature Portfolio Share Gauge": (
+        "Share of open lot value that has crossed LTCG holding maturity",
+        "Higher percentage means lower capital-gains tax drag on redemptions.",
+    ),
+    "Tax Harvesting Priority Quadrant (Days to LTCG vs P/L %)": (
+        "Open lots plotted by Days to LTCG (x) vs Unrealized Return % (y)",
+        "Top-left: mature LTCG winners; bottom-right: STCG lots with harvesting potential.",
+    ),
+}
+
+
 def _render_chart_card(title: str, figure: dict[str, Any] | None) -> None:
-    if figure is None:
-        return
+    sub, expl = _INV_CHART_HINTS.get(
+        title,
+        (
+            "Canonical portfolio analytics from PFETL Gold/Silver marts",
+            f"{title} computed from latest completed PFETL warehouse snapshot.",
+        ),
+    )
     chart_panel(
         title=title,
-        subtitle="",
+        subtitle=sub,
         figure=figure,
         source_caption="Source: gold.investment_*",
+        explanation=expl,
+        empty_message="No qualifying positions or observations in the active filter/horizon.",
     )
 
 
@@ -1178,6 +1225,14 @@ def _render_lots_tab(  # pylint: disable=too-many-statements
 
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
+                    "LTCG-Mature Portfolio Share Gauge",
+                    build_lot_ltcg_gauge_figure(snap.summary),
+                )
+                _render_chart_card(
+                    "Tax Harvesting Priority Quadrant (Days to LTCG vs P/L %)",
+                    build_lot_harvest_priority_quadrant_figure(snap.chart_rows, currency_id),
+                )
+                _render_chart_card(
                     "LTCG vs STCG Market Value",
                     build_lot_holding_type_split_figure(snap.summary, currency_id),
                 )
@@ -1231,7 +1286,7 @@ def _render_lots_tab(  # pylint: disable=too-many-statements
                     "tax": format_currency(r.tax_if_sold, currency_id),
                     "rec": r.harvest_recommendation,
                 }
-                for r in snap.chart_rows
+                for r in snap.rows
             ]
 
             def _format_lot_chunk(chunk_rows: Sequence[Any], curr_id: str) -> list[tuple[Any, ...]]:
