@@ -717,6 +717,16 @@ def test_new_chart_primitives_and_audit_fixes() -> None:
 
     assert build_inv_alpha_gauge_figure(_InvSnap()) is not None
 
+    class _InvHoldSnap:
+        class _H:
+            market_value = 250_000.0
+            xirr = 0.18
+            bm_xirr = 0.13
+
+        holdings = (_H(),)
+
+    assert build_inv_alpha_gauge_figure(_InvHoldSnap()) is not None
+
     class _LotSum:
         ltcg_market_value = 750_000.0
         stcg_market_value = 250_000.0
