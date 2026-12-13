@@ -72,7 +72,7 @@ from pfetl_analytics_studio.data import (
 )
 from pfetl_analytics_studio.data.exports import create_temp_export_path, write_rows_csv_file
 from pfetl_analytics_studio.profile import PFETLProfile
-from pfetl_analytics_studio.semantic import FilterSet, PeriodContext
+from pfetl_analytics_studio.semantic import FilterField, FilterSet, PeriodContext
 
 
 class InvestmentAnalytics:
@@ -152,9 +152,13 @@ class InvestmentAnalytics:
         comp = period_context.comparison
         prior_header: dict[str, Any] | None = None
         comp_label = "vs Prior"
+        holdings_available = False
         with duck_reader.session() as session_reader:
             tok = use_catalog_snapshot(catalog_snapshot)
             try:
+                holdings_available = session_reader.table_exists(
+                    "gold", "investment_portfolio_summary"
+                )
                 header = query_portfolio_header(session_reader, start_dt, end_dt)
                 if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
                     prior_header = query_portfolio_header(
@@ -175,7 +179,8 @@ class InvestmentAnalytics:
             finally:
                 reset_catalog_snapshot(tok)
 
-        if header is None and not holdings:
+        is_filtered = bool(active_filters.filters)
+        if header is None and not holdings and not (is_filtered and holdings_available):
             return InvestmentPortfolioSnapshot(
                 state="empty",
                 currency_id=currency_id,
@@ -185,10 +190,24 @@ class InvestmentAnalytics:
             )
 
         as_of = (
-            as_date(header.get("Closing_Date"))
-            if header
-            else (holdings[0].closing_date if holdings else None)
+            (holdings[0].closing_date if (is_filtered and holdings) else None)
+            or (as_date(header.get("Closing_Date")) if header else None)
+            or (holdings[0].closing_date if holdings else None)
         )
+        auth_xirr: float | None = None
+        auth_bm_xirr: float | None = None
+        auth_act_ret: float | None = None
+        single_class_filter = (
+            is_filtered
+            and len(active_filters.filters) == 1
+            and active_filters.filters[0].field == FilterField.INSTRUMENT_CLASS
+        )
+        if single_class_filter and len(class_alloc) == 1:
+            if as_of is None or class_alloc[0].closing_date == as_of:
+                auth_xirr = class_alloc[0].xirr
+                auth_bm_xirr = class_alloc[0].bm_xirr
+                auth_act_ret = class_alloc[0].active_return
+
         h_dict = header or {}
         snap = InvestmentPortfolioSnapshot(
             state="ready",
@@ -200,16 +219,32 @@ class InvestmentAnalytics:
                 holdings,
                 prior_header=prior_header,
                 comp_label=comp_label,
-                is_filtered=bool(active_filters.filters),
+                is_filtered=is_filtered,
+                holdings_available=holdings_available,
+                authoritative_xirr=auth_xirr,
+                authoritative_bm_xirr=auth_bm_xirr,
+                authoritative_active_return=auth_act_ret,
             ),
             holdings=holdings,
             class_allocation=class_alloc,
-            total_invested=as_float(h_dict.get("Total_Invested_Value")) or 0.0,
-            total_current=as_float(h_dict.get("Total_Current_Value")) or 0.0,
-            unrealized_pl=as_float(h_dict.get("Unrealized_PL")) or 0.0,
-            ltcg_tax_if_sold=as_float(h_dict.get("LTCG_Tax_If_Sold")),
-            stcg_tax_if_sold=as_float(h_dict.get("STCG_Tax_If_Sold")),
-            total_tax_if_sold=as_float(h_dict.get("Total_Tax_If_Sold")),
+            total_invested=(
+                sum(r.book_value for r in holdings)
+                if is_filtered
+                else (as_float(h_dict.get("Total_Invested_Value")) or 0.0)
+            ),
+            total_current=(
+                sum(r.market_value for r in holdings)
+                if is_filtered
+                else (as_float(h_dict.get("Total_Current_Value")) or 0.0)
+            ),
+            unrealized_pl=(
+                sum(r.unrealized_pnl for r in holdings)
+                if is_filtered
+                else (as_float(h_dict.get("Unrealized_PL")) or 0.0)
+            ),
+            ltcg_tax_if_sold=None if is_filtered else as_float(h_dict.get("LTCG_Tax_If_Sold")),
+            stcg_tax_if_sold=None if is_filtered else as_float(h_dict.get("STCG_Tax_If_Sold")),
+            total_tax_if_sold=None if is_filtered else as_float(h_dict.get("Total_Tax_If_Sold")),
             ltcg_maturing_30d=as_float(h_dict.get("LTCG_Maturing_30D")),
             ltcg_maturing_90d=as_float(h_dict.get("LTCG_Maturing_90D")),
             ltcg_maturing_180d=as_float(h_dict.get("LTCG_Maturing_180D")),

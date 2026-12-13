@@ -16,6 +16,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from pfetl_analytics_studio.analytics import (
@@ -55,13 +56,10 @@ from pfetl_analytics_studio.semantic import (
 )
 from pfetl_analytics_studio.state import SqlDatasource
 from pfetl_analytics_studio.ui import build_fire_gap_coverage_figure
-from tests.fixtures.build_fixture_databases import seed_overview_gold_tables
 
 
 def _cast_fixture_columns(duckdb_path: Path) -> None:
     """Cast placeholder VARCHAR date/amount columns in empty fixture tables to DATE/DOUBLE."""
-    import duckdb
-
     con = duckdb.connect(str(duckdb_path))
     try:
         date_rows = con.execute(
@@ -170,9 +168,11 @@ def _rolling_12m_context(*, with_comparison: bool = False) -> PeriodContext:
     )
 
 
-def test_household_and_wealth_golden_invariants(profile_with_full_atlas: PFETLProfile) -> None:
+def test_household_and_wealth_golden_invariants(
+    profile_with_seeded_overview: PFETLProfile,
+) -> None:
     """Household cashflow bridge and Wealth attribution bridge reconcile deterministically."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     _cast_fixture_columns(profile_with_full_atlas.duckdb_path)
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     period_ctx = _rolling_12m_context(with_comparison=True)
@@ -201,9 +201,11 @@ def test_household_and_wealth_golden_invariants(profile_with_full_atlas: PFETLPr
     assert isinstance(bridge.reconciles_within_tolerance, bool)
 
 
-def test_investments_and_tax_golden_invariants(profile_with_full_atlas: PFETLProfile) -> None:
+def test_investments_and_tax_golden_invariants(
+    profile_with_seeded_overview: PFETLProfile,
+) -> None:
     """Investments allocation/performance and Tax FY summary preserve canonical semantics."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     _cast_fixture_columns(profile_with_full_atlas.duckdb_path)
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     period_ctx = _rolling_12m_context()
@@ -231,9 +233,11 @@ def test_investments_and_tax_golden_invariants(profile_with_full_atlas: PFETLPro
     assert tax_fy.state in ("ready", "empty")
 
 
-def test_fire_and_operations_integration_invariants(profile_with_full_atlas: PFETLProfile) -> None:
+def test_fire_and_operations_integration_invariants(
+    profile_with_seeded_overview: PFETLProfile,
+) -> None:
     """FIRE canonical summary, 100% reference line, and Operations telemetry stay consistent."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     _cast_fixture_columns(profile_with_full_atlas.duckdb_path)
     _seed_cp_tables(profile_with_full_atlas.control_plane_path)
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
@@ -278,11 +282,13 @@ def test_explorer_safety_and_saved_view_invariants(profile_with_full_atlas: PFET
 
 
 def test_reports_period_override_and_representative_export_matrix(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Explicit Rolling 12M + ComparisonMode overrides 1M template defaults and exports cleanly."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     _cast_fixture_columns(profile_with_full_atlas.duckdb_path)
     _seed_cp_tables(profile_with_full_atlas.control_plane_path)
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
@@ -352,9 +358,11 @@ def test_reports_period_override_and_representative_export_matrix(
     assert ReportExporter.export_pdf(custom_res, tmp_path / "custom.pdf").bytes_written > 1000
 
 
-def test_product_level_readonly_smoke_flow(profile_with_full_atlas: PFETLProfile) -> None:
+def test_product_level_readonly_smoke_flow(
+    profile_with_seeded_overview: PFETLProfile,
+) -> None:
     """Every domain service builds its primary snapshot read-only without mutating upstream DBs."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     _cast_fixture_columns(profile_with_full_atlas.duckdb_path)
     _seed_cp_tables(profile_with_full_atlas.control_plane_path)
     duck_mtime_before = profile_with_full_atlas.duckdb_path.stat().st_mtime_ns

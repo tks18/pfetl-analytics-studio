@@ -15,7 +15,7 @@ Does not own
 from __future__ import annotations
 
 from collections.abc import Generator
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from pfetl_analytics_studio.analytics.investments_models import (
@@ -397,8 +397,6 @@ def query_instrument_detail(
         )
     hist: list[InvestmentHoldingRow] = []
     if (end_date - start_date).days < 60:
-        from datetime import timedelta
-
         start_date = end_date - timedelta(days=365)
     if table_exists(duck_reader, "gold", "investment_portfolio_summary"):
         rows = duck_reader.fetch_all(
@@ -453,52 +451,84 @@ def build_investment_kpis(
     prior_header: dict[str, Any] | None = None,
     comp_label: str = "vs Prior",
     is_filtered: bool = False,
+    holdings_available: bool = True,
+    authoritative_xirr: float | None = None,
+    authoritative_bm_xirr: float | None = None,
+    authoritative_active_return: float | None = None,
 ) -> tuple[OverviewKPI, ...]:
     """Build Investment Overview KPI cards from `gold.investment_by_portfolio` (or filtered holdings)."""
-    if header is None and not holdings:
+    if header is None and not holdings and not is_filtered:
         return ()
     h = header or {}
-    as_of = as_date(h.get("Closing_Date")) or (holdings[0].closing_date if holdings else None)
+    as_of = (holdings[0].closing_date if (is_filtered and holdings) else None) or as_date(
+        h.get("Closing_Date")
+    )
     cur_val = as_float(h.get("Total_Current_Value"))
     inv_val = as_float(h.get("Total_Invested_Value"))
     unr_pl = as_float(h.get("Unrealized_PL"))
     abs_ret = as_float(h.get("Absolute_Return"))
     xirr = as_float(h.get("XIRR"))
+    global_xirr = xirr
     bm_xirr = as_float(h.get("BM_XIRR"))
     act_ret = as_float(h.get("Active_Return"))
     max_dd = as_float(h.get("Max_Drawdown"))
     hhi = as_float(h.get("HHI_Score"))
-    stocks = as_float(h.get("Total_Stocks")) or float(len(holdings))
+    stocks: float | None = as_float(h.get("Total_Stocks")) or float(len(holdings))
 
     asset_pnl = as_float(h.get("Asset_PnL"))
     forex_pnl = as_float(h.get("Forex_PnL"))
     after_tax_xirr = as_float(h.get("After_Tax_XIRR"))
-    if is_filtered and holdings:
-        inv_val = sum(row.book_value for row in holdings)
-        cur_val = sum(row.market_value for row in holdings)
-        unr_pl = sum(row.unrealized_pnl for row in holdings)
-        asset_pnl = sum(row.asset_pnl for row in holdings if row.asset_pnl is not None)
-        forex_pnl = sum(row.forex_pnl for row in holdings if row.forex_pnl is not None)
-        stocks = float(len(holdings))
-        w_num = sum(
-            ((row.xirr if row.xirr is not None else row.xirr_local) or 0.0) * row.market_value
-            for row in holdings
-            if (row.xirr is not None or row.xirr_local is not None)
-        )
-        w_den = sum(
-            row.market_value
-            for row in holdings
-            if (row.xirr is not None or row.xirr_local is not None)
-        )
-        if w_den > 0:
-            xirr = w_num / w_den
-        abs_ret = (unr_pl / inv_val) if inv_val > 0 else None
+    top5_wt = as_float(h.get("Top5_Holdings_Weight"))
+    ltcg_tax = as_float(h.get("LTCG_Tax_If_Sold"))
+    stcg_tax = as_float(h.get("STCG_Tax_If_Sold"))
+    total_tax_if_sold = as_float(h.get("Total_Tax_If_Sold"))
+    if total_tax_if_sold is None and ltcg_tax is not None and stcg_tax is not None:
+        total_tax_if_sold = ltcg_tax + stcg_tax
+
+    if is_filtered:
+        # Never leak portfolio-wide returns, concentration, drawdown, or tax as selected scope.
+        xirr = None
+        bm_xirr = None
+        act_ret = None
+        after_tax_xirr = None
+        max_dd = None
+        hhi = None
+        top5_wt = None
+        ltcg_tax = None
+        stcg_tax = None
+        total_tax_if_sold = None
+        if holdings_available:
+            inv_val = sum(row.book_value for row in holdings)
+            cur_val = sum(row.market_value for row in holdings)
+            unr_pl = sum(row.unrealized_pnl for row in holdings)
+            asset_pnl = sum(row.asset_pnl for row in holdings if row.asset_pnl is not None)
+            forex_pnl = sum(row.forex_pnl for row in holdings if row.forex_pnl is not None)
+            stocks = float(len(holdings))
+            abs_ret = (unr_pl / inv_val) if inv_val > 0 else None
+            if authoritative_xirr is not None:
+                xirr = authoritative_xirr
+                bm_xirr = authoritative_bm_xirr
+                act_ret = authoritative_active_return
+            elif len(holdings) == 1 and holdings[0].xirr is not None:
+                xirr = holdings[0].xirr
+                bm_xirr = holdings[0].bm_xirr
+                act_ret = holdings[0].active_return
+        else:
+            inv_val = None
+            cur_val = None
+            unr_pl = None
+            asset_pnl = None
+            forex_pnl = None
+            stocks = None
+            abs_ret = None
 
     gain_pct = (
         abs_ret
         if abs_ret is not None
         else (
-            (unr_pl / inv_val * 100.0) if (unr_pl is not None and inv_val and inv_val > 0) else None
+            (unr_pl / inv_val)
+            if (unr_pl is not None and inv_val is not None and inv_val > 0)
+            else None
         )
     )
     p_cur = as_float(prior_header.get("Total_Current_Value")) if prior_header else None
@@ -521,7 +551,7 @@ def build_investment_kpis(
     xirr_delta_lbl = (
         comp_label
         if (not is_filtered and xirr is not None and p_xirr is not None)
-        else "Benchmark Alpha"
+        else ("Benchmark Alpha" if act_ret is not None else None)
     )
 
     rebalance_count = sum(1 for row in holdings if row.rebalance_required)
@@ -530,13 +560,10 @@ def build_investment_kpis(
         for row in holdings
         if row.harvestable_loss is not None and row.harvestable_loss != 0
     )
-    top5_wt = as_float(h.get("Top5_Holdings_Weight"))
-    ltcg_tax = as_float(h.get("LTCG_Tax_If_Sold"))
-    stcg_tax = as_float(h.get("STCG_Tax_If_Sold"))
-    total_tax_if_sold = as_float(h.get("Total_Tax_If_Sold"))
-    if total_tax_if_sold is None and (ltcg_tax is not None or stcg_tax is not None):
-        total_tax_if_sold = (ltcg_tax or 0.0) + (stcg_tax or 0.0)
 
+    selected_source = (
+        "gold.investment_portfolio_summary" if is_filtered else "gold.investment_by_portfolio"
+    )
     cur_card = OverviewKPI(
         kpi_id="inv_current_value",
         label="Filtered Market Value" if is_filtered else "Portfolio Market Value",
@@ -545,59 +572,83 @@ def build_investment_kpis(
         delta_value=cur_delta,
         delta_format=MetricFormat.PERCENT,
         delta_label=cur_delta_lbl,
-        subtitle="Mark-to-market portfolio valuation",
-        source_table="gold.investment_portfolio_summary"
-        if is_filtered
-        else "gold.investment_by_portfolio",
+        subtitle=(
+            "Selected holdings mark-to-market valuation"
+            if is_filtered
+            else "Mark-to-market portfolio valuation"
+        ),
+        source_table=selected_source,
         as_of_date=as_of,
         drill_route="/investments",
         available=cur_val is not None,
     )
+    xirr_breakups: list[OverviewBreakupItem] = []
+    if bm_xirr is not None or not is_filtered:
+        xirr_breakups.append(
+            OverviewBreakupItem(label="BM XIRR", value=bm_xirr, format=MetricFormat.PERCENT)
+        )
+    if not is_filtered:
+        xirr_breakups.append(
+            OverviewBreakupItem(
+                label="After-Tax", value=after_tax_xirr, format=MetricFormat.PERCENT
+            )
+        )
+    elif global_xirr is not None:
+        xirr_breakups.append(
+            OverviewBreakupItem(label="Global XIRR", value=global_xirr, format=MetricFormat.PERCENT)
+        )
     xirr_card = OverviewKPI(
         kpi_id="inv_xirr",
-        label="Portfolio XIRR",
+        label="Selected XIRR" if is_filtered else "Portfolio XIRR",
         value=xirr,
         format=MetricFormat.PERCENT,
         delta_value=xirr_delta,
         delta_format=MetricFormat.PERCENT,
         delta_label=xirr_delta_lbl,
-        subtitle="Annualized money-weighted return",
-        source_table="gold.investment_by_portfolio",
+        subtitle=(
+            "Authoritative single-scope return (unavailable for multi-holding filters)"
+            if is_filtered and xirr is None
+            else "Annualized money-weighted return"
+        ),
+        source_table=selected_source,
         as_of_date=as_of,
         drill_route="/investments",
         available=xirr is not None,
-        breakups=(
-            OverviewBreakupItem(label="BM XIRR", value=bm_xirr, format=MetricFormat.PERCENT),
-            OverviewBreakupItem(
-                label="After-Tax", value=after_tax_xirr, format=MetricFormat.PERCENT
-            ),
-        ),
+        breakups=tuple(xirr_breakups),
     )
     tax_if_sold_card = OverviewKPI(
         kpi_id="inv_tax_if_sold",
-        label="Total Tax If Sold",
+        label="Indicative Tax If Sold",
         value=total_tax_if_sold,
         format=MetricFormat.CURRENCY,
-        subtitle="Estimated liquidation tax (LTCG + STCG)",
+        subtitle=(
+            "Overall portfolio metric; unavailable for filtered selection"
+            if is_filtered
+            else "Indicative LTCG + STCG estimate (not a consolidated tax bill)"
+        ),
         source_table="gold.investment_by_portfolio",
         as_of_date=as_of,
         drill_route="/tax",
         available=total_tax_if_sold is not None,
         breakups=(
-            OverviewBreakupItem(label="LTCG Tax", value=ltcg_tax),
-            OverviewBreakupItem(label="STCG Tax", value=stcg_tax),
+            ()
+            if is_filtered
+            else (
+                OverviewBreakupItem(label="LTCG Tax", value=ltcg_tax),
+                OverviewBreakupItem(label="STCG Tax", value=stcg_tax),
+            )
         ),
     )
     unr_card = OverviewKPI(
         kpi_id="inv_unrealized_pl",
-        label="Unrealized P&L",
+        label="Filtered Unrealized P&L" if is_filtered else "Unrealized P&L",
         value=unr_pl,
         format=MetricFormat.CURRENCY,
         delta_value=gain_pct,
         delta_format=MetricFormat.PERCENT,
         delta_label="Gain %",
         subtitle="Asset price + FX translation P&L",
-        source_table="gold.investment_by_portfolio",
+        source_table=selected_source,
         as_of_date=as_of,
         drill_route="/investments",
         available=unr_pl is not None,
@@ -613,40 +664,59 @@ def build_investment_kpis(
         ),
         delta_format=MetricFormat.PERCENT,
         delta_label="Tax Drag",
-        subtitle="Net annualized return post-tax",
+        subtitle=(
+            "Overall portfolio metric; unavailable for filtered selection"
+            if is_filtered
+            else "Net annualized return post-tax"
+        ),
         source_table="gold.investment_by_portfolio",
         as_of_date=as_of,
         drill_route="/investments",
         available=after_tax_xirr is not None,
-        breakups=(OverviewBreakupItem(label="Pre-Tax", value=xirr, format=MetricFormat.PERCENT),),
-    )
-    conc_card = OverviewKPI(
-        kpi_id="inv_concentration_rebalance",
-        label="Concentration & Rebalance",
-        value=hhi,
-        format=MetricFormat.NUMBER,
-        subtitle="HHI concentration, rebalance & tax harvest",
-        source_table="gold.investment_by_portfolio",
-        as_of_date=as_of,
-        drill_route="/investments",
-        available=hhi is not None,
         breakups=(
-            OverviewBreakupItem(label="Top 5 Wt", value=top5_wt, format=MetricFormat.PERCENT),
+            ()
+            if is_filtered
+            else (OverviewBreakupItem(label="Pre-Tax", value=xirr, format=MetricFormat.PERCENT),)
+        ),
+    )
+    conc_breakups: list[OverviewBreakupItem] = []
+    if not is_filtered:
+        conc_breakups.append(
+            OverviewBreakupItem(label="Top 5 Wt", value=top5_wt, format=MetricFormat.PERCENT)
+        )
+    conc_breakups.extend(
+        (
             OverviewBreakupItem(
                 label="Rebalance", value=float(rebalance_count), format=MetricFormat.INTEGER
             ),
             OverviewBreakupItem(
                 label="Harvest", value=harvestable_total, format=MetricFormat.CURRENCY
             ),
+        )
+    )
+    conc_card = OverviewKPI(
+        kpi_id="inv_concentration_rebalance",
+        label="Concentration & Rebalance",
+        value=hhi,
+        format=MetricFormat.NUMBER,
+        subtitle=(
+            "Overall portfolio HHI unavailable for filtered selection"
+            if is_filtered
+            else "HHI concentration, rebalance & tax harvest"
         ),
+        source_table="gold.investment_by_portfolio",
+        as_of_date=as_of,
+        drill_route="/investments",
+        available=hhi is not None,
+        breakups=tuple(conc_breakups),
     )
     inv_card = OverviewKPI(
         kpi_id="inv_invested_value",
-        label="Invested Capital",
+        label="Filtered Invested Capital" if is_filtered else "Invested Capital",
         value=inv_val,
         format=MetricFormat.CURRENCY,
         subtitle="Total historical cost basis deployed",
-        source_table="gold.investment_by_portfolio",
+        source_table=selected_source,
         as_of_date=as_of,
         drill_route="/investments",
         available=inv_val is not None,
@@ -656,11 +726,11 @@ def build_investment_kpis(
     )
     fx_card = OverviewKPI(
         kpi_id="inv_fx_pnl",
-        label="FX Translation P&L",
+        label="Filtered FX Translation P&L" if is_filtered else "FX Translation P&L",
         value=forex_pnl,
         format=MetricFormat.CURRENCY,
         subtitle="Currency impact separate from asset return",
-        source_table="gold.investment_by_portfolio",
+        source_table=selected_source,
         as_of_date=as_of,
         drill_route="/investments",
         available=forex_pnl is not None,
@@ -670,7 +740,11 @@ def build_investment_kpis(
         label="Max Drawdown",
         value=max_dd,
         format=MetricFormat.PERCENT,
-        subtitle="Peak-to-trough portfolio drawdown",
+        subtitle=(
+            "Overall portfolio metric; unavailable for filtered selection"
+            if is_filtered
+            else "Peak-to-trough portfolio drawdown"
+        ),
         source_table="gold.investment_by_portfolio",
         as_of_date=as_of,
         drill_route="/investments",
@@ -1148,6 +1222,21 @@ def query_lot_summary_and_kpis(
     """Compute aggregate lot KPIs for the active `LotFilter`."""
     where_sql, params = _build_lot_where_clause(lot_filter, closing_date)
     has_im = table_exists(duck_reader, "silver", "dim_instrument_master")
+    has_ltcg_tax = table_has_column(
+        duck_reader, "silver", "fact_investment_lot_analytics", "LTCG_Tax_If_Sold"
+    )
+    has_stcg_tax = table_has_column(
+        duck_reader, "silver", "fact_investment_lot_analytics", "STCG_Tax_If_Sold"
+    )
+    has_both_tax_cols = has_ltcg_tax and has_stcg_tax
+    tax_agg_sql = (
+        'SUM(CASE WHEN f."LTCG_Tax_If_Sold" IS NOT NULL AND f."STCG_Tax_If_Sold" IS NOT NULL '
+        'THEN f."LTCG_Tax_If_Sold" + f."STCG_Tax_If_Sold" END) AS tax_if_sold, '
+        'SUM(CASE WHEN f."LTCG_Tax_If_Sold" IS NULL OR f."STCG_Tax_If_Sold" IS NULL '
+        "THEN 1 ELSE 0 END) AS missing_tax_lots"
+        if has_both_tax_cols
+        else "NULL AS tax_if_sold, COUNT(*) AS missing_tax_lots"
+    )
     from_sql = "FROM silver.fact_investment_lot_analytics f " + (
         'LEFT JOIN silver.dim_instrument_master im ON f."ISIN" = im."ISIN" ' if has_im else ""
     )
@@ -1165,7 +1254,7 @@ def query_lot_summary_and_kpis(
                 COALESCE(SUM(CASE WHEN f."Holding_Type" = 'STCG' THEN f."Close_Value" ELSE 0.0 END), 0.0) AS stcg_val,
                 SUM(CASE WHEN COALESCE(f."Can_Harvest_Loss", FALSE) THEN 1 ELSE 0 END) AS harvest_lots,
                 COALESCE(SUM(CASE WHEN COALESCE(f."Can_Harvest_Loss", FALSE) THEN ABS(COALESCE(f."P/L", 0.0)) ELSE 0.0 END), 0.0) AS harvest_val,
-                COALESCE(SUM(COALESCE(f."LTCG_Tax_If_Sold", 0.0) + COALESCE(f."STCG_Tax_If_Sold", 0.0)), 0.0) AS tax_if_sold,
+                {tax_agg_sql},
                 SUM(CASE WHEN COALESCE(f."Is_Lagging_Benchmark", 0) = 1 THEN 1 ELSE 0 END) AS lagging_lots,
                 SUM(CASE WHEN f."Holding_Type" = 'STCG' AND f."Days_To_LTCG" BETWEEN 0 AND 30 THEN 1 ELSE 0 END) AS mat_30,
                 SUM(CASE WHEN f."Holding_Type" = 'STCG' AND f."Days_To_LTCG" BETWEEN 0 AND 90 THEN 1 ELSE 0 END) AS mat_90
@@ -1176,8 +1265,16 @@ def query_lot_summary_and_kpis(
         )
         or {}
     )
+    total_lots_cnt = int(row.get("total_lots") or 0)
+    missing_tax_cnt = int(row.get("missing_tax_lots") or 0)
+    if total_lots_cnt == 0:
+        resolved_tax: float | None = 0.0
+    elif has_both_tax_cols and missing_tax_cnt == 0:
+        resolved_tax = as_float(row.get("tax_if_sold"))
+    else:
+        resolved_tax = None
     summary = LotKpiSummary(
-        total_lots=int(row.get("total_lots") or 0),
+        total_lots=total_lots_cnt,
         total_buy_value=float(row.get("total_buy") or 0.0),
         total_close_value=float(row.get("total_close") or 0.0),
         total_unrealized_pl=float(row.get("total_pl") or 0.0),
@@ -1187,7 +1284,7 @@ def query_lot_summary_and_kpis(
         stcg_value=float(row.get("stcg_val") or 0.0),
         harvest_loss_lots=int(row.get("harvest_lots") or 0),
         harvest_loss_value=float(row.get("harvest_val") or 0.0),
-        total_tax_if_sold=float(row.get("tax_if_sold") or 0.0),
+        total_tax_if_sold=resolved_tax,
         lagging_lots=int(row.get("lagging_lots") or 0),
         maturing_30d_lots=int(row.get("mat_30") or 0),
         maturing_90d_lots=int(row.get("mat_90") or 0),
@@ -1274,14 +1371,14 @@ def query_lot_summary_and_kpis(
         ),
         OverviewKPI(
             kpi_id="lot_tax_if_sold",
-            label="Est. Tax If Sold",
+            label="Indicative Tax If Sold",
             value=summary.total_tax_if_sold,
             format=MetricFormat.CURRENCY,
-            subtitle="Core LTCG + STCG tax liability if liquidated",
+            subtitle="Indicative Core LTCG + STCG estimate (not a consolidated tax bill)",
             source_table="silver.fact_investment_lot_analytics",
             as_of_date=closing_date,
             drill_route="/investments",
-            available=True,
+            available=summary.total_tax_if_sold is not None,
         ),
         OverviewKPI(
             kpi_id="lot_harvest_loss",
@@ -1343,6 +1440,24 @@ def _build_lot_select_sql(
         "COALESCE(im.\"INSTRUMENT_CLASS\", 'Unclassified')" if has_im else "'Unclassified'"
     )
     bm_name_expr = "COALESCE(f.\"BENCHMARK_ID\", '—')"
+    has_ltcg_tax = table_has_column(
+        duck_reader, "silver", "fact_investment_lot_analytics", "LTCG_Tax_If_Sold"
+    )
+    has_stcg_tax = table_has_column(
+        duck_reader, "silver", "fact_investment_lot_analytics", "STCG_Tax_If_Sold"
+    )
+    ltcg_tax_expr = (
+        'f."LTCG_Tax_If_Sold" AS ltcg_tax_if_sold' if has_ltcg_tax else "NULL AS ltcg_tax_if_sold"
+    )
+    stcg_tax_expr = (
+        'f."STCG_Tax_If_Sold" AS stcg_tax_if_sold' if has_stcg_tax else "NULL AS stcg_tax_if_sold"
+    )
+    tot_tax_expr = (
+        'CASE WHEN f."LTCG_Tax_If_Sold" IS NOT NULL AND f."STCG_Tax_If_Sold" IS NOT NULL '
+        'THEN f."LTCG_Tax_If_Sold" + f."STCG_Tax_If_Sold" ELSE NULL END AS tax_if_sold'
+        if (has_ltcg_tax and has_stcg_tax)
+        else "NULL AS tax_if_sold"
+    )
     sql = f"""
         SELECT
             f."Lot_ID" AS lot_id,
@@ -1364,9 +1479,9 @@ def _build_lot_select_sql(
             f."Holding_Type" AS holding_type,
             f."Age_Days" AS age_days,
             f."Days_To_LTCG" AS days_to_ltcg,
-            COALESCE(f."LTCG_Tax_If_Sold", 0.0) + COALESCE(f."STCG_Tax_If_Sold", 0.0) AS tax_if_sold,
-            COALESCE(f."LTCG_Tax_If_Sold", 0.0) AS ltcg_tax_if_sold,
-            COALESCE(f."STCG_Tax_If_Sold", 0.0) AS stcg_tax_if_sold,
+            {tot_tax_expr},
+            {ltcg_tax_expr},
+            {stcg_tax_expr},
             f."After_Tax_PL" AS after_tax_pl,
             COALESCE(f."Can_Harvest_Loss", FALSE) AS can_harvest,
             COALESCE(f."Harvest_Recommendation", 'HOLD') AS harvest_rec,
@@ -1381,6 +1496,11 @@ def _build_lot_select_sql(
 def _lot_row_from_dict(r: dict[str, Any], fallback_closing_date: date) -> LotSummaryRow:
     """Parse one DuckDB lot row dict into `LotSummaryRow`."""
     dt = as_date(r.get("closing_date")) or fallback_closing_date
+    ltcg_t = as_float(r.get("ltcg_tax_if_sold"))
+    stcg_t = as_float(r.get("stcg_tax_if_sold"))
+    tot_t = as_float(r.get("tax_if_sold"))
+    if tot_t is None and ltcg_t is not None and stcg_t is not None:
+        tot_t = ltcg_t + stcg_t
     return LotSummaryRow(
         lot_id=str(r.get("lot_id") or ""),
         closing_date=dt,
@@ -1401,9 +1521,9 @@ def _lot_row_from_dict(r: dict[str, Any], fallback_closing_date: date) -> LotSum
         holding_type=str(r.get("holding_type") or "STCG"),
         age_days=int(r["age_days"]) if r.get("age_days") is not None else None,
         days_to_ltcg=int(r["days_to_ltcg"]) if r.get("days_to_ltcg") is not None else None,
-        tax_if_sold=as_float(r.get("tax_if_sold")) or 0.0,
-        ltcg_tax_if_sold=as_float(r.get("ltcg_tax_if_sold")) or 0.0,
-        stcg_tax_if_sold=as_float(r.get("stcg_tax_if_sold")) or 0.0,
+        tax_if_sold=tot_t,
+        ltcg_tax_if_sold=ltcg_t,
+        stcg_tax_if_sold=stcg_t,
         after_tax_pl=as_float(r.get("after_tax_pl")),
         can_harvest_loss=bool(r.get("can_harvest")),
         harvest_recommendation=str(r.get("harvest_rec") or "HOLD"),

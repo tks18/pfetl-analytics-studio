@@ -225,5 +225,5 @@ class TaxHarvestingSnapshot(BaseModel):
     harvest_lots: tuple[LotSummaryRow, ...] = ()
     maturing_lots: tuple[LotSummaryRow, ...] = ()
     total_harvestable_loss: float = 0.0
-    total_tax_if_sold: float = 0.0
+    total_tax_if_sold: float | None = None
     diagnostics: tuple[str, ...] = ()

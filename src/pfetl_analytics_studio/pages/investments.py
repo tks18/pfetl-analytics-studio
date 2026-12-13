@@ -118,15 +118,7 @@ def _aggregate_sub_allocation(
         asset_p = sum(i.asset_pnl for i in items if i.asset_pnl is not None)
         forex_p = sum(i.forex_pnl for i in items if i.forex_pnl is not None)
         wt = sum(i.isin_weight for i in items if i.isin_weight is not None)
-        weighted_xirr_num = sum(
-            ((i.xirr if i.xirr is not None else i.xirr_local) or 0.0) * i.market_value
-            for i in items
-            if (i.xirr is not None or i.xirr_local is not None)
-        )
-        weighted_xirr_den = sum(
-            i.market_value for i in items if (i.xirr is not None or i.xirr_local is not None)
-        )
-        xirr = (weighted_xirr_num / weighted_xirr_den) if weighted_xirr_den > 0 else None
+        xirr = items[0].xirr if len(items) == 1 else None
         rows.append(
             AllocationRow(
                 label=s_val if p_val != s_val else f"{p_val} · {s_val}",
