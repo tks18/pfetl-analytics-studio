@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
 import io
-from pathlib import Path
 import shutil
+from collections.abc import Generator
+from pathlib import Path
 
-from PIL import Image
 import pytest
+from PIL import Image
 
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.reports import exporters
@@ -197,6 +197,7 @@ _STUB_PNG_BYTES: bytes = _make_stub_png_bytes()
 @pytest.fixture
 def fast_chart_png(monkeypatch: pytest.MonkeyPatch) -> None:
     """Stub Kaleido chart rasterization with a valid 160x80 PNG for bulk export matrix tests."""
+
     def _stub_render(
         figure_dict: dict[str, object],
         *,

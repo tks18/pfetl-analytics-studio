@@ -10,7 +10,8 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, Protocol
 
-from pfetl_analytics_studio.ui.charts import numeric_ticks, studio_plotly_layout
+from pfetl_analytics_studio.ui.charts import chart_config, numeric_ticks, studio_plotly_layout
+from pfetl_analytics_studio.ui.charts_diagrams import build_gauge_bullet_figure
 from pfetl_analytics_studio.ui.theme import CHART_SERIES_COLORS, StudioColor
 
 
@@ -51,7 +52,10 @@ def build_ops_duration_trend_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
         return {"data": [], "layout": studio_plotly_layout(height=340, x_axis_type="category")}
     ordered = list(reversed(runs))
     xs = [_run_label(r) for r in ordered]
-    ys = [r.duration_seconds if r.duration_seconds is not None else 0.0 for r in ordered]
+    ys = [
+        round(float(r.duration_seconds), 2) if r.duration_seconds is not None else None
+        for r in ordered
+    ]
     colors = [
         StudioColor.WARNING.value
         if r.is_unfinished
@@ -60,7 +64,8 @@ def build_ops_duration_trend_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
         )
         for r in ordered
     ]
-    y_t = numeric_ticks([0.0, *ys])
+    clean_ys = [v for v in ys if v is not None]
+    y_t = numeric_ticks([0.0, *clean_ys], suffix="s") if clean_ys else None
     return {
         "data": [
             {
@@ -68,6 +73,8 @@ def build_ops_duration_trend_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
                 "x": xs,
                 "y": ys,
                 "name": "Duration (s)",
+                "customdata": [f"{v:.2f}s" if v is not None else "Unfinished" for v in ys],
+                "hovertemplate": "Duration: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": colors},
             },
             {
@@ -76,6 +83,8 @@ def build_ops_duration_trend_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
                 "y": ys,
                 "name": "Trend",
                 "mode": "lines+markers",
+                "customdata": [f"{v:.2f}s" if v is not None else "Unfinished" for v in ys],
+                "hovertemplate": "Trend: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": StudioColor.ACC_HOV.value, "width": 2.0},
                 "marker": {"size": 5},
             },
@@ -83,6 +92,7 @@ def build_ops_duration_trend_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
         "layout": studio_plotly_layout(
             height=340, y_ticks=y_t, y_suffix="s", x_axis_type="category"
         ),
+        "config": chart_config("cockpit"),
     }
 
 
@@ -167,6 +177,16 @@ def build_ops_version_timeline_figure(runs: Sequence[_RunLike]) -> dict[str, Any
     counts = Counter(r.application_version or "unknown" for r in runs)
     versions = list(counts.keys())
     vals = [counts[v] for v in versions]
+    ver_layout = studio_plotly_layout(height=340)
+    ver_layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
+    ver_layout["showlegend"] = True
+    ver_layout["legend"] = {
+        "orientation": "v",
+        "x": 1.02,
+        "y": 0.5,
+        "yanchor": "middle",
+        "font": {"size": 11, "color": StudioColor.MUTED.value},
+    }
     return {
         "data": [
             {
@@ -175,10 +195,15 @@ def build_ops_version_timeline_figure(runs: Sequence[_RunLike]) -> dict[str, Any
                 "values": vals,
                 "hole": 0.55,
                 "marker": {"colors": list(CHART_SERIES_COLORS[: len(versions)])},
-                "textinfo": "label+value",
+                "textinfo": "percent",
+                "textposition": "inside",
+                "insidetextorientation": "horizontal",
+                "automargin": True,
+                "hovertemplate": "<b>%{label}</b><br>Runs: %{value:,} (%{percent})<extra></extra>",
             }
         ],
-        "layout": studio_plotly_layout(height=340),
+        "layout": ver_layout,
+        "config": chart_config("cockpit"),
     }
 
 
@@ -296,6 +321,16 @@ def build_ops_source_freshness_timeline_figure(files: Sequence[Any]) -> dict[str
     counts = Counter(str(f.sync_status or "UNKNOWN") for f in files)
     labels = list(counts.keys())
     vals = [counts[k] for k in labels]
+    fresh_layout = studio_plotly_layout(height=340)
+    fresh_layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
+    fresh_layout["showlegend"] = True
+    fresh_layout["legend"] = {
+        "orientation": "v",
+        "x": 1.02,
+        "y": 0.5,
+        "yanchor": "middle",
+        "font": {"size": 11, "color": StudioColor.MUTED.value},
+    }
     return {
         "data": [
             {
@@ -304,10 +339,15 @@ def build_ops_source_freshness_timeline_figure(files: Sequence[Any]) -> dict[str
                 "values": vals,
                 "hole": 0.55,
                 "marker": {"colors": list(CHART_SERIES_COLORS[: len(labels)])},
-                "textinfo": "label+value",
+                "textinfo": "percent",
+                "textposition": "inside",
+                "insidetextorientation": "horizontal",
+                "automargin": True,
+                "hovertemplate": "<b>%{label}</b><br>Files: %{value:,} (%{percent})<extra></extra>",
             }
         ],
-        "layout": studio_plotly_layout(height=340),
+        "layout": fresh_layout,
+        "config": chart_config("cockpit"),
     }
 
 
@@ -389,34 +429,36 @@ def build_ops_forensic_severity_figure(
     severity_counts: dict[str, int],
     outcome_counts: dict[str, int],
 ) -> dict[str, Any]:
-    """Plot forensic event severity and outcome distributions side-by-side."""
+    """Plot forensic event severity and outcome distributions as clean stacked categories."""
     if not severity_counts and not outcome_counts:
         return {"data": [], "layout": studio_plotly_layout(height=340, x_axis_type="category")}
-    sev_keys = sorted(severity_counts.keys())
-    out_keys = sorted(outcome_counts.keys())
+    categories = ["Severity", "Outcome"]
+    traces: list[dict[str, Any]] = []
+    palette = ("#38BDF8", "#34D399", "#FBBF24", "#F87171", "#C084FC", "#94A3B8")
+    all_keys = list(
+        dict.fromkeys([*sorted(severity_counts.keys()), *sorted(outcome_counts.keys())])
+    )
+    for idx, key in enumerate(all_keys):
+        traces.append(
+            {
+                "type": "bar",
+                "x": categories,
+                "y": [severity_counts.get(key, 0), outcome_counts.get(key, 0)],
+                "name": key,
+                "hovertemplate": f"{key}: <b>%{{y:,}}</b><extra></extra>",
+                "marker": {"color": palette[idx % len(palette)]},
+            }
+        )
+    totals = [sum(severity_counts.values()), sum(outcome_counts.values())]
     return {
-        "data": [
-            {
-                "type": "bar",
-                "x": sev_keys,
-                "y": [severity_counts[k] for k in sev_keys],
-                "name": "Severity",
-                "marker": {"color": StudioColor.ACC_HOV.value},
-            },
-            {
-                "type": "bar",
-                "x": out_keys,
-                "y": [outcome_counts[k] for k in out_keys],
-                "name": "Outcome",
-                "marker": {"color": StudioColor.SUCCESS.value},
-            },
-        ],
+        "data": traces,
         "layout": studio_plotly_layout(
             height=340,
-            barmode="group",
-            y_ticks=numeric_ticks([0, *severity_counts.values(), *outcome_counts.values()]),
+            barmode="stack",
+            y_ticks=numeric_ticks([0, *totals], suffix=""),
             x_axis_type="category",
         ),
+        "config": chart_config("cockpit"),
     }
 
 
@@ -527,3 +569,24 @@ def build_ops_forensic_workers_figure(
             height=340, y_ticks=numeric_ticks([0, *vals]), x_axis_type="category"
         ),
     }
+
+
+def build_ops_cache_hit_gauge_figure(
+    cache_hits: int,
+    cache_misses: int,
+) -> dict[str, Any] | None:
+    """Build Forensic Cache Hit Rate % radial gauge."""
+    total = int(cache_hits) + int(cache_misses)
+    if total <= 0:
+        return None
+    hit_pct = (int(cache_hits) / total) * 100.0
+    return build_gauge_bullet_figure(
+        hit_pct,
+        title=f"Cache Hits: {cache_hits:,} / {total:,}",
+        max_value=100.0,
+        target_value=80.0,
+        suffix="%",
+        bar_color="#34D399",
+        hover_summary=f"Cache Hits: {cache_hits:,} · Cache Misses: {cache_misses:,} (Target >= 80%).",
+        height=300,
+    )

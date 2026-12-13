@@ -52,6 +52,8 @@ from pfetl_analytics_studio.ui import (
     TableColumn,
     bounded_data_table,
     build_catalog_layer_usage_figure,
+    build_catalog_lineage_sankey_figure,
+    build_catalog_lineage_sunburst_figure,
     build_catalog_top_tables_figure,
     build_guided_explorer_figure,
     chart_panel,
@@ -398,7 +400,7 @@ def _render_surface_preview_card(
 def _render_catalog_overview(browse: CatalogBrowseResult) -> None:
     """Render 82-surface KPI strip and layer/row-count overview charts."""
     cov = browse.coverage
-    with ui.grid().classes("w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"):
+    with ui.element("div").classes("studio-kpi-grid w-full"):
         kpi_card(
             title="Expected Atlas Surfaces",
             value=str(cov.total_expected),
@@ -439,6 +441,20 @@ def _render_catalog_overview(browse: CatalogBrowseResult) -> None:
         )
 
     with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-3"):
+        chart_panel(
+            title="82-Surface Atlas Sunburst (Layer × Surface)",
+            subtitle="Interactive hierarchy sized by row volume across Bronze, Silver, Gold, Meta & CP",
+            figure=build_catalog_lineage_sunburst_figure(browse.entries),
+            source_caption="Source: PFETLCatalog + meta.m_Table_Row_Counts",
+            interaction_mode="analytical",
+        )
+        chart_panel(
+            title="Warehouse Lineage Flow (Bronze → Silver → Gold)",
+            subtitle="Surface progression from raw ingestion to conformed Silver, Gold marts & Audit",
+            figure=build_catalog_lineage_sankey_figure(cov),
+            source_caption="Source: PFETLCatalog + meta.m_Data_Contracts",
+            interaction_mode="analytical",
+        )
         chart_panel(
             title="Surface Coverage by Layer",
             subtitle="Distribution across Bronze, Silver, Gold, Meta, and Control Plane",

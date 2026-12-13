@@ -24,6 +24,7 @@ from pfetl_analytics_studio.ui import (
     build_wealth_attribution_trend_figure,
     build_wealth_attribution_waterfall_figure,
     build_wealth_currency_donut_figure,
+    build_wealth_currency_sunburst_figure,
     build_wealth_drawdown_figure,
     build_wealth_foreign_exposure_trend_figure,
     build_wealth_foreign_pnl_figure,
@@ -33,6 +34,7 @@ from pfetl_analytics_studio.ui import (
     build_wealth_liquid_vs_illiquid_figure,
     build_wealth_liquidity_debt_figure,
     build_wealth_nw_comparison_figure,
+    build_wealth_organic_yield_quadrant_figure,
     build_wealth_pnl_fx_figure,
     build_wealth_savings_vs_market_figure,
     chart_panel,
@@ -312,6 +314,9 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                 if isinstance(key, str) and key in asset_by_id:
                     _open_asset_detail_dialog(context, asset_by_id[key])
 
+    ui.label("1. Net Worth Trajectory & Attribution").classes(
+        "text-xs font-semibold uppercase tracking-wider mt-2"
+    ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
             title="Book vs Market Net Worth",
@@ -331,9 +336,63 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
+            title="Monthly Net Worth Attribution Trend",
+            subtitle=f"Savings vs Market Return vs Residual ({snapshot.chart_window_label})",
+            figure=build_wealth_attribution_trend_figure(snapshot.monthly_series, cid),
+            source_caption="Source: gold.core_monthly_fact",
+        )
+        chart_panel(
+            title="Unrealized P&L, Asset P&L & Forex P&L",
+            subtitle=f"Cumulative price vs FX translation P&L ({snapshot.chart_window_label})",
+            figure=build_wealth_pnl_fx_figure(snapshot.monthly_series, cid),
+            source_caption="Source: gold.core_monthly_fact",
+        )
+
+    ui.label("2. Where Wealth Sits (Currency, Liquidity & Asset Hierarchy)").classes(
+        "text-xs font-semibold uppercase tracking-wider mt-2"
+    ).style(f"color: {StudioColor.DIM}")
+    with ui.element("div").classes("studio-chart-grid"):
+        chart_panel(
+            title="Currency × Liquidity × Group Sunburst",
+            subtitle=f"Interactive multi-ring hierarchy across INR/USD and Liquid/Illiquid buckets ({snapshot.period_label})",
+            figure=build_wealth_currency_sunburst_figure(assets, cid),
+            source_caption="Source: gold.wealth_asset_breakdown",
+        )
+        chart_panel(
             title="Asset Group & Subcategory Composition",
             subtitle=f"Hierarchical mark-to-market wealth allocation ({snapshot.period_label})",
             figure=build_wealth_group_treemap_figure(assets, cid),
+            source_caption="Source: gold.wealth_asset_breakdown",
+            on_point_click=_on_asset_click,
+        )
+        chart_panel(
+            title="Liquid vs Illiquid Market Wealth",
+            subtitle=f"Readily liquid vs illiquid asset split ({snapshot.chart_window_label})",
+            figure=build_wealth_liquid_vs_illiquid_figure(snapshot.monthly_series, cid),
+            source_caption="Source: gold.core_monthly_fact",
+        )
+        chart_panel(
+            title="Liquidity Runway, Debt Ratio & Real Growth",
+            subtitle=f"Months of core liquidity vs Debt/Asset % & real annual growth ({snapshot.chart_window_label})",
+            figure=build_wealth_liquidity_debt_figure(snapshot.monthly_series),
+            source_caption="Source: gold.cashflow_efficiency_analytics",
+        )
+
+    ui.label("3. Risk, Drawdown & Organic Yield (Click Assets to Drill)").classes(
+        "text-xs font-semibold uppercase tracking-wider mt-2"
+    ).style(f"color: {StudioColor.DIM}")
+    with ui.element("div").classes("studio-chart-grid"):
+        chart_panel(
+            title="Top Assets & Drawdown Severity",
+            subtitle=f"Color-coded by peak drawdown depth; click any bar to inspect ({snapshot.period_label})",
+            figure=build_wealth_drawdown_figure(assets, cid),
+            source_caption="Source: gold.wealth_asset_breakdown",
+            on_point_click=_on_asset_click,
+        )
+        chart_panel(
+            title="Organic Yield vs Drawdown Quadrant",
+            subtitle=f"Organic yield % vs drawdown from peak sized by market balance ({snapshot.period_label})",
+            figure=build_wealth_organic_yield_quadrant_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
@@ -345,24 +404,17 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             on_point_click=_on_asset_click,
         )
         chart_panel(
-            title="Unrealized P&L, Asset P&L & Forex P&L",
-            subtitle=f"Cumulative price vs FX translation P&L ({snapshot.chart_window_label})",
-            figure=build_wealth_pnl_fx_figure(snapshot.monthly_series, cid),
-            source_caption="Source: gold.core_monthly_fact",
-        )
-        chart_panel(
-            title="Liquidity Runway & YoY Real NW Growth",
-            subtitle=f"Months of core expense liquidity vs real annual growth ({snapshot.chart_window_label})",
-            figure=build_wealth_liquidity_debt_figure(snapshot.monthly_series),
-            source_caption="Source: gold.cashflow_efficiency_analytics",
-        )
-        chart_panel(
-            title="Top Assets & Drawdown from Peak (Click to Drill)",
-            subtitle=f"Click any asset bar to inspect metadata & monthly history ({snapshot.period_label})",
-            figure=build_wealth_drawdown_figure(assets, cid),
+            title="Cumulative Net Savings vs Market Balance (Click to Drill)",
+            subtitle=f"Contributed savings vs current market value for top assets ({snapshot.period_label})",
+            figure=build_wealth_savings_vs_market_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
+
+    ui.label("4. Foreign Currency Exposure & Investment Valuation").classes(
+        "text-xs font-semibold uppercase tracking-wider mt-2"
+    ).style(f"color: {StudioColor.DIM}")
+    with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
             title="Foreign Currency Exposure Breakup",
             subtitle=f"Base vs foreign currency wealth & FX P&L ({snapshot.period_label})",
@@ -386,25 +438,6 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             subtitle=f"Contributed capital vs market valuation & XIRR ({snapshot.chart_window_label})",
             figure=build_wealth_investment_book_vs_market_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
-        )
-        chart_panel(
-            title="Monthly Net Worth Attribution Trend",
-            subtitle=f"Savings vs Market Return vs Residual ({snapshot.chart_window_label})",
-            figure=build_wealth_attribution_trend_figure(snapshot.monthly_series, cid),
-            source_caption="Source: gold.core_monthly_fact",
-        )
-        chart_panel(
-            title="Liquid vs Illiquid Market Wealth",
-            subtitle=f"Readily liquid vs illiquid asset split ({snapshot.chart_window_label})",
-            figure=build_wealth_liquid_vs_illiquid_figure(snapshot.monthly_series, cid),
-            source_caption="Source: gold.core_monthly_fact",
-        )
-        chart_panel(
-            title="Cumulative Net Savings vs Market Balance (Click to Drill)",
-            subtitle=f"Contributed savings vs current market value for top assets ({snapshot.period_label})",
-            figure=build_wealth_savings_vs_market_figure(assets, cid),
-            source_caption="Source: gold.wealth_asset_breakdown",
-            on_point_click=_on_asset_click,
         )
 
     if ab is not None and ab.currency_mix:

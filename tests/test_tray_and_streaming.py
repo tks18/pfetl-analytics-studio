@@ -132,7 +132,10 @@ def test_chunked_household_transaction_csv_export_exceeds_page_cap(
             INSERT INTO silver.fact_expense_transactions VALUES
             (?, ?, 'HDFC_SB', 'e_food', 'INR_INR', ?, 'Yes', TRUE, -100.0, -100.0, -100.0, 1.0);
             """,
-            [(f"EXP_STREAM_{idx:04d}", date(2025, 4, 15), f"Streamed item {idx}") for idx in range(250)],
+            [
+                (f"EXP_STREAM_{idx:04d}", date(2025, 4, 15), f"Streamed item {idx}")
+                for idx in range(250)
+            ],
         )
         conn.commit()
 

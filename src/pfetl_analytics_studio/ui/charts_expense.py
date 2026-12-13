@@ -26,6 +26,11 @@ from pfetl_analytics_studio.ui.charts import (
     numeric_ticks,
     studio_plotly_layout,
 )
+from pfetl_analytics_studio.ui.charts_diagrams import (
+    SunburstNode,
+    build_gauge_bullet_figure,
+    build_sunburst_figure,
+)
 from pfetl_analytics_studio.ui.formatting import format_currency, format_percent
 from pfetl_analytics_studio.ui.theme import CHART_ROLE_COLORS, ChartColorRole
 
@@ -504,8 +509,10 @@ def build_expense_account_mix_figure(
             "labels": labels,
             "values": amounts,
             "customdata": hovers,
-            "textinfo": "label+percent",
-            "textposition": "outside",
+            "textinfo": "percent",
+            "textposition": "inside",
+            "insidetextorientation": "horizontal",
+            "automargin": True,
             "hovertemplate": "<b>%{label}</b><br>%{customdata}<extra></extra>",
             "marker": {
                 "colors": [
@@ -523,7 +530,15 @@ def build_expense_account_mix_figure(
         }
     ]
     layout = studio_plotly_layout()
-    layout["margin"] = {"l": 24, "r": 24, "t": 32, "b": 24}
+    layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
+    layout["showlegend"] = True
+    layout["legend"] = {
+        "orientation": "v",
+        "x": 1.02,
+        "y": 0.5,
+        "yanchor": "middle",
+        "font": {"size": 11, "color": "#CBD5E1"},
+    }
     layout["annotations"] = [
         {
             "text": (
@@ -541,3 +556,88 @@ def build_expense_account_mix_figure(
         "layout": layout,
         "config": chart_config("cockpit"),
     }
+
+
+def build_expense_sunburst_figure(
+    points: Sequence[Any],
+    *,
+    currency_id: str = "INR_INR",
+) -> dict[str, Any] | None:
+    """Build Lifestyle Spend Sunburst: Total -> Core/Non-Core -> Fixed/Variable -> Group."""
+    pos = [pt for pt in points if pt.amount > 0]
+    if not pos:
+        return None
+    total = sum(pt.amount for pt in pos)
+    if total <= 0:
+        return None
+    core_map: dict[str, float] = {}
+    type_map: dict[tuple[str, str], float] = {}
+    grp_map: dict[tuple[str, str, str], float] = {}
+    for pt in pos:
+        core_lbl = "Core Essentials" if pt.is_core else "Non-Core Lifestyle"
+        stype = pt.spend_type or "Variable"
+        grp = pt.category_group or "General"
+        core_map[core_lbl] = core_map.get(core_lbl, 0.0) + pt.amount
+        type_map[(core_lbl, stype)] = type_map.get((core_lbl, stype), 0.0) + pt.amount
+        grp_map[(core_lbl, stype, grp)] = grp_map.get((core_lbl, stype, grp), 0.0) + pt.amount
+
+    nodes: list[SunburstNode] = [
+        SunburstNode("root", "Total Spend", "", total, share_pct=1.0, color="#1E293B")
+    ]
+    for core_lbl, cval in sorted(core_map.items(), key=lambda x: x[1], reverse=True):
+        c_col = "#38BDF8" if core_lbl == "Core Essentials" else "#F472B6"
+        nodes.append(
+            SunburstNode(
+                f"core:{core_lbl}", core_lbl, "root", cval, share_pct=cval / total, color=c_col
+            )
+        )
+    for (core_lbl, stype), tval in type_map.items():
+        t_col = "#FBBF24" if stype.lower() == "fixed" else "#34D399"
+        nodes.append(
+            SunburstNode(
+                f"t:{core_lbl}:{stype}",
+                stype,
+                f"core:{core_lbl}",
+                tval,
+                share_pct=tval / total,
+                color=t_col,
+            )
+        )
+    for (core_lbl, stype, grp), gval in grp_map.items():
+        nodes.append(
+            SunburstNode(
+                f"g:{core_lbl}:{stype}:{grp}",
+                grp,
+                f"t:{core_lbl}:{stype}",
+                gval,
+                share_pct=gval / total,
+            )
+        )
+    return build_sunburst_figure(nodes, currency_id=currency_id, height=350)
+
+
+def build_expense_core_gauge_figure(points: Sequence[Any]) -> dict[str, Any] | None:
+    """Build Core Essentials Share % gauge against 60% structural budget guideline."""
+    if not points:
+        return None
+    tot_core = sum(float(getattr(p, "core_expense", 0.0) or 0.0) for p in points)
+    tot_nc = sum(float(getattr(p, "non_core_expense", 0.0) or 0.0) for p in points)
+    tot = tot_core + tot_nc
+    if tot <= 0:
+        return None
+    core_pct = (tot_core / tot) * 100.0
+    return build_gauge_bullet_figure(
+        core_pct,
+        title="Core Essentials Share (60% Guideline)",
+        max_value=100.0,
+        target_value=60.0,
+        suffix="%",
+        steps=(
+            (0.0, 60.0, "rgba(52, 211, 153, 0.22)"),
+            (60.0, 80.0, "rgba(251, 191, 36, 0.22)"),
+            (80.0, 100.0, "rgba(248, 113, 113, 0.22)"),
+        ),
+        bar_color="#38BDF8",
+        hover_summary="Core Essentials as % of Total Spend (Core + Non-Core). Green <= 60%, Amber 60-80%, Red > 80%.",
+        height=320,
+    )

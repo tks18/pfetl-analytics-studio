@@ -36,6 +36,7 @@ from pfetl_analytics_studio.ui import (
     TableColumn,
     bounded_data_table,
     build_ops_artifact_events_figure,
+    build_ops_cache_hit_gauge_figure,
     build_ops_duration_trend_figure,
     build_ops_failure_domains_figure,
     build_ops_forensic_severity_figure,
@@ -109,7 +110,7 @@ def _fmt_bytes(n: int) -> str:
 
 
 def _render_kpi_grid(kpis: tuple[OverviewKPI, ...]) -> None:
-    with ui.grid().classes("w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"):
+    with ui.element("div").classes("studio-kpi-grid w-full"):
         for kpi in kpis:
             breakups = tuple(
                 (
@@ -318,9 +319,12 @@ def _open_run_drawer(
         _render_diff("rules")
 
         with ui.row().classes("w-full items-center justify-between pt-2"):
-            ui.label("No archived JSONL forensic log available for this run.").classes(
-                "text-caption"
-            ).style("color: var(--studio-text-muted);")
+            log_msg = (
+                "Archived JSONL forensic execution log is available in the Forensics & Evidence tab."
+                if selected_run.has_execution_log
+                else "No archived JSONL forensic log available for this run."
+            )
+            ui.label(log_msg).classes("text-caption").style("color: var(--studio-text-muted);")
             ui.button("Close", on_click=dlg.close).props("flat color=primary")
     dlg.open()
 
@@ -518,7 +522,7 @@ def _render_warehouse_section(warehouse: WarehouseHealthSnapshot) -> None:
                     tone=BadgeTone.INFO,
                 )
 
-        with ui.grid().classes("w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"):
+        with ui.element("div").classes("studio-kpi-grid w-full"):
             for layer in warehouse.layers:
                 kpi_card(
                     title=f"{layer.layer.upper()} Layer Contracts",
@@ -1257,6 +1261,14 @@ def _render_forensics_tab(
                         summary.cache_hits,
                         summary.cache_misses,
                     ),
+                    source_caption="Source: cp_runs.execution_log",
+                )
+            cache_gauge = build_ops_cache_hit_gauge_figure(summary.cache_hits, summary.cache_misses)
+            if cache_gauge is not None:
+                chart_panel(
+                    title="Forensic Cache Hit Rate Gauge",
+                    subtitle="Observed cache efficiency against 80% target",
+                    figure=cache_gauge,
                     source_caption="Source: cp_runs.execution_log",
                 )
 

@@ -144,7 +144,9 @@ class FireAnalytics:
 
         if cache is None:
             return _execute()
-        key = build_cache_key("fire_summary", profile.profile_id, active_run_id, period_context)
+        key = build_cache_key(
+            "fire_summary", profile.profile_id, active_run_id, period_context, filters
+        )
         cached = cache.get(key)
         if isinstance(cached, FireSummarySnapshot):
             return cached

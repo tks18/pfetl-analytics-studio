@@ -36,6 +36,8 @@ from pfetl_analytics_studio.ui import (
     build_tax_harvesting_exposure_figure,
     build_tax_harvesting_holding_figure,
     build_tax_head_breakdown_figure,
+    build_tax_head_rate_quadrant_figure,
+    build_tax_head_sankey_figure,
     build_tax_indicative_exposure_figure,
     build_tax_multi_fy_liability_figure,
     build_tax_recon_bridge_figure,
@@ -535,6 +537,16 @@ def _render_breakdown_body(snap: Any, fy: str, currency_id: str) -> None:
                 )
 
             with ui.element("div").classes("studio-chart-grid w-full"):
+                _render_chart_card(
+                    f"FY {fy} Tax Flow Sankey (Source → Head → Tax)",
+                    build_tax_head_sankey_figure(cur_rows, currency_id),
+                    "gold.tax_income_breakdown",
+                )
+                _render_chart_card(
+                    f"FY {fy} Effective Tax Rate vs Income Share Quadrant",
+                    build_tax_head_rate_quadrant_figure(cur_rows, currency_id),
+                    "gold.tax_income_breakdown",
+                )
                 _render_chart_card(
                     f"FY {fy} vs Prior FY {prior_fy or 'N/A'} by Income Head",
                     build_tax_breakdown_yoy_figure(cur_rows, prev_rows, fy, prior_fy, currency_id),
@@ -1342,6 +1354,11 @@ def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
 
 
 def _render_chart_card(title: str, figure: dict[str, Any] | None, source: str) -> None:
-    if figure is None:
-        return
-    chart_panel(title=title, subtitle="", figure=figure, source_caption=f"Source: {source}")
+    chart_panel(
+        title=title,
+        subtitle=f"Computed from {source} for the selected FY",
+        figure=figure,
+        source_caption=f"Source: {source}",
+        explanation=f"{title} derived from canonical PFETL tax marts ({source}).",
+        empty_message="No tax events or observations available for this view.",
+    )

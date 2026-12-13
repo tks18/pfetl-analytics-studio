@@ -316,7 +316,7 @@ def query_expense_category_breakdown(
                 "nc": 0.0,
                 "cnt": 0,
                 "core": False,
-                "spend_type": stype,
+                "spend_types": set(),
             },
         )
         entry["amt"] += amt
@@ -324,11 +324,17 @@ def query_expense_category_breakdown(
         entry["nc"] += nc_amt
         entry["cnt"] += 1
         entry["core"] = entry["core"] or is_core
+        if stype:
+            entry["spend_types"].add(stype)
 
     group_rows = tuple(
         ExpenseGroupRow(
             category_group=grp,
-            spend_type=str(info["spend_type"]),
+            spend_type=(
+                "Mixed"
+                if len(info["spend_types"]) > 1
+                else next(iter(info["spend_types"]), "Variable")
+            ),
             is_core=bool(info["core"]),
             amount=float(info["amt"]),
             cash_amount=float(info["cash"]),

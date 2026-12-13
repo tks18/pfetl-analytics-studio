@@ -488,7 +488,6 @@ def test_realized_lineage_reconciliation_and_market_evidence(tmp_path: Path) -> 
     assert len(ev.fx_points) == 1
 
 
-
 def test_investment_kpis_filtered_xirr_scope_empty_and_nullable_tax(tmp_path: Path) -> None:
     """STUDIO-01, STUDIO-03, STUDIO-04, STUDIO-06 regression tests."""
     header = {

@@ -176,6 +176,27 @@ def format_months(value: float | None, *, decimals: int = 1) -> str:
     return f"{float(value):,.{decimals}f} mos"
 
 
+def format_compact_axis_value(value: float, currency_id: str | None = "INR_INR") -> str:
+    """Format an axis tick value using locale-aware compact currency notation."""
+    return format_currency(value, currency_id=currency_id, compact=True, decimals=1)
+
+
+def to_percent_points(value: float | None, *, is_fraction: bool = True) -> float | None:
+    """Convert a percentage value to 0..100 percentage points explicitly.
+
+    Parameters
+    ----------
+    value : float | None
+        Raw numeric percentage or decimal fraction.
+    is_fraction : bool, optional
+        When True, multiplies by 100.0 unconditionally (no magnitude heuristic).
+    """
+    if value is None:
+        return None
+    val = float(value)
+    return val * 100.0 if is_fraction else val
+
+
 def format_metric_value(
     value: float | date | str | None,
     fmt: MetricFormat,

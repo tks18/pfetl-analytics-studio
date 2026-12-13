@@ -12,6 +12,13 @@ from pfetl_analytics_studio.ui.charts import (
     numeric_ticks,
     studio_plotly_layout,
 )
+from pfetl_analytics_studio.ui.charts_diagrams import (
+    QuadrantPoint,
+    SunburstNode,
+    build_gauge_bullet_figure,
+    build_quadrant_scatter_figure,
+    build_sunburst_figure,
+)
 from pfetl_analytics_studio.ui.formatting import format_currency, format_percent
 
 _DIM_PALETTE = [
@@ -145,8 +152,8 @@ def build_inv_class_drift_figure(
         return None
     top_rows.reverse()
     labels = [str(getattr(r, "label", "")) for r in top_rows]
-    mkt_w = [float(getattr(r, "weight", 0.0) or 0.0) for r in top_rows]
-    xirr_v = [float(getattr(r, "xirr", 0.0) or 0.0) for r in top_rows]
+    mkt_w = [_pct(getattr(r, "weight", 0.0)) for r in top_rows]
+    xirr_v = [_pct(getattr(r, "xirr", 0.0)) for r in top_rows]
 
     x_ticks = numeric_ticks([*mkt_w, *xirr_v], suffix="%")
     layout = studio_plotly_layout(
@@ -290,15 +297,12 @@ def build_inv_risk_return_scatter_figure(
     ]
     if not pts:
         return None
-    x_vals = [float(getattr(h, "isin_weight", 0.0) or 0.0) for h in pts]
+    x_vals = [_pct(getattr(h, "isin_weight", 0.0)) for h in pts]
     y_vals = [
-        float(
-            (
-                getattr(h, "xirr", None)
-                if getattr(h, "xirr", None) is not None
-                else getattr(h, "xirr_local", 0.0)
-            )
-            or 0.0
+        _pct(
+            getattr(h, "xirr", None)
+            if getattr(h, "xirr", None) is not None
+            else getattr(h, "xirr_local", 0.0)
         )
         for h in pts
     ]
@@ -359,7 +363,7 @@ def build_inv_class_target_drift_figure(
         cw = getattr(h, "class_weight", None)
         tw = getattr(h, "class_target_weight", None)
         if cw is not None and tw is not None and cls not in by_class:
-            by_class[cls] = (float(cw), float(tw))
+            by_class[cls] = (_pct(cw), _pct(tw))
     if not by_class:
         return None
     labels = list(by_class.keys())
@@ -546,7 +550,7 @@ def build_inv_active_alpha_figure(
     labels = [
         str(getattr(h, "instrument_name", "") or getattr(h, "isin", ""))[:28] for h in combined
     ]
-    vals = [float(getattr(h, "active_return", 0.0) or 0.0) for h in combined]
+    vals = [_pct(getattr(h, "active_return", 0.0)) for h in combined]
     colors = ["#34D399" if v >= 0 else "#F87171" for v in vals]
     x_ticks = numeric_ticks(vals, suffix="%")
     layout = studio_plotly_layout(
@@ -1043,12 +1047,20 @@ def build_lot_alpha_scatter_figure(
     pts = [
         r
         for r in chart_rows
-        if getattr(r, "age_days", None) is not None and getattr(r, "xirr", None) is not None
+        if getattr(r, "age_days", None) is not None
+        and (getattr(r, "lot_alpha", None) is not None or getattr(r, "xirr", None) is not None)
     ]
     if not pts:
         return None
     x_vals = [float(getattr(r, "age_days", 0) or 0) for r in pts]
-    y_vals = [_pct(getattr(r, "xirr", 0.0)) for r in pts]
+    y_vals = [
+        _pct(
+            getattr(r, "lot_alpha", None)
+            if getattr(r, "lot_alpha", None) is not None
+            else getattr(r, "xirr", 0.0)
+        )
+        for r in pts
+    ]
     vals = [max(float(getattr(r, "close_value", 0.0) or 0.0), 1.0) for r in pts]
     max_v = max(vals)
     sizes = [max(8.0, min(30.0, (v / max_v) * 30.0)) for v in vals]
@@ -1071,7 +1083,7 @@ def build_lot_alpha_scatter_figure(
                 "x": x_vals,
                 "y": y_vals,
                 "marker": {"size": sizes, "color": colors, "opacity": 0.8},
-                "hovertemplate": "%{customdata[0]}<br>Age: %{x:.0f}d | XIRR: %{y:.2f}%<br>Value: %{customdata[1]}<extra></extra>",
+                "hovertemplate": "%{customdata[0]}<br>Age: %{x:.0f}d | Lot Alpha: %{y:+.2f}%<br>Value: %{customdata[1]}<extra></extra>",
                 "customdata": [
                     [n, format_currency(v, currency_id)] for n, v in zip(names, vals, strict=True)
                 ],
@@ -1242,3 +1254,146 @@ def build_inv_tax_if_sold_figure(
             x_axis_type="category",
         ),
     }
+
+
+def build_inv_currency_sector_sunburst_figure(
+    holdings: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build multi-ring Sunburst: Portfolio -> Currency (INR/USD) -> Class -> Sector."""
+    pos = [h for h in holdings if float(getattr(h, "market_value", 0.0) or 0.0) > 0]
+    if not pos:
+        return None
+    total = sum(float(getattr(h, "market_value", 0.0) or 0.0) for h in pos)
+    if total <= 0:
+        return None
+    curr_map: dict[str, float] = {}
+    cls_map: dict[tuple[str, str], float] = {}
+    sec_map: dict[tuple[str, str, str], float] = {}
+    for h in pos:
+        mv = float(getattr(h, "market_value", 0.0) or 0.0)
+        curr = str(getattr(h, "currency_id", None) or currency_id)
+        cls = str(getattr(h, "instrument_class", None) or "Unclassified")
+        sec = str(getattr(h, "sector", None) or "General")
+        curr_map[curr] = curr_map.get(curr, 0.0) + mv
+        cls_map[(curr, cls)] = cls_map.get((curr, cls), 0.0) + mv
+        sec_map[(curr, cls, sec)] = sec_map.get((curr, cls, sec), 0.0) + mv
+
+    nodes: list[SunburstNode] = [
+        SunburstNode("root", "Portfolio", "", total, share_pct=1.0, color="#1E293B")
+    ]
+    for curr, cval in sorted(curr_map.items(), key=lambda x: x[1], reverse=True):
+        c_col = "#2DD4BF" if "USD" in curr else "#38BDF8"
+        nodes.append(
+            SunburstNode(f"c:{curr}", curr, "root", cval, share_pct=cval / total, color=c_col)
+        )
+    for (curr, cls), kval in cls_map.items():
+        nodes.append(
+            SunburstNode(f"k:{curr}:{cls}", cls, f"c:{curr}", kval, share_pct=kval / total)
+        )
+    for (curr, cls, sec), sval in sec_map.items():
+        nodes.append(
+            SunburstNode(
+                f"s:{curr}:{cls}:{sec}",
+                sec,
+                f"k:{curr}:{cls}",
+                sval,
+                share_pct=sval / total,
+            )
+        )
+    return build_sunburst_figure(nodes, currency_id=currency_id, height=360)
+
+
+def build_lot_harvest_priority_quadrant_figure(
+    chart_rows: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Tax Harvesting Priority Quadrant: Days to LTCG vs Unrealized P/L %."""
+    pts: list[QuadrantPoint] = []
+    for r in chart_rows:
+        mv = float(getattr(r, "close_value", 0.0) or 0.0)
+        cost = float(getattr(r, "buy_value", 0.0) or 0.0)
+        pl = float(getattr(r, "unrealized_pl", 0.0) or 0.0)
+        if mv <= 0 or cost <= 0:
+            continue
+        pl_pct = max(-100.0, min(250.0, (pl / cost) * 100.0))
+        d_ltcg = float(getattr(r, "days_to_ltcg", 0) or 0)
+        ht = str(getattr(r, "holding_type", "STCG") or "STCG")
+        tax = float(getattr(r, "tax_if_sold", 0.0) or 0.0)
+        name = str(getattr(r, "instrument_name", "") or getattr(r, "lot_id", ""))[:28]
+        pts.append(
+            QuadrantPoint(
+                label=name,
+                x=d_ltcg,
+                y=pl_pct,
+                size_value=mv,
+                group=ht,
+                color="#34D399" if ht == "LTCG" else "#38BDF8",
+                hover_detail=(
+                    f"Value: {format_currency(mv, currency_id, compact=True)} | "
+                    f"P/L: {format_currency(pl, currency_id, compact=True, signed=True)} ({pl_pct:+.1f}%) | "
+                    f"Tax If Sold: {format_currency(tax, currency_id, compact=True)}"
+                ),
+                key=str(getattr(r, "lot_id", name)),
+            )
+        )
+    if not pts:
+        return None
+    return build_quadrant_scatter_figure(
+        pts,
+        x_title="Days to LTCG (0 = Mature)",
+        y_title="Unrealized P/L (%)",
+        x_ref=90.0,
+        y_ref=0.0,
+        x_suffix="d",
+        y_suffix="%",
+        height=350,
+    )
+
+
+def build_inv_alpha_gauge_figure(snapshot: Any) -> dict[str, Any] | None:
+    """Build Portfolio XIRR % vs Benchmark XIRR % radial gauge."""
+    xirr = getattr(snapshot, "portfolio_xirr", None)
+    bm = getattr(snapshot, "benchmark_xirr", None)
+    if xirr is None:
+        return None
+    x_pct = _pct(xirr)
+    bm_pct = _pct(bm) if bm is not None else 12.0
+    max_v = max(25.0, round(max(abs(x_pct), abs(bm_pct)) * 1.3, 0))
+    return build_gauge_bullet_figure(
+        x_pct,
+        title=f"Portfolio XIRR vs Benchmark ({bm_pct:.1f}%)",
+        max_value=max_v,
+        target_value=bm_pct,
+        suffix="%",
+        steps=(
+            (0.0, max(0.0, bm_pct * 0.7), "rgba(248, 113, 113, 0.20)"),
+            (max(0.0, bm_pct * 0.7), bm_pct, "rgba(251, 191, 36, 0.20)"),
+            (bm_pct, max_v, "rgba(52, 211, 153, 0.22)"),
+        ),
+        bar_color="#34D399" if x_pct >= bm_pct else "#FBBF24",
+        hover_summary=f"Portfolio XIRR ({x_pct:.1f}%) vs Benchmark XIRR ({bm_pct:.1f}%) = Alpha {x_pct - bm_pct:+.1f}%",
+        height=320,
+    )
+
+
+def build_lot_ltcg_gauge_figure(summary: Any) -> dict[str, Any] | None:
+    """Build % of Lot Market Value in LTCG-Mature status radial gauge."""
+    if summary is None:
+        return None
+    ltcg = float(getattr(summary, "ltcg_market_value", 0.0) or 0.0)
+    stcg = float(getattr(summary, "stcg_market_value", 0.0) or 0.0)
+    tot = ltcg + stcg
+    if tot <= 0:
+        return None
+    ltcg_pct = (ltcg / tot) * 100.0
+    return build_gauge_bullet_figure(
+        ltcg_pct,
+        title="LTCG-Mature Portfolio Share %",
+        max_value=100.0,
+        target_value=70.0,
+        suffix="%",
+        bar_color="#34D399",
+        hover_summary="Share of open lot market value that has crossed LTCG holding maturity (>=365d / >=730d).",
+        height=320,
+    )

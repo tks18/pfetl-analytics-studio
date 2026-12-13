@@ -8,8 +8,8 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-import pytest
 import duckdb
+import pytest
 
 from pfetl_analytics_studio.analytics import OverviewService
 from pfetl_analytics_studio.data import DuckDBReader, PFETLCatalog, QueryCache
@@ -288,7 +288,6 @@ def test_overview_module_never_touches_bronze_or_ui() -> None:
             )
 
 
-
 def test_overview_filtered_totals_signed_and_untruncated(overview_profile: PFETLProfile) -> None:
     """STUDIO-02: Filtered income/expense sum all signed rows without LIMIT 10 or HAVING > 0."""
     dcon = duckdb.connect(str(overview_profile.duckdb_path))
@@ -426,7 +425,7 @@ def test_overview_partial_month_and_unclamped_nullable_fx(overview_profile: PFET
         )
         dcon.execute(
             'UPDATE gold.core_monthly_fact SET "Foreign_Exposure_Pct" = 1.25 '
-            'WHERE "MONTH_END_DATE" = DATE \'2026-10-31\';'
+            "WHERE \"MONTH_END_DATE\" = DATE '2026-10-31';"
         )
     finally:
         dcon.close()
@@ -446,7 +445,7 @@ def test_overview_partial_month_and_unclamped_nullable_fx(overview_profile: PFET
     try:
         dcon.execute(
             'UPDATE gold.core_monthly_fact SET "Foreign_Exposure_Pct" = NULL '
-            'WHERE "MONTH_END_DATE" = DATE \'2026-10-31\';'
+            "WHERE \"MONTH_END_DATE\" = DATE '2026-10-31';"
         )
     finally:
         dcon.close()

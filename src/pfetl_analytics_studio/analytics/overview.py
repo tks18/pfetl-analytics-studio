@@ -1104,17 +1104,21 @@ class OverviewService:
         )
 
         cum_sav = _as_float(wab.get("wab_cum_sav"))
-        ath_val = _as_float(wab.get("wab_ath"))
+        wab_book = _as_float(wab.get("wab_book"))
         wab_mkt = _as_float(wab.get("wab_mkt")) or nw_mkt
+        base_nw = nw_mkt if nw_mkt is not None else wab_mkt
+        ath_val = _as_float(wab.get("portfolio_ath")) or base_nw or _as_float(wab.get("wab_ath"))
         self_funded_pct = (
-            (cum_sav / wab_mkt) if cum_sav is not None and wab_mkt not in (None, 0) else None
+            (cum_sav / base_nw) if cum_sav is not None and base_nw not in (None, 0) else None
         )
-        compounded_gain = (
-            (wab_mkt - cum_sav) if wab_mkt is not None and cum_sav is not None else None
+        eff_book = nw_book if nw_book is not None else wab_book
+        prior_opening = (
+            (eff_book - cum_sav) if eff_book is not None and cum_sav is not None else None
         )
+        unrealized_gain = upl
         ath_gap_pct = (
-            ((wab_mkt - ath_val) / ath_val)
-            if wab_mkt is not None and ath_val not in (None, 0)
+            ((base_nw - ath_val) / ath_val)
+            if base_nw is not None and ath_val not in (None, 0)
             else None
         )
         ath_badge = (
@@ -1127,21 +1131,24 @@ class OverviewService:
             label="Wealth Origin & ATH",
             value=self_funded_pct,
             format=MetricFormat.PERCENT,
-            subtitle="Self-funded savings vs market compounding",
-            source_table="gold.wealth_asset_breakdown",
+            subtitle="Tracked savings share of net worth vs true portfolio ATH",
+            source_table="gold.core_monthly_fact + gold.wealth_asset_breakdown",
             as_of_date=_as_date(wab.get("m_end")) or nw_as_of,
             drill_route="/wealth",
             status_badge=ath_badge,
             status_tone="success" if ath_gap_pct is not None and ath_gap_pct >= -0.005 else "info",
             available=self_funded_pct is not None,
             tooltip=(
-                "Share of market net worth contributed by cumulative net savings vs cumulative "
-                "market compounding, plus distance from aggregate ATH.\n"
-                "Source: gold.wealth_asset_breakdown"
+                "Share of market net worth funded by tracked net savings since ETL start "
+                "(Cumulative_Net_Savings), separated from Prior/Opening Capital and actual "
+                "Unrealized Market Gain (Closing_Unrealized_PL), plus distance from true "
+                "portfolio Peak ATH (MAX Total_Net_Worth_Market).\n"
+                "Source: gold.core_monthly_fact + gold.wealth_asset_breakdown"
             ),
             breakups=(
-                OverviewBreakupItem(label="Cum. Savings", value=cum_sav),
-                OverviewBreakupItem(label="Market Gain", value=compounded_gain),
+                OverviewBreakupItem(label="Tracked Savings", value=cum_sav),
+                OverviewBreakupItem(label="Opening/Prior", value=prior_opening),
+                OverviewBreakupItem(label="Unrealized Gain", value=unrealized_gain),
                 OverviewBreakupItem(label="Peak ATH", value=ath_val),
             ),
         )

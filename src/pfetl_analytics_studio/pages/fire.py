@@ -28,6 +28,7 @@ from pfetl_analytics_studio.ui import (
     build_fire_gap_coverage_figure,
     build_fire_horizon_years_figure,
     build_fire_income_vs_spend_figure,
+    build_fire_milestones_gauge_figure,
     build_fire_monte_carlo_band_figure,
     build_fire_probability_trend_figure,
     build_fire_runway_comparison_figure,
@@ -117,18 +118,37 @@ def _extract_readable_rules(rules: dict[str, Any]) -> list[tuple[str, str, str]]
 
 
 def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
-    with ui.grid().classes("w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"):
-        for kpi in kpis:
+    narrative_order = (
+        "fire_target_today",
+        "fire_coverage",
+        "fire_gap",
+        "fire_years_p50",
+        "fire_probability",
+        "fire_terminal_p50",
+        "fire_implied_wealth",
+        "fire_runway_p50",
+        "fire_wealth_velocity",
+        "fire_avg_income",
+        "fire_avg_spend",
+        "fire_avg_savings",
+    )
+    order_idx = {kid: i for i, kid in enumerate(narrative_order)}
+    ordered_kpis = sorted(kpis, key=lambda k: order_idx.get(k.kpi_id, 999))
+    with ui.element("div").classes("studio-kpi-grid w-full"):
+        for kpi in ordered_kpis:
             delta_str: str | None = None
             delta_tone = BadgeTone.NEUTRAL
             if kpi.delta_value is not None:
-                delta_str = format_metric_value(
-                    kpi.delta_value, kpi.format, currency_id=currency_id
+                raw_delta = format_metric_value(
+                    abs(kpi.delta_value), kpi.format, currency_id=currency_id
                 )
-                if kpi.delta_value > 0:
-                    delta_tone = BadgeTone.INFO
-                elif kpi.delta_value < 0:
-                    delta_tone = BadgeTone.WARNING
+                sign = "+" if kpi.delta_value > 0 else ("-" if kpi.delta_value < 0 else "")
+                delta_str = f"{sign}{raw_delta}"
+                if abs(kpi.delta_value) > 1e-9:
+                    is_good = (
+                        kpi.delta_value > 0 if kpi.delta_positive_is_good else kpi.delta_value < 0
+                    )
+                    delta_tone = BadgeTone.SUCCESS if is_good else BadgeTone.WARNING
             breakups = tuple(
                 (
                     b.label,
@@ -161,6 +181,14 @@ def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
 
 def _render_trajectory_tab(snap: FireSummarySnapshot) -> None:
     pts = snap.history
+    gauge_fig = build_fire_milestones_gauge_figure(snap.latest, currency_id=snap.currency_id)
+    if gauge_fig is not None:
+        chart_panel(
+            title="FI Milestones Progress Gauge",
+            subtitle="Lean FI (purple) → Coast FI (blue) → 100% Target FI (green) progress",
+            figure=gauge_fig,
+            source_caption="Source: gold.wealth_fire_analytics",
+        )
     with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4"):
         chart_panel(
             title="FI Corpus Targets vs Current Wealth",
@@ -362,7 +390,7 @@ def _render_sensitivity_sandbox(snap: FireSummarySnapshot) -> None:
                 "dense outline size=sm color=amber"
             )
 
-        out_row = ui.grid().classes("w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3")
+        out_row = ui.element("div").classes("studio-kpi-grid w-full")
         chart_box = ui.column().classes("w-full")
 
         def _recompute() -> None:
@@ -418,8 +446,12 @@ def _render_sensitivity_sandbox(snap: FireSummarySnapshot) -> None:
                     icon="timelapse",
                 )
             with chart_box:
+                scen_horizon = max(
+                    120,
+                    min(360, int(round((latest.years_to_fi_p50 or 10.0) * 12.0))),
+                )
                 chart_panel(
-                    title="Scenario vs Canonical Trajectory (10-Year Arithmetic Preview)",
+                    title=f"Scenario vs Canonical Trajectory ({scen_horizon // 12}-Year Arithmetic Preview)",
                     subtitle="Compares baseline compounding against your interactive sensitivity levers",
                     figure=build_fire_scenario_projection_figure(
                         base_corpus=base_corpus,
@@ -430,6 +462,7 @@ def _render_sensitivity_sandbox(snap: FireSummarySnapshot) -> None:
                         scenario_monthly_savings=monthly_contrib,
                         scenario_real_return_pct=r_pct,
                         currency_id=snap.currency_id,
+                        horizon_months=scen_horizon,
                     ),
                     source_caption="Non-canonical arithmetic preview over latest gold.wealth_fire_analytics row",
                 )
@@ -552,7 +585,7 @@ def _render_provenance_tab(sim_snap: SimulationHistorySnapshot) -> None:
                         meta.rules_snapshot_id or None,
                     ),
                 ]
-                with ui.grid().classes("w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2"):
+                with ui.element("div").classes("studio-kpi-grid w-full"):
                     for lbl, val, full_tip in fields:
                         with (
                             ui.column()

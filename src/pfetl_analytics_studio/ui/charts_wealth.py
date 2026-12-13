@@ -25,7 +25,14 @@ from pfetl_analytics_studio.ui.charts import (
     numeric_ticks,
     studio_plotly_layout,
 )
+from pfetl_analytics_studio.ui.charts_diagrams import (
+    QuadrantPoint,
+    SunburstNode,
+    build_quadrant_scatter_figure,
+    build_sunburst_figure,
+)
 from pfetl_analytics_studio.ui.formatting import format_currency
+from pfetl_analytics_studio.ui.theme import StudioColor
 
 
 def build_wealth_nw_comparison_figure(
@@ -63,6 +70,11 @@ def build_wealth_nw_comparison_figure(
                 "name": "Market Net Worth",
                 "x": dates,
                 "y": mkt_vals,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in mkt_vals
+                ],
+                "hovertemplate": "Market Net Worth: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#38BDF8", "width": 2.6},
             }
         )
@@ -74,6 +86,11 @@ def build_wealth_nw_comparison_figure(
                 "name": "Book Net Worth",
                 "x": dates,
                 "y": book_vals,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in book_vals
+                ],
+                "hovertemplate": "Book Net Worth: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#CBD5E1", "width": 2.0, "dash": "dash"},
             }
         )
@@ -85,6 +102,11 @@ def build_wealth_nw_comparison_figure(
                 "name": f"Market NW ({comp_label})",
                 "x": dates,
                 "y": comp_mkt,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in comp_mkt
+                ],
+                "hovertemplate": f"Market NW ({comp_label}): <b>%{{customdata}}</b><extra></extra>",
                 "line": {"color": "#F59E0B", "width": 1.8, "dash": "dot"},
             }
         )
@@ -93,6 +115,126 @@ def build_wealth_nw_comparison_figure(
         "layout": studio_plotly_layout(y_ticks=currency_ticks(all_vals, currency_id)),
         "config": chart_config("cockpit"),
     }
+
+
+def build_wealth_currency_sunburst_figure(
+    assets: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build multi-ring Sunburst: Gross Wealth -> Currency -> Liquid/Illiquid -> Asset Group."""
+    pos = [
+        a
+        for a in assets
+        if float(
+            a.closing_balance_market if a.closing_balance_market is not None else a.closing_balance
+        )
+        > 0
+    ]
+    if not pos:
+        return None
+    total = sum(
+        float(
+            a.closing_balance_market if a.closing_balance_market is not None else a.closing_balance
+        )
+        for a in pos
+    )
+    if total <= 0:
+        return None
+
+    curr_totals: dict[str, float] = {}
+    liq_totals: dict[tuple[str, str], float] = {}
+    grp_totals: dict[tuple[str, str, str], float] = {}
+    for a in pos:
+        val = float(
+            a.closing_balance_market if a.closing_balance_market is not None else a.closing_balance
+        )
+        curr = str(getattr(a, "currency_id", None) or currency_id)
+        liq = "Liquid" if bool(getattr(a, "is_liquid", False)) else "Illiquid"
+        grp = str(getattr(a, "asset_group", "Other"))
+        curr_totals[curr] = curr_totals.get(curr, 0.0) + val
+        liq_totals[(curr, liq)] = liq_totals.get((curr, liq), 0.0) + val
+        grp_totals[(curr, liq, grp)] = grp_totals.get((curr, liq, grp), 0.0) + val
+
+    nodes: list[SunburstNode] = [
+        SunburstNode("root", "Gross Wealth", "", total, share_pct=1.0, color="#1E293B")
+    ]
+    for curr, cval in sorted(curr_totals.items(), key=lambda x: x[1], reverse=True):
+        c_col = "#2DD4BF" if "USD" in curr else "#38BDF8"
+        nodes.append(
+            SunburstNode(f"c:{curr}", curr, "root", cval, share_pct=cval / total, color=c_col)
+        )
+    for (curr, liq), lval in liq_totals.items():
+        l_col = "#34D399" if liq == "Liquid" else "#64748B"
+        nodes.append(
+            SunburstNode(
+                f"l:{curr}:{liq}",
+                liq,
+                f"c:{curr}",
+                lval,
+                share_pct=lval / total,
+                color=l_col,
+            )
+        )
+    for (curr, liq, grp), gval in grp_totals.items():
+        nodes.append(
+            SunburstNode(
+                f"g:{curr}:{liq}:{grp}",
+                grp,
+                f"l:{curr}:{liq}",
+                gval,
+                share_pct=gval / total,
+            )
+        )
+    return build_sunburst_figure(nodes, currency_id=currency_id, height=360)
+
+
+def build_wealth_organic_yield_quadrant_figure(
+    assets: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Drawdown from Peak % vs Organic Yield % quadrant bubble chart."""
+    pts: list[QuadrantPoint] = []
+    for a in assets:
+        oy = getattr(a, "organic_yield_pct", None)
+        if oy is None:
+            continue
+        bal = abs(
+            float(
+                a.closing_balance_market
+                if a.closing_balance_market is not None
+                else a.closing_balance
+            )
+        )
+        if bal <= 0.01:
+            continue
+        dd_pct = max(-100.0, min(0.0, float(getattr(a, "drawdown_from_peak", 0.0) or 0.0) * 100.0))
+        oy_pct = max(-100.0, min(200.0, float(oy) * 100.0))
+        is_liq = bool(getattr(a, "is_liquid", False))
+        pts.append(
+            QuadrantPoint(
+                label=str(a.asset_name),
+                x=dd_pct,
+                y=oy_pct,
+                size_value=bal,
+                group="Liquid" if is_liq else "Illiquid",
+                color="#38BDF8" if is_liq else "#A78BFA",
+                hover_detail=(
+                    f"Balance: {format_currency(bal, currency_id, compact=True)} | "
+                    f"Drawdown: {dd_pct:.1f}% | Organic Yield: {oy_pct:+.1f}%"
+                ),
+                key=str(a.asset_id),
+            )
+        )
+    if not pts:
+        return None
+    return build_quadrant_scatter_figure(
+        pts,
+        x_title="Drawdown from Peak (%)",
+        y_title="Organic Yield (%)",
+        x_ref=-5.0,
+        y_ref=0.0,
+        height=350,
+    )
 
 
 def build_wealth_attribution_waterfall_figure(attribution: Any) -> dict[str, Any] | None:
@@ -205,6 +347,13 @@ def build_wealth_pnl_fx_figure(
                 "name": "Total Unrealized P&L",
                 "x": dates,
                 "y": unr,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True)
+                    if v is not None
+                    else "—"
+                    for v in unr
+                ],
+                "hovertemplate": "Total Unrealized P&L: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#34D399", "width": 2.4},
             }
         )
@@ -215,6 +364,13 @@ def build_wealth_pnl_fx_figure(
                 "name": "Asset P&L",
                 "x": dates,
                 "y": ast_p,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True)
+                    if v is not None
+                    else "—"
+                    for v in ast_p
+                ],
+                "hovertemplate": "Asset P&L: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#60A5FA", "opacity": 0.75},
             }
         )
@@ -225,6 +381,13 @@ def build_wealth_pnl_fx_figure(
                 "name": "Forex P&L",
                 "x": dates,
                 "y": fx_p,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True)
+                    if v is not None
+                    else "—"
+                    for v in fx_p
+                ],
+                "hovertemplate": "Forex P&L: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#2DD4BF", "opacity": 0.85},
             }
         )
@@ -260,6 +423,10 @@ def build_wealth_liquidity_debt_figure(series: Sequence[Any]) -> dict[str, Any] 
         else None
         for p in pts
     ]
+    debt_pct = [
+        round(float(p.debt_to_asset_pct) * 100.0, 2) if p.debt_to_asset_pct is not None else None
+        for p in pts
+    ]
     traces: list[dict[str, Any]] = []
     if any(v is not None for v in liq):
         traces.append(
@@ -268,6 +435,8 @@ def build_wealth_liquidity_debt_figure(series: Sequence[Any]) -> dict[str, Any] 
                 "name": "Liquidity (Mos)",
                 "x": dates,
                 "y": liq,
+                "customdata": [f"{v:.1f} mos" if v is not None else "—" for v in liq],
+                "hovertemplate": "Liquidity: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#38BDF8", "opacity": 0.78},
             }
         )
@@ -280,16 +449,31 @@ def build_wealth_liquidity_debt_figure(series: Sequence[Any]) -> dict[str, Any] 
                 "x": dates,
                 "y": yoy_real,
                 "yaxis": "y2",
+                "customdata": [f"{v:+.1f}%" if v is not None else "—" for v in yoy_real],
+                "hovertemplate": "YoY Real NW Growth: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#34D399", "width": 2.4},
             }
         )
+    if any(v is not None for v in debt_pct):
+        traces.append(
+            {
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Debt / Asset %",
+                "x": dates,
+                "y": debt_pct,
+                "yaxis": "y2",
+                "customdata": [f"{v:.2f}%" if v is not None else "—" for v in debt_pct],
+                "hovertemplate": "Debt / Asset: <b>%{customdata}</b><extra></extra>",
+                "line": {"color": "#F87171", "width": 1.9, "dash": "dot"},
+            }
+        )
+    y2_vals = [v for v in (*yoy_real, *debt_pct) if v is not None]
     return {
         "data": traces,
         "layout": studio_plotly_layout(
             y_ticks=numeric_ticks(liq, suffix=" mos") if any(v is not None for v in liq) else None,
-            y2_ticks=numeric_ticks(yoy_real, suffix="%")
-            if any(v is not None for v in yoy_real)
-            else None,
+            y2_ticks=numeric_ticks(y2_vals, suffix="%") if y2_vals else None,
         ),
         "config": chart_config("cockpit"),
     }
@@ -333,6 +517,12 @@ def build_wealth_drawdown_figure(
         )
         for a in ranked_rev
     ]
+    dd_colors = [
+        "#34D399"
+        if (a.drawdown_from_peak or 0.0) >= -0.02
+        else ("#FBBF24" if (a.drawdown_from_peak or 0.0) >= -0.15 else "#F87171")
+        for a in ranked_rev
+    ]
     return {
         "data": [
             {
@@ -340,6 +530,8 @@ def build_wealth_drawdown_figure(
                 "orientation": "h",
                 "x": vals,
                 "y": names,
+                "text": [f"{(a.drawdown_from_peak or 0.0) * 100.0:.1f}%" for a in ranked_rev],
+                "textposition": "auto",
                 "customdata": [
                     {
                         "key": a.asset_id,
@@ -354,9 +546,9 @@ def build_wealth_drawdown_figure(
                 ],
                 "hovertemplate": (
                     "<b>%{y}</b><br>Balance: %{customdata.display}<br>"
-                    "Drawdown: %{customdata.dd}<extra></extra>"
+                    "Drawdown from Peak: %{customdata.dd}<extra></extra>"
                 ),
-                "marker": {"color": "#60A5FA"},
+                "marker": {"color": dd_colors},
             }
         ],
         "layout": studio_plotly_layout(
@@ -393,17 +585,26 @@ def build_wealth_currency_donut_figure(
                 "hole": 0.58,
                 "customdata": custom,
                 "hovertemplate": "<b>%{label}</b><br>%{customdata}<br>%{percent}<extra></extra>",
-                "textinfo": "label+percent",
+                "textinfo": "percent",
+                "textposition": "inside",
+                "insidetextorientation": "horizontal",
+                "automargin": True,
             }
         ],
         "layout": {
             "height": 320,
-            "margin": {"l": 12, "r": 12, "t": 16, "b": 12},
+            "margin": {"l": 16, "r": 24, "t": 24, "b": 24},
             "paper_bgcolor": "rgba(0,0,0,0)",
             "plot_bgcolor": "rgba(0,0,0,0)",
             "font": {"color": "#F8FAFC", "size": 11},
             "showlegend": True,
-            "legend": {"orientation": "h", "y": -0.05},
+            "legend": {
+                "orientation": "v",
+                "x": 1.02,
+                "y": 0.5,
+                "yanchor": "middle",
+                "font": {"size": 11, "color": "#CBD5E1"},
+            },
         },
         "config": chart_config("cockpit"),
     }
@@ -439,6 +640,11 @@ def build_wealth_foreign_exposure_trend_figure(
                 "name": "Foreign Exposure",
                 "x": dates,
                 "y": amt,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in amt
+                ],
+                "hovertemplate": "Foreign Exposure: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#2DD4BF", "width": 2.0},
                 "fillcolor": "rgba(45, 212, 191, 0.18)",
             }
@@ -452,6 +658,8 @@ def build_wealth_foreign_exposure_trend_figure(
                 "x": dates,
                 "y": pct,
                 "yaxis": "y2",
+                "customdata": [f"{v:.2f}%" if v is not None else "—" for v in pct],
+                "hovertemplate": "FX Share: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#FBBF24", "width": 2.2},
             }
         )
@@ -510,6 +718,11 @@ def build_wealth_investment_book_vs_market_figure(
                 "name": "Investment Market",
                 "x": dates,
                 "y": mkt,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in mkt
+                ],
+                "hovertemplate": "Investment Market: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#34D399", "width": 2.4},
             }
         )
@@ -521,6 +734,11 @@ def build_wealth_investment_book_vs_market_figure(
                 "name": "Investment Book",
                 "x": dates,
                 "y": book,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in book
+                ],
+                "hovertemplate": "Investment Book: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#CBD5E1", "width": 2.0, "dash": "dash"},
             }
         )
@@ -533,6 +751,8 @@ def build_wealth_investment_book_vs_market_figure(
                 "x": dates,
                 "y": xirr,
                 "yaxis": "y2",
+                "customdata": [f"{v:.2f}%" if v is not None else "—" for v in xirr],
+                "hovertemplate": "Inv XIRR: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#FBBF24", "width": 1.8, "dash": "dot"},
             }
         )
@@ -566,6 +786,10 @@ def build_wealth_attribution_trend_figure(
                 "name": "Net Savings",
                 "x": dates,
                 "y": sav,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True) for v in sav
+                ],
+                "hovertemplate": "Net Savings: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#60A5FA"},
             },
             {
@@ -573,6 +797,10 @@ def build_wealth_attribution_trend_figure(
                 "name": "Market Return",
                 "x": dates,
                 "y": mkt,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True) for v in mkt
+                ],
+                "hovertemplate": "Market Return: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#34D399"},
             },
             {
@@ -580,6 +808,10 @@ def build_wealth_attribution_trend_figure(
                 "name": "Residual",
                 "x": dates,
                 "y": res,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True) for v in res
+                ],
+                "hovertemplate": "Residual: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#C084FC"},
             },
             {
@@ -588,6 +820,10 @@ def build_wealth_attribution_trend_figure(
                 "name": "Asset Market Δ",
                 "x": dates,
                 "y": delta,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True) for v in delta
+                ],
+                "hovertemplate": "Asset Market Δ: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#FBBF24", "width": 2.0},
             },
         ],
@@ -627,6 +863,8 @@ def build_wealth_liquid_vs_illiquid_figure(
                 "name": "Liquid Market",
                 "x": dates,
                 "y": liq,
+                "customdata": [format_currency(v, currency_id, compact=True) for v in liq],
+                "hovertemplate": "Liquid Market: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#38BDF8"},
             },
             {
@@ -634,6 +872,8 @@ def build_wealth_liquid_vs_illiquid_figure(
                 "name": "Illiquid Market",
                 "x": dates,
                 "y": illiq,
+                "customdata": [format_currency(v, currency_id, compact=True) for v in illiq],
+                "hovertemplate": "Illiquid Market: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#64748B"},
             },
         ],
@@ -776,19 +1016,39 @@ def build_wealth_growth_drawdown_bubble_figure(
             }
         )
     all_y = [
-        round(
-            float(a.yoy_growth_pct if a.yoy_growth_pct is not None else (a.mom_growth_pct or 0.0))
-            * 100.0,
-            2,
+        max(
+            -100.0,
+            min(
+                250.0,
+                round(
+                    float(
+                        a.yoy_growth_pct
+                        if a.yoy_growth_pct is not None
+                        else (a.mom_growth_pct or 0.0)
+                    )
+                    * 100.0,
+                    2,
+                ),
+            ),
         )
         for a in pts
     ]
+    layout = studio_plotly_layout(
+        y_ticks=numeric_ticks(all_y, suffix="%"),
+        x_axis_type="linear",
+    )
+    layout["hovermode"] = "closest"
+    layout["xaxis"]["title"] = {
+        "text": "Drawdown from Peak (%)",
+        "font": {"size": 11, "color": StudioColor.MUTED.value},
+    }
+    layout["yaxis"]["title"] = {
+        "text": "Growth (%)",
+        "font": {"size": 11, "color": StudioColor.MUTED.value},
+    }
     return {
         "data": traces,
-        "layout": studio_plotly_layout(
-            y_ticks=numeric_ticks(all_y, suffix="%"),
-            x_axis_type="linear",
-        ),
+        "layout": layout,
         "config": chart_config("cockpit"),
     }
 

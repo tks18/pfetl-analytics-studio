@@ -15,6 +15,13 @@ from pfetl_analytics_studio.ui.charts import (
     numeric_ticks,
     studio_plotly_layout,
 )
+from pfetl_analytics_studio.ui.charts_diagrams import (
+    SankeyLink,
+    SankeyNode,
+    SunburstNode,
+    build_sankey_figure,
+    build_sunburst_figure,
+)
 from pfetl_analytics_studio.ui.theme import CHART_SERIES_COLORS, StudioColor
 
 
@@ -310,6 +317,7 @@ def build_guided_explorer_figure(
                     "name": label,
                     "x": xs,
                     "y": ys,
+                    "hovertemplate": f"{label}: <b>%{{y:,.2f}}</b><extra></extra>",
                     "line": {"color": color, "width": 2.2},
                     "marker": {"size": 5},
                 }
@@ -321,6 +329,7 @@ def build_guided_explorer_figure(
                     "name": label,
                     "x": xs,
                     "y": ys,
+                    "hovertemplate": f"{label}: <b>%{{y:,.2f}}</b><extra></extra>",
                     "marker": {"color": color},
                 }
             )
@@ -338,3 +347,81 @@ def build_guided_explorer_figure(
     layout = studio_plotly_layout(height=380, barmode=barmode, y_ticks=y_t, x_axis_type="category")
     _apply_readable_x_axis(layout, xs)
     return {"data": traces, "layout": layout, "config": chart_config("analytical")}
+
+
+def build_catalog_lineage_sunburst_figure(
+    entries: Sequence[_CatalogEntryLike],
+) -> dict[str, Any] | None:
+    """Build 82-surface Atlas Sunburst: Atlas -> Layer -> Top Surfaces by Row Count."""
+    if not entries:
+        return None
+    layer_totals: dict[str, float] = defaultdict(float)
+    items: list[tuple[str, str, float]] = []
+    for e in entries:
+        layer_name = str(getattr(e.layer, "value", e.layer)).upper()
+        val = float(max(e.row_count or 1, 1))
+        layer_totals[layer_name] += val
+        items.append((layer_name, e.physical_name, val))
+    total = sum(layer_totals.values())
+    if total <= 0:
+        return None
+    layer_colors = {
+        "BRONZE": "#F59E0B",
+        "SILVER": "#38BDF8",
+        "GOLD": "#34D399",
+        "META": "#A78BFA",
+        "CONTROL_PLANE": "#F472B6",
+    }
+    nodes: list[SunburstNode] = [
+        SunburstNode("root", "PFETL Atlas", "", total, share_pct=1.0, color="#1E293B")
+    ]
+    for lname, lval in sorted(layer_totals.items(), key=lambda x: x[1], reverse=True):
+        nodes.append(
+            SunburstNode(
+                f"l:{lname}",
+                lname,
+                "root",
+                lval,
+                share_pct=lval / total,
+                color=layer_colors.get(lname, "#60A5FA"),
+            )
+        )
+    for lname, pname, val in sorted(items, key=lambda x: x[2], reverse=True)[:40]:
+        nodes.append(
+            SunburstNode(
+                f"s:{lname}:{pname}",
+                pname,
+                f"l:{lname}",
+                val,
+                share_pct=val / total,
+            )
+        )
+    return build_sunburst_figure(
+        nodes, is_currency=False, height=340, interaction_mode="analytical"
+    )
+
+
+def build_catalog_lineage_sankey_figure(cov: _CoverageLike) -> dict[str, Any] | None:
+    """Build Bronze -> Silver -> Gold -> Meta/CP surface architecture flow Sankey."""
+    counts = {str(getattr(k, "value", k)).lower(): int(v) for k, v in cov.layer_counts.items()}
+    bronze = counts.get("bronze", 0)
+    silver = counts.get("silver", 0)
+    gold = counts.get("gold", 0)
+    meta = counts.get("meta", 0)
+    cp = counts.get("control_plane", 0)
+    if bronze + silver + gold == 0:
+        return None
+    nodes = [
+        SankeyNode(f"Bronze ({bronze})", "#F59E0B"),
+        SankeyNode(f"Silver ({silver})", "#38BDF8"),
+        SankeyNode(f"Gold ({gold})", "#34D399"),
+        SankeyNode(f"Meta & CP ({meta + cp})", "#A78BFA"),
+    ]
+    links = [
+        SankeyLink(0, 1, max(bronze, 1), "rgba(245, 158, 11, 0.30)", f"{bronze} -> {silver}"),
+        SankeyLink(1, 2, max(gold, 1), "rgba(56, 189, 248, 0.30)", f"{silver} -> {gold}"),
+        SankeyLink(2, 3, max(meta + cp, 1), "rgba(52, 211, 153, 0.28)", f"{meta + cp} audit"),
+    ]
+    return build_sankey_figure(
+        nodes, links, is_currency=False, height=340, interaction_mode="analytical"
+    )

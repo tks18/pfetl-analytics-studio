@@ -128,7 +128,7 @@ def _render_kpi_group_block(block: RenderedKPIGroupBlock) -> None:
     """Render a `RenderedKPIGroupBlock` as a responsive grid of multi-info KPI cards."""
     with ui.column().classes("w-full gap-2"):
         ui.label(block.title).classes("text-base font-semibold").style(f"color: {StudioColor.TEXT}")
-        with ui.grid(columns=4).classes("w-full gap-3"):
+        with ui.element("div").classes("studio-kpi-grid w-full"):
             for item in block.items:
                 card = ui.card().classes("studio-card p-3 rounded-xl gap-1.5")
                 if item.tooltip:
@@ -1192,6 +1192,11 @@ def render_reports_page(  # pylint: disable=too-many-statements
                             run_sel.update()
 
                         ui.timer(0.01, _load_run_options_async, once=True)
+                    ui.button(
+                        "Run Preview",
+                        icon="play_arrow",
+                        on_click=lambda _e: _on_run_change(period_override_state["run_key"]),
+                    ).props("unelevated dense color=primary")
                     ui.button(
                         "Rerun Latest",
                         icon="refresh",

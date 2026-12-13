@@ -59,6 +59,7 @@ from pfetl_analytics_studio.reports.models import (
 )
 from pfetl_analytics_studio.reports.pptx_exporter import build_pptx_deck
 from pfetl_analytics_studio.state import StudioStateStore
+from pfetl_analytics_studio.ui.formatting import currency_symbol
 
 ExportFormat = Literal["pdf", "xlsx", "pptx", "csv", "png", "svg"]
 
@@ -313,23 +314,35 @@ def _format_compact_chart_value(
     *,
     is_percent: bool = False,
     scale_ratio: bool = False,
+    currency_id: str = "INR_INR",
 ) -> str:
-    """Format numeric chart values into compact INR or percentage labels."""
+    """Format numeric chart values into locale-aware compact currency or percentage labels."""
     if not isinstance(val, (int, float)) or isinstance(val, bool):
         return ""
     if is_percent:
         pct = float(val) * 100.0 if scale_ratio else float(val)
         return f"{pct:.1f}%"
+    sym = currency_symbol(currency_id)
     abs_v = abs(float(val))
     sign = "-" if val < 0 else ""
-    if abs_v >= 1e7:
-        return f"{sign}₹{abs_v / 1e7:.2f}Cr"
-    if abs_v >= 1e5:
-        return f"{sign}₹{abs_v / 1e5:.1f}L"
-    if abs_v >= 1e3:
-        return f"{sign}₹{abs_v / 1e3:.0f}K"
-    if abs_v >= 100:
-        return f"{sign}₹{abs_v:.0f}"
+    if sym == "₹":
+        if abs_v >= 1e7:
+            return f"{sign}{sym}{abs_v / 1e7:.2f}Cr"
+        if abs_v >= 1e5:
+            return f"{sign}{sym}{abs_v / 1e5:.1f}L"
+        if abs_v >= 1e3:
+            return f"{sign}{sym}{abs_v / 1e3:.0f}K"
+        if abs_v >= 100:
+            return f"{sign}{sym}{abs_v:.0f}"
+    else:
+        if abs_v >= 1e9:
+            return f"{sign}{sym}{abs_v / 1e9:.2f}B"
+        if abs_v >= 1e6:
+            return f"{sign}{sym}{abs_v / 1e6:.2f}M"
+        if abs_v >= 1e3:
+            return f"{sign}{sym}{abs_v / 1e3:.0f}K"
+        if abs_v >= 100:
+            return f"{sign}{sym}{abs_v:.0f}"
     if abs_v < 2.0:
         return f"{float(val):.2f}"
     return f"{float(val):.1f}"
