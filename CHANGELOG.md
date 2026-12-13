@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.2.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.2.1...1.2.2) (2026-12-13)
+
+
+### Features 🔥
+
+* **explorer,ops,reports:** add Lineage Sunburst, Cache Gauge, and CTA ([05c57dd](https://github.com/tks18/pfetl-analytics-studio/commit/05c57dda80bb8fcc58988507265d14ba68cfd407))
+* **household,tax:** add lifestyle Sunburst, Budget Sankey, and hovers ([83b8c12](https://github.com/tks18/pfetl-analytics-studio/commit/83b8c129b6c58a63862daaf7cef9ef6e5cad168f))
+* **investments,evidence:** add Sunburst, Harvest Quadrant, and hovers ([65bf3e5](https://github.com/tks18/pfetl-analytics-studio/commit/65bf3e552e550563ded471259a4e9a14005f59a4))
+* **overview,wealth,fire:** reorder narrative and add Sunburst/Gauges ([ddfcc2f](https://github.com/tks18/pfetl-analytics-studio/commit/ddfcc2fc8e5a6c2d33971bdb5f1ec68b486caef2))
+* **ui,charts:** add diagram primitives, 3-col KPIs, and rich hovers ([33bdefc](https://github.com/tks18/pfetl-analytics-studio/commit/33bdefcc293ce53723f798eee1a5561d211a8459))
+
+
+### Bug Fixes 🛠
+
+* **analytics,pages:** fix cache keys, pagination, and drill filters ([f091222](https://github.com/tks18/pfetl-analytics-studio/commit/f0912221a96927c1b54203a14a5eb01de15ddb25))
+
+
+### Tests 🧪
+
+* **ui,analytics:** cover new diagram primitives and format test suite ([24513ce](https://github.com/tks18/pfetl-analytics-studio/commit/24513ce58b856f5ea9b876d739aeb5263e675080))
+
 ### [1.2.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.2.0...1.2.1) (2026-12-13)
 
 
