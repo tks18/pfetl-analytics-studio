@@ -1356,6 +1356,35 @@ def build_inv_alpha_gauge_figure(snapshot: Any) -> dict[str, Any] | None:
     xirr = getattr(snapshot, "portfolio_xirr", None)
     bm = getattr(snapshot, "benchmark_xirr", None)
     if xirr is None:
+        for kpi in getattr(snapshot, "kpis", ()):
+            kid = str(getattr(kpi, "kpi_id", "")).lower()
+            if "xirr" in kid and getattr(kpi, "value", None) is not None:
+                xirr = kpi.value
+                for br in getattr(kpi, "breakups", ()):
+                    if "bench" in str(getattr(br, "label", "")).lower() and br.value is not None:
+                        bm = br.value
+                break
+    if xirr is None:
+        rows = getattr(snapshot, "holdings", ()) or getattr(snapshot, "class_allocation", ())
+        wx_sum, wx_wt = 0.0, 0.0
+        wb_sum, wb_wt = 0.0, 0.0
+        for r in rows:
+            mv = max(
+                0.0, float(getattr(r, "market_value", getattr(r, "current_value", 0.0)) or 0.0)
+            )
+            rx = getattr(r, "xirr", None)
+            rb = getattr(r, "bm_xirr", None)
+            if mv > 0 and rx is not None:
+                wx_sum += mv * float(rx)
+                wx_wt += mv
+            if mv > 0 and rb is not None:
+                wb_sum += mv * float(rb)
+                wb_wt += mv
+        if wx_wt > 0:
+            xirr = wx_sum / wx_wt
+        if bm is None and wb_wt > 0:
+            bm = wb_sum / wb_wt
+    if xirr is None:
         return None
     x_pct = _pct(xirr)
     bm_pct = _pct(bm) if bm is not None else 12.0
