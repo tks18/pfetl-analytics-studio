@@ -6,12 +6,20 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
+import pytest
 
 from pfetl_analytics_studio.analytics import (
     AllocationDimension,
     InvestmentAnalytics,
+    LotFilter,
+    RealizedEventFilter,
 )
-from pfetl_analytics_studio.data import QueryCache, RunProvenance
+from pfetl_analytics_studio.analytics.investments_models import InvestmentHoldingRow
+from pfetl_analytics_studio.analytics.investments_queries import (
+    build_investment_kpis,
+    query_lot_summary_and_kpis,
+)
+from pfetl_analytics_studio.data import DuckDBReader, QueryCache, RunProvenance
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (
     FilterField,
@@ -272,8 +280,6 @@ def test_performance_history_fx_and_concentration(tmp_path: Path) -> None:
 
 
 def test_lot_explorer_filtering_pagination_and_detail(tmp_path: Path) -> None:
-    from pfetl_analytics_studio.analytics import LotFilter
-
     db_path = tmp_path / "inv_lots.duckdb"
     _create_investment_db(db_path)
     con = duckdb.connect(str(db_path))
@@ -370,8 +376,6 @@ def test_lot_explorer_filtering_pagination_and_detail(tmp_path: Path) -> None:
 
 
 def test_realized_lineage_reconciliation_and_market_evidence(tmp_path: Path) -> None:
-    from pfetl_analytics_studio.analytics import RealizedEventFilter
-
     db_path = tmp_path / "inv_p16.duckdb"
     _create_investment_db(db_path)
     con = duckdb.connect(str(db_path))
@@ -482,3 +486,140 @@ def test_realized_lineage_reconciliation_and_market_evidence(tmp_path: Path) -> 
     assert ev.market_points[1].is_closure_gap is True
     assert len(ev.benchmark_points) == 1
     assert len(ev.fx_points) == 1
+
+
+
+def test_investment_kpis_filtered_xirr_scope_empty_and_nullable_tax(tmp_path: Path) -> None:
+    """STUDIO-01, STUDIO-03, STUDIO-04, STUDIO-06 regression tests."""
+    header = {
+        "Closing_Date": date(2026, 10, 31),
+        "Total_Invested_Value": 100.0,
+        "Total_Current_Value": 120.0,
+        "Unrealized_PL": 20.0,
+        "XIRR": 0.15,
+        "BM_XIRR": 0.12,
+        "Active_Return": 0.03,
+        "After_Tax_XIRR": 0.13,
+        "Max_Drawdown": -0.08,
+        "HHI_Score": 0.45,
+        "Top5_Holdings_Weight": 0.90,
+        "LTCG_Tax_If_Sold": 100.0,
+        "STCG_Tax_If_Sold": None,
+    }
+    h1 = InvestmentHoldingRow(
+        isin="INE001",
+        instrument_name="Asset A",
+        closing_date=date(2026, 10, 31),
+        market_value=50.0,
+        book_value=50.0,
+        unrealized_pnl=0.0,
+        xirr=0.10,
+        xirr_local=0.12,
+    )
+    h2 = InvestmentHoldingRow(
+        isin="INE002",
+        instrument_name="Asset B",
+        closing_date=date(2026, 10, 31),
+        market_value=50.0,
+        book_value=50.0,
+        unrealized_pnl=0.0,
+        xirr=0.20,
+        xirr_local=0.22,
+    )
+
+    # STUDIO-06: LTCG=100 + STCG=None -> total tax unavailable; gain_pct fallback = 0.20 (not 20.0)
+    unfiltered = {k.kpi_id: k for k in build_investment_kpis(header, (h1, h2), is_filtered=False)}
+    assert unfiltered["inv_tax_if_sold"].available is False
+    assert unfiltered["inv_tax_if_sold"].value is None
+    assert unfiltered["inv_unrealized_pl"].delta_value == pytest.approx(0.20)
+
+    # Known 100 + 0 -> 100
+    header_known_zero = {**header, "STCG_Tax_If_Sold": 0.0}
+    unfiltered_zero = {
+        k.kpi_id: k for k in build_investment_kpis(header_known_zero, (h1, h2), is_filtered=False)
+    }
+    assert unfiltered_zero["inv_tax_if_sold"].available is True
+    assert unfiltered_zero["inv_tax_if_sold"].value == pytest.approx(100.0)
+
+    # STUDIO-01: Two holdings with 10% and 20% XIRR must NOT yield 15%
+    filtered_two = {k.kpi_id: k for k in build_investment_kpis(header, (h1, h2), is_filtered=True)}
+    assert filtered_two["inv_xirr"].available is False
+    assert filtered_two["inv_xirr"].value is None
+    assert filtered_two["inv_xirr"].delta_value is None
+
+    # STUDIO-01 & STUDIO-04: Single holding with only xirr_local must NOT substitute for base XIRR;
+    # whole-portfolio HHI, tax, after-tax XIRR, and max drawdown are unavailable.
+    h_local_only = InvestmentHoldingRow(
+        isin="US001",
+        instrument_name="Foreign Stock",
+        currency_id="USD_USD",
+        closing_date=date(2026, 10, 31),
+        market_value=100.0,
+        book_value=80.0,
+        unrealized_pnl=20.0,
+        xirr=None,
+        xirr_local=0.25,
+    )
+    filtered_one_local = {
+        k.kpi_id: k for k in build_investment_kpis(header, (h_local_only,), is_filtered=True)
+    }
+    assert filtered_one_local["inv_xirr"].available is False
+    assert filtered_one_local["inv_xirr"].value is None
+    assert filtered_one_local["inv_concentration_rebalance"].available is False
+    assert filtered_one_local["inv_concentration_rebalance"].value is None
+    assert filtered_one_local["inv_tax_if_sold"].available is False
+    assert filtered_one_local["inv_after_tax_xirr"].available is False
+    assert filtered_one_local["inv_risk_concentration"].available is False
+
+    # STUDIO-03: Empty filtered holdings -> 0.0 additive, None ratios
+    filtered_empty = {
+        k.kpi_id: k
+        for k in build_investment_kpis(header, (), is_filtered=True, holdings_available=True)
+    }
+    assert filtered_empty["inv_current_value"].value == pytest.approx(0.0)
+    assert filtered_empty["inv_invested_value"].value == pytest.approx(0.0)
+    assert filtered_empty["inv_unrealized_pl"].delta_value is None
+    assert filtered_empty["inv_xirr"].available is False
+
+    # STUDIO-06: Older compatible lot schema missing LTCG_Tax_If_Sold / STCG_Tax_If_Sold does not crash
+    db_path = tmp_path / "older_lots.duckdb"
+    con = duckdb.connect(str(db_path))
+    try:
+        con.execute("CREATE SCHEMA silver;")
+        con.execute(
+            """
+            CREATE TABLE silver.fact_investment_lot_analytics (
+                "Lot_ID" VARCHAR, "Closing_Date" DATE, "ISIN" VARCHAR, "CURRENCY_ID" VARCHAR,
+                "BENCHMARK_ID" VARCHAR, "Buy_Date" DATE, "Quantity" DOUBLE,
+                "Buy_Value" DOUBLE, "Close_Value" DOUBLE, "P/L" DOUBLE,
+                "Absolute_Return" DOUBLE, "XIRR" DOUBLE, "BM_XIRR" DOUBLE, "Lot_Alpha" DOUBLE,
+                "Holding_Type" VARCHAR, "Age_Days" INTEGER, "Days_To_LTCG" INTEGER,
+                "After_Tax_PL" DOUBLE, "Can_Harvest_Loss" BOOLEAN,
+                "Harvest_Recommendation" VARCHAR, "Is_Lagging_Benchmark" INTEGER
+            );
+            INSERT INTO silver.fact_investment_lot_analytics VALUES (
+                'L1', DATE '2026-10-31', 'INE001', 'INR_INR', 'NIFTY', DATE '2025-01-01',
+                10.0, 1000.0, 1200.0, 200.0, 0.2, 0.15, 0.12, 0.03,
+                'LTCG', 600, 0, 180.0, FALSE, 'HOLD', 0
+            );
+            """
+        )
+    finally:
+        con.close()
+    settings_p = tmp_path / "s.toml"
+    rules_p = tmp_path / "r.toml"
+    settings_p.write_text(
+        f'[database]\ntarget_db_base_path = "{tmp_path.as_posix()}"\n'
+        f'target_db_name = "{db_path.name}"\nraw_document_store_name = "cp.sqlite"\n',
+        encoding="utf-8",
+    )
+    rules_p.write_text('DEFAULT_CURRENCY_ID = "INR_INR"\n', encoding="utf-8")
+    prof = PFETLProfile.load(settings_p, rules_p).profile
+    assert prof is not None
+
+    with DuckDBReader(prof).session() as sess:
+        lot_sum, lot_kpis = query_lot_summary_and_kpis(sess, LotFilter(), date(2026, 10, 31))
+    assert lot_sum.total_tax_if_sold is None
+    lk_map = {k.kpi_id: k for k in lot_kpis}
+    assert lk_map["lot_tax_if_sold"].available is False
+    assert lk_map["lot_tax_if_sold"].value is None

@@ -12,7 +12,7 @@ Does not own
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pfetl_analytics_studio.analytics import TaxAnalytics
 from pfetl_analytics_studio.reports.comparison import (
@@ -33,6 +33,12 @@ from pfetl_analytics_studio.reports.models import (
     TableBlock,
     TitleBlock,
 )
+from pfetl_analytics_studio.reports.registry_core import (
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
+)
 from pfetl_analytics_studio.semantic import FilterSet, MetricFormat, PeriodPreset, PeriodRequest
 from pfetl_analytics_studio.ui import (
     build_tax_completeness_figure,
@@ -42,9 +48,6 @@ from pfetl_analytics_studio.ui import (
 )
 from pfetl_analytics_studio.ui.formatting import format_currency
 from pfetl_analytics_studio.ui.theme import StudioColor
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry, ReportSourceContext
 
 
 def _exec_tax_pos_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
@@ -453,11 +456,6 @@ TAX_POSITION_REVIEW_DEF = ReportDefinition(
 
 def register_tax_position_sources(registry: ReportRegistry) -> None:
     """Register Tax Position Review sources and template."""
-    from pfetl_analytics_studio.reports.registry import (  # noqa: PLC0415
-        RegisteredBlockSource,
-        ReportSourceKind,
-    )
-
     registry.register_source(
         RegisteredBlockSource(
             source_id="tax_pos.kpis",

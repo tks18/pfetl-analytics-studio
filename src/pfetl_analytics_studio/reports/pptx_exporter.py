@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 from collections.abc import Callable, Sequence
+from datetime import date as dt_date
 from pathlib import Path
 from typing import Any, cast
 
@@ -147,8 +148,6 @@ def _fmt_pptx_category(raw: Any) -> str:
     """Format ISO date strings into compact `Mon YYYY` category labels."""
     text = str(raw)
     if len(text) >= 10 and text[4] == "-" and text[7] == "-":
-        from datetime import date as dt_date  # noqa: PLC0415
-
         try:
             return dt_date.fromisoformat(text[:10]).strftime("%b %Y")
         except ValueError:

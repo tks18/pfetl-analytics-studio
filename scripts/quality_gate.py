@@ -193,19 +193,46 @@ def _run_engine(
     tier: str,
     command: list[str],
     parser_fn: Any,
+    *,
+    stream_output: bool = False,
 ) -> EngineResult:
     """Execute a single diagnostic engine command and capture metrics."""
     t0 = time.perf_counter()
-    proc = subprocess.run(
-        command,
-        cwd=ROOT_DIR,
-        capture_output=True,
-        text=True,
-    )
-    duration = time.perf_counter() - t0
-    raw = (proc.stdout + "\n" + proc.stderr).strip()
+    if stream_output:
+        captured_lines: list[str] = []
+        proc = subprocess.Popen(
+            command,
+            cwd=ROOT_DIR,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+        )
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            captured_lines.append(line)
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        proc.wait()
+        duration = time.perf_counter() - t0
+        raw = "".join(captured_lines).strip()
+        returncode = proc.returncode
+    else:
+        proc_res = subprocess.run(
+            command,
+            cwd=ROOT_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        duration = time.perf_counter() - t0
+        raw = (proc_res.stdout + "\n" + proc_res.stderr).strip()
+        returncode = proc_res.returncode
 
-    passed = proc.returncode == 0
+    passed = returncode == 0
     issues: list[DiagnosticIssue] = []
     if not passed:
         issues = parser_fn(raw) if parser_fn else _parse_generic_failures(raw, engine_name=name)
@@ -215,7 +242,7 @@ def _run_engine(
         tier=tier,
         command=command,
         duration_seconds=duration,
-        exit_code=proc.returncode,
+        exit_code=returncode,
         passed=passed,
         issues=issues,
         raw_output=raw,
@@ -281,7 +308,7 @@ def run_quality_gate(
                 (
                     "Pytest Suite",
                     "Full",
-                    ["uv", "run", "pytest", "tests/", "-q"],
+                    ["uv", "run", "pytest", "tests/", "-v", "-ra", "--durations=15"],
                     _parse_generic_failures,
                 ),
             ]
@@ -291,9 +318,13 @@ def run_quality_gate(
     total_start = time.perf_counter()
 
     for name, eng_tier, cmd, parser_fn in engine_specs:
+        stream_this = (name == "Pytest Suite") and (not quiet)
         if not quiet:
-            console.print(f"[dim]Running {name}...[/dim]", end="\r")
-        res = _run_engine(name, eng_tier, cmd, parser_fn)
+            if stream_this:
+                console.print(f"[dim]Running {name} (streaming live output)...[/dim]")
+            else:
+                console.print(f"[dim]Running {name}...[/dim]", end="\r")
+        res = _run_engine(name, eng_tier, cmd, parser_fn, stream_output=stream_this)
         results.append(res)
         status_label = (
             "[bold green]✓ PASS[/bold green]" if res.passed else "[bold red]✗ FAIL[/bold red]"

@@ -220,6 +220,7 @@ def create_full_atlas_databases(
     # 1. Populate DuckDB with all 72 classified DuckDB surfaces
     dcon = duckdb.connect(database=str(duckdb_path))
     try:
+        dcon.begin()
         for schema in ("bronze", "silver", "gold", "meta"):
             dcon.execute(f"CREATE SCHEMA IF NOT EXISTS {schema};")
 
@@ -258,6 +259,7 @@ def create_full_atlas_databases(
             "INSERT INTO meta.m_Table_Row_Counts VALUES (?, ?, ?, ?);",
             row_count_rows,
         )
+        dcon.commit()
     finally:
         dcon.close()
 
@@ -422,6 +424,7 @@ def seed_calendar_and_gold_months(
     """Populate realistic typed `silver.dim_calendar` and `gold.core_monthly_fact` rows."""
     dcon = duckdb.connect(database=str(duckdb_path))
     try:
+        dcon.begin()
         dcon.execute("DROP TABLE IF EXISTS silver.dim_calendar;")
         dcon.execute(
             """
@@ -499,11 +502,14 @@ def seed_calendar_and_gold_months(
             )
             curr += timedelta(days=1)
 
-        dcon.executemany(
-            "INSERT INTO silver.dim_calendar VALUES "
-            "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
-            cal_rows,
-        )
+        if cal_rows:
+            row_ph = "(" + ", ".join(["?"] * 19) + ")"
+            all_ph = ", ".join([row_ph] * len(cal_rows))
+            flat_cal = [val for row in cal_rows for val in row]
+            dcon.execute(
+                f"INSERT INTO silver.dim_calendar VALUES {all_ph};",
+                flat_cal,
+            )
 
         dcon.execute("DROP TABLE IF EXISTS gold.core_monthly_fact;")
         dcon.execute(
@@ -536,10 +542,15 @@ def seed_calendar_and_gold_months(
                     1000000.0 + idx * 60000.0,
                 )
             )
-        dcon.executemany(
-            "INSERT INTO gold.core_monthly_fact VALUES (?, ?, ?, ?, ?, ?, ?);",
-            gold_rows,
-        )
+        if gold_rows:
+            g_ph = "(" + ", ".join(["?"] * 7) + ")"
+            all_g_ph = ", ".join([g_ph] * len(gold_rows))
+            flat_gold = [val for row in gold_rows for val in row]
+            dcon.execute(
+                f"INSERT INTO gold.core_monthly_fact VALUES {all_g_ph};",
+                flat_gold,
+            )
+        dcon.commit()
     finally:
         dcon.close()
 
@@ -571,6 +582,7 @@ def seed_overview_gold_tables(
 
     dcon = duckdb.connect(database=str(duckdb_path))
     try:
+        dcon.begin()
         dcon.execute("DROP TABLE IF EXISTS gold.core_monthly_fact;")
         dcon.execute(
             """
@@ -589,7 +601,10 @@ def seed_overview_gold_tables(
                 "Net_Savings_Flow" DOUBLE,
                 "Market_Return_Flow" DOUBLE,
                 "Attribution_Residual" DOUBLE,
-                "Inflation_Adjusted_Core_Expense" DOUBLE
+                "Inflation_Adjusted_Core_Expense" DOUBLE,
+                "Opening_Balance_Asset_Market" DOUBLE,
+                "Closing_Balance_Asset_Market" DOUBLE,
+                "Asset_Market_Delta" DOUBLE
             );
             """
         )
@@ -731,9 +746,13 @@ def seed_overview_gold_tables(
             nw_mkt = 10000000.0 + idx * 250000.0
             ym = f"{m_start.year:04d}-{m_start.month:02d}"
 
+            closing_ast_mkt = nw_mkt + 100000.0
+            opening_ast_mkt = closing_ast_mkt - 250000.0
+            ast_mkt_delta = 250000.0
+
             dcon.execute(
                 "INSERT INTO gold.core_monthly_fact VALUES "
-                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
                 (
                     m_start,
                     m_end,
@@ -741,7 +760,7 @@ def seed_overview_gold_tables(
                     exp,
                     core_exp,
                     net_cf,
-                    nw_mkt + 100000.0,
+                    closing_ast_mkt,
                     100000.0,
                     3000000.0 + idx * 50000.0,
                     nw_mkt - 400000.0,
@@ -750,6 +769,9 @@ def seed_overview_gold_tables(
                     150000.0,
                     5000.0,
                     core_exp,
+                    opening_ast_mkt,
+                    closing_ast_mkt,
+                    ast_mkt_delta,
                 ),
             )
             dcon.execute(
@@ -919,5 +941,6 @@ def seed_overview_gold_tables(
             "INSERT INTO gold.tax_financial_year_summary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
             ("2025-26", 142000.0, 150000.0, 8000.0, True, 0, True, 0, 210),
         )
+        dcon.commit()
     finally:
         dcon.close()

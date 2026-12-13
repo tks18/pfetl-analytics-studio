@@ -260,9 +260,9 @@ class LotSummaryRow(BaseModel):
     holding_type: str = "STCG"
     age_days: int | None = None
     days_to_ltcg: int | None = None
-    tax_if_sold: float = 0.0
-    ltcg_tax_if_sold: float = 0.0
-    stcg_tax_if_sold: float = 0.0
+    tax_if_sold: float | None = None
+    ltcg_tax_if_sold: float | None = None
+    stcg_tax_if_sold: float | None = None
     after_tax_pl: float | None = None
     can_harvest_loss: bool = False
     harvest_recommendation: str = "HOLD"
@@ -284,7 +284,7 @@ class LotKpiSummary(BaseModel):
     stcg_value: float = 0.0
     harvest_loss_lots: int = 0
     harvest_loss_value: float = 0.0
-    total_tax_if_sold: float = 0.0
+    total_tax_if_sold: float | None = None
     lagging_lots: int = 0
     maturing_30d_lots: int = 0
     maturing_90d_lots: int = 0

@@ -13,7 +13,7 @@ Does not own
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pfetl_analytics_studio.analytics import HouseholdAnalytics, OverviewService
 from pfetl_analytics_studio.analytics.overview_models import OverviewSnapshot
@@ -32,6 +32,12 @@ from pfetl_analytics_studio.reports.models import (
     TableBlock,
     TitleBlock,
 )
+from pfetl_analytics_studio.reports.registry_core import (
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
+)
 from pfetl_analytics_studio.semantic import FilterSet, PeriodPreset, PeriodRequest
 from pfetl_analytics_studio.ui import (
     build_asset_class_mix_figure,
@@ -40,9 +46,6 @@ from pfetl_analytics_studio.ui import (
     build_portfolio_return_figure,
 )
 from pfetl_analytics_studio.ui.theme import StudioColor
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry, ReportSourceContext
 
 
 def _load_overview(ctx: ReportSourceContext) -> OverviewSnapshot:
@@ -527,11 +530,6 @@ MONTHLY_FINANCIAL_REVIEW_DEF = ReportDefinition(
 
 def register_monthly_sources(registry: ReportRegistry) -> None:
     """Register Monthly Financial Review sources and template."""
-    from pfetl_analytics_studio.reports.registry import (  # noqa: PLC0415
-        RegisteredBlockSource,
-        ReportSourceKind,
-    )
-
     registry.register_source(
         RegisteredBlockSource(
             source_id="monthly.data_health_kpis",

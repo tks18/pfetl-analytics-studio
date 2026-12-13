@@ -197,6 +197,7 @@ def test_locked_and_incompatible_pages_render_safely(tmp_path: Path) -> None:
                 render_operations_page(ctx)
             texts = " ".join(_collect_client_texts(c_ops))
             assert expected_fragment not in texts
-            assert "Operations Workspace Connected" in texts
+            assert "Operations" in texts
+            assert "PFETL runs, sync health" in texts
         finally:
             c_ops.delete()

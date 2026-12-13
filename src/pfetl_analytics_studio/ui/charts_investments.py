@@ -1211,20 +1211,27 @@ def build_inv_tax_if_sold_figure(
     total = getattr(snapshot, "total_tax_if_sold", None)
     if ltcg is None and stcg is None and total is None:
         return None
-    ltcg_v = float(ltcg or 0.0)
-    stcg_v = float(stcg or 0.0)
-    total_v = float(total if total is not None else (ltcg_v + stcg_v))
-    if ltcg_v == 0.0 and stcg_v == 0.0 and total_v == 0.0:
+    if total is None and ltcg is not None and stcg is not None:
+        total = float(ltcg) + float(stcg)
+    pairs: list[tuple[str, float, str]] = []
+    if ltcg is not None:
+        pairs.append(("LTCG Tax If Sold", float(ltcg), "#38BDF8"))
+    if stcg is not None:
+        pairs.append(("STCG Tax If Sold", float(stcg), "#F59E0B"))
+    if total is not None:
+        pairs.append(("Indicative Total Tax", float(total), "#EF4444"))
+    if not pairs or all(v == 0.0 for _, v, _ in pairs):
         return None
-    labels = ["LTCG Tax If Sold", "STCG Tax If Sold", "Total Tax If Sold"]
-    vals = [ltcg_v, stcg_v, total_v]
+    labels = [p[0] for p in pairs]
+    vals = [p[1] for p in pairs]
+    colors = [p[2] for p in pairs]
     return {
         "data": [
             {
                 "type": "bar",
                 "x": labels,
                 "y": vals,
-                "marker": {"color": ["#38BDF8", "#F59E0B", "#EF4444"]},
+                "marker": {"color": colors},
                 "customdata": [format_currency(v, currency_id, compact=True) for v in vals],
                 "hovertemplate": "%{x}<br>Est. Tax: <b>%{customdata}</b><extra></extra>",
             }

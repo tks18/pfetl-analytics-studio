@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import duckdb
@@ -69,19 +70,23 @@ from pfetl_analytics_studio.ui import (
     rows_to_csv_bytes,
 )
 from tests.fixtures.build_fixture_databases import (
-    create_full_atlas_databases,
     seed_calendar_and_gold_months,
-    seed_overview_gold_tables,
 )
 
 
 @pytest.fixture(scope="module")
-def _base_explorer_dbs(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
-    """Build one cached 82-surface + investment-seeded fixture pair per test module."""
+def _base_explorer_dbs(
+    seeded_overview_template_dbs: tuple[Path, Path],
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path]:
+    """Clone session-scoped 82-surface DBs and apply Explorer-specific seed rows."""
+    src_duck, src_cp = seeded_overview_template_dbs
     base_dir = tmp_path_factory.mktemp("explorer_base")
-    duck_path, cp_path = create_full_atlas_databases(base_dir)
+    duck_path = base_dir / src_duck.name
+    cp_path = base_dir / src_cp.name
+    shutil.copy2(src_duck, duck_path)
+    shutil.copy2(src_cp, cp_path)
     seed_calendar_and_gold_months(duck_path)
-    seed_overview_gold_tables(duck_path)
 
     con = duckdb.connect(str(duck_path))
     try:
@@ -475,8 +480,6 @@ def test_bounded_data_table_caps_ui_at_500_while_csv_exports_all_rows() -> None:
 
 def test_tax_events_harvesting_charts_and_lot_detail_dialog() -> None:
     """Verify new Tax Events/Harvesting charts and shared 88-col Lot Detail dialog."""
-    from types import SimpleNamespace
-
     ev_rows = [
         SimpleNamespace(source_type="CapitalGains", amount_inr=50000.0, tax_status="READY"),
         SimpleNamespace(source_type="Interest", amount_inr=12000.0, tax_status="CHECK_REQUIRED"),

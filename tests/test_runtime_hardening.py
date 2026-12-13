@@ -15,12 +15,16 @@ from __future__ import annotations
 import asyncio
 import inspect
 import os
+import sqlite3
 import time
+from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from nicegui import Client, run, ui
+from fastapi.testclient import TestClient
+from nicegui import Client, app, run, ui
 
 from pfetl_analytics_studio.analytics import (
     ExplorerAnalytics,
@@ -29,7 +33,14 @@ from pfetl_analytics_studio.analytics import (
     OperationsAnalytics,
     TaxAnalytics,
 )
-from pfetl_analytics_studio.context import AppContext
+from pfetl_analytics_studio.analytics.investments_models import (
+    AllocationDimension,
+    LotFilter,
+)
+from pfetl_analytics_studio.analytics.investments_queries import (
+    _build_lot_where_clause,  # pyright: ignore[reportPrivateUsage]
+)
+from pfetl_analytics_studio.context import AppContext, AppSessionManager
 from pfetl_analytics_studio.data import (
     CatalogSnapshot,
     CompatibilityReport,
@@ -51,8 +62,36 @@ from pfetl_analytics_studio.pages.investments import render_investments_page
 from pfetl_analytics_studio.pages.operations import render_operations_page
 from pfetl_analytics_studio.pages.tax import render_tax_page
 from pfetl_analytics_studio.profile import PFETLProfile
+from pfetl_analytics_studio.reports import (
+    DEFAULT_REPORT_REGISTRY,
+    RenderedBrokenBlock,
+    RenderedKPIGroupBlock,
+    RenderedProvenanceBlock,
+    ReportContextOverrides,
+    ReportExporter,
+    ReportService,
+)
+from pfetl_analytics_studio.reports.exporters import (
+    _prepare_pdf_chart_figure,  # pyright: ignore[reportPrivateUsage]
+)
+from pfetl_analytics_studio.semantic import (
+    ComparisonMode,
+    FilterField,
+    FilterSet,
+    FilterSpec,
+    PeriodContext,
+    PeriodPreset,
+    PeriodRequest,
+)
 from pfetl_analytics_studio.state import SqlDatasource
 from pfetl_analytics_studio.ui import apply_studio_theme
+from pfetl_analytics_studio.ui import downloads as dl_mod
+from pfetl_analytics_studio.ui.charts import studio_plotly_layout
+from pfetl_analytics_studio.ui.charts_tax import build_tax_completeness_figure
+from pfetl_analytics_studio.ui.downloads import (
+    clear_download_tokens,
+    ensure_download_route_registered,
+)
 
 
 def _compatible_context(profile: PFETLProfile) -> AppContext:
@@ -432,24 +471,12 @@ def test_reports_and_operations_avoid_unnecessary_in_memory_file_reads() -> None
 
 def test_trigger_file_download_serves_multiple_requests_without_404(tmp_path: Path) -> None:
     """Shared download route serves repeated GET/HEAD requests with attachment disposition."""
-    from fastapi.testclient import TestClient
-    from nicegui import app
-
-    from pfetl_analytics_studio.ui.downloads import (
-        clear_download_tokens,
-        ensure_download_route_registered,
-    )
-
     sample = tmp_path / "sample_export.pdf"
     sample.write_bytes(b"%PDF-1.4\n%test\n")
     clear_download_tokens()
     ensure_download_route_registered()
 
     # Register token directly via internal store by calling trigger_file_download in a Client ctx
-    import time
-
-    from pfetl_analytics_studio.ui import downloads as dl_mod
-
     with dl_mod._LOCK:  # pyright: ignore[reportPrivateUsage]
         dl_mod._TOKENS["tok123"] = (  # pyright: ignore[reportPrivateUsage]
             sample,
@@ -468,23 +495,13 @@ def test_trigger_file_download_serves_multiple_requests_without_404(tmp_path: Pa
 
 
 def test_reports_comparison_mode_populates_kpi_deltas_and_exports(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Reports render comparison KPI deltas/breakups and export cleanly to PDF/PPTX/XLSX."""
-    from pfetl_analytics_studio.context import AppSessionManager
-    from pfetl_analytics_studio.reports import (
-        DEFAULT_REPORT_REGISTRY,
-        RenderedKPIGroupBlock,
-        RenderedProvenanceBlock,
-        ReportContextOverrides,
-        ReportExporter,
-        ReportService,
-    )
-    from pfetl_analytics_studio.semantic import ComparisonMode, PeriodPreset, PeriodRequest
-    from tests.fixtures.build_fixture_databases import seed_overview_gold_tables
-
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)
     defn = DEFAULT_REPORT_REGISTRY.get_definition("monthly_financial_review")
@@ -513,14 +530,6 @@ def test_reports_comparison_mode_populates_kpi_deltas_and_exports(
 
 def test_chart_axis_polish_and_export_data_labels() -> None:
     """UI charts avoid label collisions; exported figures add crisp data labels."""
-    from types import SimpleNamespace
-
-    from pfetl_analytics_studio.reports.exporters import (
-        _prepare_pdf_chart_figure,  # pyright: ignore[reportPrivateUsage]
-    )
-    from pfetl_analytics_studio.ui.charts import studio_plotly_layout
-    from pfetl_analytics_studio.ui.charts_tax import build_tax_completeness_figure
-
     dense_layout = studio_plotly_layout(
         x_axis_type="category",
         x_categories=[
@@ -585,27 +594,10 @@ def test_chart_axis_polish_and_export_data_labels() -> None:
 
 
 def test_global_filter_propagation_across_analytics_and_reports(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
 ) -> None:
     """Global filters propagate to Investments, Tax harvesting, and ReportService context."""
-    from datetime import date
-
-    from pfetl_analytics_studio.analytics.investments_models import (
-        AllocationDimension,
-        LotFilter,
-    )
-    from pfetl_analytics_studio.context import AppSessionManager
-    from pfetl_analytics_studio.reports import DEFAULT_REPORT_REGISTRY, ReportService
-    from pfetl_analytics_studio.semantic import (
-        FilterField,
-        FilterSet,
-        FilterSpec,
-        PeriodContext,
-        PeriodPreset,
-    )
-    from tests.fixtures.build_fixture_databases import seed_overview_gold_tables
-
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     active_filters = FilterSet(
         filters=(
@@ -619,10 +611,6 @@ def test_global_filter_propagation_across_analytics_and_reports(
         catalog_snapshot=app_ctx.catalog_snapshot,
         analytical_run_id=app_ctx.analytical_run_id,
         filters=active_filters,
-    )
-
-    from pfetl_analytics_studio.analytics.investments_queries import (
-        _build_lot_where_clause,  # pyright: ignore[reportPrivateUsage]
     )
 
     # 1. LotFilter.sector & _build_lot_where_clause + InvestmentAnalytics.allocation with filters
@@ -665,8 +653,6 @@ def test_global_filter_propagation_across_analytics_and_reports(
 
 def _seed_ops_cp(control_plane_path: Path) -> None:
     """Seed minimal operations control-plane schema needed for all 15 builtin reports."""
-    import sqlite3
-
     con = sqlite3.connect(str(control_plane_path))
     try:
         con.executescript(
@@ -708,18 +694,10 @@ def _seed_ops_cp(control_plane_path: Path) -> None:
 
 
 def test_all_15_prebuilt_reports_render_without_broken_blocks(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
 ) -> None:
     """Every builtin report definition renders cleanly with zero broken blocks."""
-    from pfetl_analytics_studio.context import AppSessionManager
-    from pfetl_analytics_studio.reports import (
-        DEFAULT_REPORT_REGISTRY,
-        RenderedBrokenBlock,
-        ReportService,
-    )
-    from tests.fixtures.build_fixture_databases import seed_overview_gold_tables
-
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     _seed_ops_cp(profile_with_full_atlas.control_plane_path)
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)

@@ -12,7 +12,7 @@ Does not own
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pfetl_analytics_studio.analytics import InvestmentAnalytics
 from pfetl_analytics_studio.analytics.investments_models import AllocationDimension
@@ -34,6 +34,12 @@ from pfetl_analytics_studio.reports.models import (
     TableBlock,
     TitleBlock,
 )
+from pfetl_analytics_studio.reports.registry_core import (
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
+)
 from pfetl_analytics_studio.semantic import FilterSet, PeriodPreset, PeriodRequest
 from pfetl_analytics_studio.ui import (
     build_inv_class_target_drift_figure,
@@ -42,9 +48,6 @@ from pfetl_analytics_studio.ui import (
     build_inv_pnl_decomposition_figure,
 )
 from pfetl_analytics_studio.ui.theme import StudioColor
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry, ReportSourceContext
 
 
 def _exec_portfolio_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
@@ -223,11 +226,7 @@ def _exec_holdings_drift_table(ctx: ReportSourceContext, block_id: str) -> Rende
             "Market Value": h.market_value,
             "Unrealized P&L": h.unrealized_pnl,
             "Weight (%)": (h.isin_weight * 100.0) if h.isin_weight is not None else None,
-            "Base XIRR (%)": (
-                ((h.xirr if h.xirr is not None else h.xirr_local) or 0.0) * 100.0
-                if (h.xirr is not None or h.xirr_local is not None)
-                else None
-            ),
+            "Base XIRR (%)": (h.xirr * 100.0) if h.xirr is not None else None,
             "Class Drift (%)": (h.class_drift * 100.0) if h.class_drift is not None else None,
             "Rebalance": "Yes" if h.rebalance_required else "No",
             "Harvest Loss": h.harvestable_loss,
@@ -471,11 +470,6 @@ PORTFOLIO_REVIEW_DEF = ReportDefinition(
 
 def register_portfolio_sources(registry: ReportRegistry) -> None:
     """Register Portfolio Review sources and template."""
-    from pfetl_analytics_studio.reports.registry import (  # noqa: PLC0415
-        RegisteredBlockSource,
-        ReportSourceKind,
-    )
-
     registry.register_source(
         RegisteredBlockSource(
             source_id="portfolio.kpis",

@@ -23,6 +23,7 @@ from pfetl_analytics_studio.analytics import (
     LotFilter,
     OperationsAnalytics,
 )
+from pfetl_analytics_studio.cli import _parse_config  # pyright: ignore[reportPrivateUsage]
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.resources import resolve_resource_path
 from pfetl_analytics_studio.server import (
@@ -114,19 +115,26 @@ def test_chunked_household_transaction_csv_export_exceeds_page_cap(
 ) -> None:
     """`HouseholdAnalytics.export_transactions_csv_file` streams >200 rows without page cap."""
     with duckdb.connect(str(profile_with_full_atlas.duckdb_path)) as conn:
-        for idx in range(250):
-            conn.execute(
-                """
-                INSERT INTO silver.fact_expense_transactions
-                    (UID, DATE, TIME, ASSET_ID, CURRENCY_ID, CATEGORY_NAME,
-                     SUBCATEGORY_NAME, BASE_AMOUNT, AMOUNT_ACCOUNT, LOCAL_AMOUNT,
-                     EXCH_RATE, IS_CORE, PAID, DESCRIPTION, TRANSFER_UID)
-                VALUES (?, ?, '10:00:00', 'HDFC_SB', 'INR_INR', 'Food',
-                        'Groceries', -100.0, -100.0, -100.0,
-                        1.0, TRUE, 'Merchant', ?, NULL)
-                """,
-                [f"EXP_STREAM_{idx:04d}", date(2025, 4, 15), f"Streamed item {idx}"],
-            )
+        conn.begin()
+        conn.execute("DROP TABLE IF EXISTS silver.fact_expense_transactions;")
+        conn.execute(
+            """
+            CREATE TABLE silver.fact_expense_transactions (
+                UID VARCHAR, DATE DATE, ASSET_ID VARCHAR, CATEGORY_ID VARCHAR,
+                CURRENCY_ID VARCHAR, DESCRIPTION VARCHAR, PAID VARCHAR,
+                Is_Core_Expense BOOLEAN, BASE_AMOUNT DOUBLE, AMOUNT_ACCOUNT DOUBLE,
+                LOCAL_AMOUNT DOUBLE, EXCH_RATE DOUBLE
+            );
+            """
+        )
+        conn.executemany(
+            """
+            INSERT INTO silver.fact_expense_transactions VALUES
+            (?, ?, 'HDFC_SB', 'e_food', 'INR_INR', ?, 'Yes', TRUE, -100.0, -100.0, -100.0, 1.0);
+            """,
+            [(f"EXP_STREAM_{idx:04d}", date(2025, 4, 15), f"Streamed item {idx}") for idx in range(250)],
+        )
+        conn.commit()
 
     out_csv = tmp_path / "tx_export.csv"
     exported_path, count = HouseholdAnalytics.export_transactions_csv_file(
@@ -153,6 +161,30 @@ def test_chunked_investment_lot_csv_export_streams_all_rows(
     tmp_path: Path,
 ) -> None:
     """`InvestmentAnalytics.export_lots_csv_file` streams all lots without 100k slice load."""
+    with duckdb.connect(str(profile_with_full_atlas.duckdb_path)) as conn:
+        conn.begin()
+        conn.execute("DROP TABLE IF EXISTS silver.fact_investment_lot_analytics;")
+        conn.execute(
+            """
+            CREATE TABLE silver.fact_investment_lot_analytics (
+                "Lot_ID" VARCHAR, "Closing_Date" DATE, "ISIN" VARCHAR,
+                "CURRENCY_ID" VARCHAR, "Buy_Date" DATE, "BENCHMARK_ID" VARCHAR,
+                "Quantity" DOUBLE, "Buy_Value" DOUBLE, "Close_Value" DOUBLE,
+                "P/L" DOUBLE, "Absolute_Return" DOUBLE, "XIRR" DOUBLE,
+                "BM_XIRR" DOUBLE, "Lot_Alpha" DOUBLE, "Holding_Type" VARCHAR,
+                "Age_Days" BIGINT, "Days_To_LTCG" BIGINT,
+                "LTCG_Tax_If_Sold" DOUBLE, "STCG_Tax_If_Sold" DOUBLE,
+                "After_Tax_PL" DOUBLE, "Can_Harvest_Loss" BOOLEAN,
+                "Harvest_Recommendation" VARCHAR, "Is_Lagging_Benchmark" BIGINT
+            );
+            INSERT INTO silver.fact_investment_lot_analytics VALUES
+                ('L1', DATE '2026-10-31', 'INE001', 'INR_INR', DATE '2024-01-01', 'BM1', 10.0, 60000.0, 75000.0, 15000.0, 0.25, 0.18, 0.12, 0.06, 'LTCG', 1034, 0, 1500.0, 0.0, 13500.0, FALSE, 'HOLD', 0),
+                ('L2', DATE '2026-10-31', 'INE002', 'INR_INR', DATE '2026-09-01', 'BM1', 20.0, 40000.0, 35000.0, -5000.0, -0.125, -0.25, 0.12, -0.37, 'STCG', 60, 305, 0.0, 0.0, -5000.0, TRUE, 'HARVEST_LOSS', 1),
+                ('L3', DATE '2026-10-31', 'INE002', 'INR_INR', DATE '2025-12-01', 'BM1', 5.0, 10000.0, 12000.0, 2000.0, 0.20, 0.22, 0.12, 0.10, 'STCG', 334, 31, 0.0, 400.0, 1600.0, FALSE, 'WAIT_FOR_LTCG', 0);
+            """
+        )
+        conn.commit()
+
     out_csv = tmp_path / "lots_export.csv"
     exported_path, count = InvestmentAnalytics.export_lots_csv_file(
         profile_with_full_atlas,
@@ -179,9 +211,11 @@ def test_operations_blobopen_streams_large_payload_to_file(
     with sqlite3.connect(str(profile_with_full_atlas.control_plane_path)) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO cp_file_registry "
-            "(file_id, file_name, file_category, file_type, sync_status, file_size_bytes) "
-            "VALUES (?, ?, 'bank', 'csv', 'SYNCED', ?)",
-            ("FILE_BIG_BLOB", "big_statement.csv", len(payload_bytes)),
+            "(file_id, file_name, relative_path, file_category, file_hash, "
+            "sync_status, first_seen_at, last_seen_at) "
+            "VALUES (?, ?, 'bank/big_statement.csv', 'bank', 'hash_big_blob', "
+            "'SYNCED', '2026-11-24T10:00:00', '2026-11-24T10:00:00')",
+            ("FILE_BIG_BLOB", "big_statement.csv"),
         )
         conn.execute(
             "INSERT OR REPLACE INTO cp_file_payloads (file_id, file_bytes) VALUES (?, ?)",
@@ -207,8 +241,6 @@ def test_operations_blobopen_streams_large_payload_to_file(
 @pytest.mark.parametrize("flag", ["--cli", "--no-browser"])
 def test_cli_parse_config_recognizes_tray_and_cli_flags(flag: str) -> None:
     """Smoke check that `--cli` and tray flags parse cleanly."""
-    from pfetl_analytics_studio.cli import _parse_config  # pyright: ignore[reportPrivateUsage]
-
     cfg, is_cli = _parse_config([flag])
     assert is_cli is (flag == "--cli")
     assert cfg.host == "127.0.0.1"

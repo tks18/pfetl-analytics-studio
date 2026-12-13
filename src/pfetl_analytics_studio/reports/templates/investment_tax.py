@@ -12,7 +12,7 @@ Does not own
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pfetl_analytics_studio.analytics import InvestmentAnalytics, LotFilter, TaxAnalytics
 from pfetl_analytics_studio.analytics.tax_models import TaxEventFilter
@@ -34,6 +34,12 @@ from pfetl_analytics_studio.reports.models import (
     TableBlock,
     TitleBlock,
 )
+from pfetl_analytics_studio.reports.registry_core import (
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
+)
 from pfetl_analytics_studio.semantic import (
     FilterField,
     FilterSet,
@@ -48,9 +54,6 @@ from pfetl_analytics_studio.ui import (
 )
 from pfetl_analytics_studio.ui.formatting import format_currency
 from pfetl_analytics_studio.ui.theme import StudioColor
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry, ReportSourceContext
 
 
 def _resolve_fy_arg(ctx: ReportSourceContext) -> str | None:
@@ -495,11 +498,6 @@ INVESTMENT_TAX_HARVESTING_DEF = ReportDefinition(
 
 def register_investment_tax_sources(registry: ReportRegistry) -> None:
     """Register Investment Tax & Harvesting sources and template."""
-    from pfetl_analytics_studio.reports.registry import (  # noqa: PLC0415
-        RegisteredBlockSource,
-        ReportSourceKind,
-    )
-
     registry.register_source(
         RegisteredBlockSource(
             source_id="tax_inv.kpis",

@@ -5,11 +5,15 @@ from __future__ import annotations
 import ast
 from datetime import date
 from pathlib import Path
+import shutil
+import tempfile
 
 import duckdb
 import pytest
 
 from pfetl_analytics_studio.analytics import WealthAnalytics
+from pfetl_analytics_studio.analytics.wealth_models import WealthMonthlyPoint
+from pfetl_analytics_studio.analytics.wealth_queries import build_wealth_kpis
 from pfetl_analytics_studio.data import DuckDBReader
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (
@@ -28,10 +32,28 @@ from tests.fixtures.build_fixture_databases import (
 )
 
 
+_wealth_template_dbs: tuple[Path, Path] | None = None
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _bind_wealth_template(seeded_overview_template_dbs: tuple[Path, Path]) -> None:
+    """Bind module template to session-scoped seeded DBs to avoid redundant rebuilds."""
+    global _wealth_template_dbs  # noqa: PLW0603
+    _wealth_template_dbs = seeded_overview_template_dbs
+
+
 def _build_wealth_profile(tmp_path: Path) -> PFETLProfile:
+    global _wealth_template_dbs  # noqa: PLW0603
+    if _wealth_template_dbs is None:
+        tmpl_dir = Path(tempfile.mkdtemp(prefix="wealth_tmpl_"))
+        _wealth_template_dbs = create_full_atlas_databases(tmpl_dir)
+        seed_overview_gold_tables(_wealth_template_dbs[0])
     base_dir = tmp_path / "outputs"
-    duck_path, cp_path = create_full_atlas_databases(base_dir)
-    seed_overview_gold_tables(duck_path)
+    base_dir.mkdir(parents=True, exist_ok=True)
+    duck_path = base_dir / _wealth_template_dbs[0].name
+    cp_path = base_dir / _wealth_template_dbs[1].name
+    shutil.copy2(_wealth_template_dbs[0], duck_path)
+    shutil.copy2(_wealth_template_dbs[1], cp_path)
     settings_path = tmp_path / "Settings.toml"
     rules_path = tmp_path / "FinancialRules.toml"
     settings_path.write_text(
@@ -268,3 +290,83 @@ def test_wealth_module_never_touches_bronze_or_ui() -> None:
                 assert not node.module.startswith(
                     ("nicegui", "pfetl_analytics_studio.ui", "personal_finance_etl")
                 )
+
+
+
+def test_wealth_empty_filter_and_partial_period_and_fx(tmp_path: Path) -> None:
+    """STUDIO-03, STUDIO-05, STUDIO-06: Empty filters return 0/unavailable, partial deltas suppressed."""
+    latest = WealthMonthlyPoint(
+        month_end=date(2026, 10, 31),
+        book_net_worth=950000.0,
+        market_net_worth=980000.0,
+        total_assets=970000.0,
+        total_assets_market=1000000.0,
+        total_liabilities=20000.0,
+        liquid_assets=700000.0,
+        liquid_assets_market=720000.0,
+        foreign_exposure_pct=None,
+    )
+    prior = WealthMonthlyPoint(
+        month_end=date(2026, 9, 30),
+        book_net_worth=900000.0,
+        market_net_worth=920000.0,
+        total_assets=920000.0,
+        total_assets_market=940000.0,
+        total_liabilities=20000.0,
+        liquid_assets=650000.0,
+        liquid_assets_market=660000.0,
+        foreign_exposure_pct=0.10,
+    )
+
+    # Empty filter with available source -> 0.0 (never 1,000,000), zero comp -> None delta
+    kpis_empty = build_wealth_kpis(
+        latest,
+        prior,
+        filtered_assets=(),
+        is_filtered=True,
+        comp_filtered_assets=(),
+        filtered_source_available=True,
+        comp_source_available=True,
+    )
+    kmap = {k.kpi_id: k for k in kpis_empty}
+    assert kmap["wealth_total_assets"].value == pytest.approx(0.0)
+    assert kmap["wealth_total_assets"].delta_value is None
+    assert kmap["wealth_liquid_assets"].value == pytest.approx(0.0)
+    assert kmap["wealth_foreign_exposure"].available is False
+    assert kmap["wealth_foreign_exposure"].value is None
+
+    # Unavailable source -> unavailable (not 0.0, not global)
+    kpis_unavail = build_wealth_kpis(
+        latest,
+        prior,
+        filtered_assets=(),
+        is_filtered=True,
+        comp_filtered_assets=(),
+        filtered_source_available=False,
+        comp_source_available=False,
+    )
+    umap = {k.kpi_id: k for k in kpis_unavail}
+    assert umap["wealth_total_assets"].available is False
+    assert umap["wealth_total_assets"].value is None
+
+    # Partial month on real WealthAnalytics suppresses comparison deltas
+    prof = _build_wealth_profile(tmp_path)
+    con = duckdb.connect(str(prof.duckdb_path))
+    try:
+        con.execute("DROP TABLE IF EXISTS silver.fact_opening_balances;")
+        con.execute("DROP TABLE IF EXISTS gold.wealth_asset_breakdown;")
+    finally:
+        con.close()
+    partial = PeriodResolver(DuckDBReader(prof)).resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 10),
+            comparison_mode=ComparisonMode.PREVIOUS_PERIOD,
+        )
+    )
+    snap_partial = WealthAnalytics.summary(prof, partial)
+    assert snap_partial.state == "ready"
+    pmap = {k.kpi_id: k for k in snap_partial.kpis}
+    assert pmap["wealth_market_nw"].delta_value is None
+    assert "partial window" in pmap["wealth_market_nw"].subtitle.lower()

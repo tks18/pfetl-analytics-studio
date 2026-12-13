@@ -40,16 +40,22 @@ from pfetl_analytics_studio.semantic import (
     format_period_label,
 )
 from tests.fixtures.build_fixture_databases import (
-    create_full_atlas_databases,
     seed_calendar_and_gold_months,
 )
 
 
 @pytest.fixture(scope="module")
-def _base_semantic_dbs(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
-    """Build one cached 82-surface + 1000-day calendar fixture pair per test module."""
+def _base_semantic_dbs(
+    full_atlas_template_dbs: tuple[Path, Path],
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path]:
+    """Clone session-scoped 82-surface DBs and seed 1000-day calendar once per module."""
+    src_duck, src_cp = full_atlas_template_dbs
     base_dir = tmp_path_factory.mktemp("semantic_base")
-    duckdb_path, cp_path = create_full_atlas_databases(base_dir)
+    duckdb_path = base_dir / src_duck.name
+    cp_path = base_dir / src_cp.name
+    shutil.copy2(src_duck, duckdb_path)
+    shutil.copy2(src_cp, cp_path)
     seed_calendar_and_gold_months(duckdb_path)
     return duckdb_path, cp_path
 

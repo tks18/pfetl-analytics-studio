@@ -13,7 +13,7 @@ Does not own
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pfetl_analytics_studio.analytics import OperationsAnalytics
 from pfetl_analytics_studio.analytics.operations_models import (
@@ -33,12 +33,15 @@ from pfetl_analytics_studio.reports.models import (
     TableBlock,
     TitleBlock,
 )
+from pfetl_analytics_studio.reports.registry_core import (
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
+)
 from pfetl_analytics_studio.semantic import FilterField, FilterSet, PeriodPreset, PeriodRequest
 from pfetl_analytics_studio.ui import build_ops_forensic_workers_figure
 from pfetl_analytics_studio.ui.theme import StudioColor
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry, ReportSourceContext
 
 
 def _first_filter_str(ctx: ReportSourceContext, field: FilterField) -> str | None:
@@ -494,11 +497,6 @@ RUN_FORENSIC_DEF = ReportDefinition(
 
 def register_forensic_sources(registry: ReportRegistry) -> None:
     """Register `run_forensic` definition and its `forensic.*` block sources."""
-    from pfetl_analytics_studio.reports.registry import (  # noqa: PLC0415
-        RegisteredBlockSource,
-        ReportSourceKind,
-    )
-
     registry.register_source(
         RegisteredBlockSource(
             source_id="forensic.kpis",

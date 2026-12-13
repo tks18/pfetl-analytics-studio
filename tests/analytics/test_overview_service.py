@@ -9,11 +9,13 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import duckdb
 
 from pfetl_analytics_studio.analytics import OverviewService
 from pfetl_analytics_studio.data import DuckDBReader, PFETLCatalog, QueryCache
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (
+    ComparisonMode,
     FilterField,
     FilterOperator,
     FilterSet,
@@ -22,56 +24,41 @@ from pfetl_analytics_studio.semantic import (
     PeriodRequest,
     PeriodResolver,
 )
+from tests.conftest import clone_profile_from_template
 from tests.fixtures.build_fixture_databases import (
-    create_full_atlas_databases,
     seed_overview_gold_tables,
 )
 
 
 def _build_profile_dir(
     tmp_path: Path,
+    full_atlas_template_dbs: tuple[Path, Path],
     *,
     include_fire: bool = True,
     include_tax_fy_2026: bool = True,
     tax_incomplete: bool = True,
 ) -> PFETLProfile:
     """Create an isolated complete PFETL profile with seeded Overview Gold marts."""
-    base_dir = tmp_path / "outputs"
-    duck_path, cp_path = create_full_atlas_databases(base_dir)
+    prof = clone_profile_from_template(
+        full_atlas_template_dbs,
+        tmp_path,
+        label="Overview Test",
+    )
     seed_overview_gold_tables(
-        duck_path,
+        prof.duckdb_path,
         include_fire=include_fire,
         include_tax_fy_2026=include_tax_fy_2026,
         tax_incomplete=tax_incomplete,
     )
-    settings_path = tmp_path / "settings.toml"
-    settings_path.write_text(
-        f"""
-[database]
-target_db_base_path = "{base_dir.as_posix()}"
-target_db_name = "{duck_path.name}"
-raw_document_store_name = "{cp_path.name}"
-disable_file_discoverer = false
-
-[observability]
-logs_directory = "logs/runs"
-""",
-        encoding="utf-8",
-    )
-    rules_path = tmp_path / "rules.toml"
-    rules_path.write_text('DEFAULT_CURRENCY_ID = "INR_INR"\n', encoding="utf-8")
-    loaded = PFETLProfile.load(settings_path, rules_path, label="Overview Test")
-    assert loaded.profile is not None
-    return loaded.profile
+    return prof
 
 
 @pytest.fixture(scope="module")
-def _cached_overview_dbs(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
-    """Create module-scoped seeded databases to clone quickly per test."""
-    base_dir = tmp_path_factory.mktemp("overview_base")
-    duck_path, cp_path = create_full_atlas_databases(base_dir)
-    seed_overview_gold_tables(duck_path)
-    return duck_path, cp_path
+def _cached_overview_dbs(
+    seeded_overview_template_dbs: tuple[Path, Path],
+) -> tuple[Path, Path]:
+    """Reuse session-scoped seeded Overview databases for fast per-test cloning."""
+    return seeded_overview_template_dbs
 
 
 @pytest.fixture
@@ -227,11 +214,15 @@ def test_overview_custom_3m_sums_flows_and_preserves_latest_stocks(
     assert len(snap.cashflow_series) == 3
 
 
-def test_overview_fy_filter_missing_rows_lock_and_no_run(tmp_path: Path) -> None:
+def test_overview_fy_filter_missing_rows_lock_and_no_run(
+    tmp_path: Path,
+    full_atlas_template_dbs: tuple[Path, Path],
+) -> None:
     """Verify FY filter selection, unavailable missing rows, lock guard, and no-run handling."""
     # 1. Missing FIRE and missing FY 2026-27 Tax -> unavailable (never zero), plus FY filter to 2025-26
     prof = _build_profile_dir(
         tmp_path / "missing_rows",
+        full_atlas_template_dbs,
         include_fire=False,
         include_tax_fy_2026=False,
         tax_incomplete=False,
@@ -295,3 +286,171 @@ def test_overview_module_never_touches_bronze_or_ui() -> None:
             assert not node.module.startswith(
                 ("nicegui", "pfetl_analytics_studio.ui", "personal_finance_etl")
             )
+
+
+
+def test_overview_filtered_totals_signed_and_untruncated(overview_profile: PFETLProfile) -> None:
+    """STUDIO-02: Filtered income/expense sum all signed rows without LIMIT 10 or HAVING > 0."""
+    dcon = duckdb.connect(str(overview_profile.duckdb_path))
+    try:
+        dcon.execute("DELETE FROM gold.cashflow_income_breakdown;")
+        for i in range(12):
+            dcon.execute(
+                "INSERT INTO gold.cashflow_income_breakdown VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                (
+                    date(2026, 10, 1),
+                    date(2026, 10, 31),
+                    "2026-10",
+                    f"Income Cat {i}",
+                    "Active",
+                    True,
+                    False,
+                    False,
+                    100.0,
+                ),
+            )
+        dcon.execute(
+            "INSERT INTO gold.cashflow_income_breakdown VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+            (
+                date(2026, 10, 1),
+                date(2026, 10, 31),
+                "2026-10",
+                "Income Correction",
+                "Active",
+                True,
+                False,
+                False,
+                -50.0,
+            ),
+        )
+        dcon.execute("DELETE FROM gold.cashflow_expense_breakdown;")
+        for i in range(12):
+            dcon.execute(
+                "INSERT INTO gold.cashflow_expense_breakdown VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
+                (
+                    date(2026, 10, 1),
+                    date(2026, 10, 31),
+                    "2026-10",
+                    f"Expense Cat {i}",
+                    "Living",
+                    "Variable",
+                    True,
+                    100.0,
+                ),
+            )
+        dcon.execute(
+            "INSERT INTO gold.cashflow_expense_breakdown VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
+            (
+                date(2026, 10, 1),
+                date(2026, 10, 31),
+                "2026-10",
+                "Expense Rebate",
+                "Living",
+                "Variable",
+                True,
+                -50.0,
+            ),
+        )
+    finally:
+        dcon.close()
+
+    period = PeriodResolver(DuckDBReader(overview_profile)).resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 31),
+        )
+    )
+    flt = FilterSet(
+        filters=(
+            FilterSpec(field=FilterField.INCOME_GROUP, operator=FilterOperator.EQ, value="Active"),
+            FilterSpec(field=FilterField.EXPENSE_GROUP, operator=FilterOperator.EQ, value="Living"),
+        )
+    )
+    snap = OverviewService.get_snapshot(overview_profile, period, filters=flt)
+    kmap = {k.kpi_id: k for k in snap.primary_kpis}
+    assert kmap["total_income"].value == pytest.approx(1150.0)
+    assert kmap["total_expense"].value == pytest.approx(1150.0)
+
+    # Verified empty selection -> 0.0 (not global)
+    empty_flt = FilterSet(
+        filters=(
+            FilterSpec(
+                field=FilterField.INCOME_GROUP, operator=FilterOperator.EQ, value="NoSuchGroup"
+            ),
+            FilterSpec(
+                field=FilterField.EXPENSE_GROUP, operator=FilterOperator.EQ, value="NoSuchGroup"
+            ),
+        )
+    )
+    snap_empty = OverviewService.get_snapshot(overview_profile, period, filters=empty_flt)
+    emap = {k.kpi_id: k for k in snap_empty.primary_kpis}
+    assert emap["total_income"].value == pytest.approx(0.0)
+    assert emap["total_expense"].value == pytest.approx(0.0)
+
+    # Missing source table -> unavailable (not global)
+    dcon = duckdb.connect(str(overview_profile.duckdb_path))
+    try:
+        dcon.execute("DROP TABLE gold.cashflow_income_breakdown;")
+    finally:
+        dcon.close()
+    snap_missing = OverviewService.get_snapshot(overview_profile, period, filters=flt)
+    mmap = {k.kpi_id: k for k in snap_missing.primary_kpis}
+    assert mmap["total_income"].available is False
+    assert mmap["total_income"].value is None
+
+
+def test_overview_partial_month_and_unclamped_nullable_fx(overview_profile: PFETLProfile) -> None:
+    """STUDIO-05 & STUDIO-06: Partial-month suppresses deltas; FX >100% and NULL preserved."""
+    # Partial historical month Oct 1-10 with comparison enabled
+    partial_period = PeriodResolver(DuckDBReader(overview_profile)).resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 10),
+            comparison_mode=ComparisonMode.PREVIOUS_PERIOD,
+        )
+    )
+    snap = OverviewService.get_snapshot(overview_profile, partial_period)
+    pmap = {k.kpi_id: k for k in snap.primary_kpis}
+    assert pmap["market_net_worth"].delta_value is None
+    assert pmap["total_income"].delta_value is None
+    assert "partial window" in pmap["market_net_worth"].subtitle.lower()
+    assert pmap["savings_rate"].label == "Latest Monthly Savings Rate"
+
+    # Unclamped >100% FX and NULL FX
+    dcon = duckdb.connect(str(overview_profile.duckdb_path))
+    try:
+        dcon.execute(
+            'ALTER TABLE gold.core_monthly_fact ADD COLUMN IF NOT EXISTS "Foreign_Exposure_Pct" DOUBLE;'
+        )
+        dcon.execute(
+            'UPDATE gold.core_monthly_fact SET "Foreign_Exposure_Pct" = 1.25 '
+            'WHERE "MONTH_END_DATE" = DATE \'2026-10-31\';'
+        )
+    finally:
+        dcon.close()
+    full_oct = PeriodResolver(DuckDBReader(overview_profile)).resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 31),
+        )
+    )
+    snap_fx = OverviewService.get_snapshot(overview_profile, full_oct)
+    smap = {k.kpi_id: k for k in snap_fx.secondary_kpis}
+    assert smap["foreign_exposure"].available is True
+    assert smap["foreign_exposure"].value == pytest.approx(1.25)
+
+    dcon = duckdb.connect(str(overview_profile.duckdb_path))
+    try:
+        dcon.execute(
+            'UPDATE gold.core_monthly_fact SET "Foreign_Exposure_Pct" = NULL '
+            'WHERE "MONTH_END_DATE" = DATE \'2026-10-31\';'
+        )
+    finally:
+        dcon.close()
+    snap_fx_null = OverviewService.get_snapshot(overview_profile, full_oct)
+    smap_null = {k.kpi_id: k for k in snap_fx_null.secondary_kpis}
+    assert smap_null["foreign_exposure"].available is False
+    assert smap_null["foreign_exposure"].value is None

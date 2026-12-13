@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -203,8 +204,6 @@ def test_export_chart_labels_thinned_and_formatted_across_pptx_and_pdf(tmp_path:
     assert prepared["data"][0]["text"][-1] != ""
 
     # PPTX native chart formatting & thinning
-    from datetime import UTC, datetime
-
     ctx = ReportContext(
         profile_id="test",
         pfetl_run_id="run-1",

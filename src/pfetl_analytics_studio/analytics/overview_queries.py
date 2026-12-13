@@ -653,6 +653,105 @@ def query_expense_breakup(
     return tuple(points)
 
 
+def query_filtered_income_total(
+    duck_reader: DuckDBQueryPort,
+    start_date: date,
+    end_date: date,
+    *,
+    filters: FilterSet,
+) -> float | None:
+    """Return complete signed filtered income sum from `gold.cashflow_income_breakdown`."""
+    if not table_exists(duck_reader, "gold", "cashflow_income_breakdown"):
+        return None
+    if not table_has_column(
+        duck_reader, "gold", "cashflow_income_breakdown", "Total_Monthly_Income"
+    ):
+        return None
+    sub_filter = slice_filters(filters, _INCOME_FILTER_MAP)
+    where_extra, f_params = compile_filter_clause(sub_filter, _INCOME_FILTER_MAP)
+    row = duck_reader.fetch_one(
+        f"""
+        SELECT COALESCE(SUM("Total_Monthly_Income"), 0.0) AS total_amt
+        FROM gold.cashflow_income_breakdown
+        WHERE "MONTH_END_DATE" >= ? AND "MONTH_START_DATE" <= ?
+          AND ({where_extra});
+        """,
+        [start_date, end_date, *f_params],
+    )
+    if row is None:
+        return None
+    val = as_float(row.get("total_amt"))
+    return 0.0 if val is None else val
+
+
+def query_filtered_expense_total(
+    duck_reader: DuckDBQueryPort,
+    start_date: date,
+    end_date: date,
+    *,
+    filters: FilterSet,
+) -> float | None:
+    """Return complete signed filtered expense sum from `gold.cashflow_expense_breakdown`."""
+    if not table_exists(duck_reader, "gold", "cashflow_expense_breakdown"):
+        return None
+    if not table_has_column(
+        duck_reader, "gold", "cashflow_expense_breakdown", "Total_Monthly_Spend"
+    ):
+        return None
+    sub_filter = slice_filters(filters, _EXPENSE_FILTER_MAP)
+    where_extra, f_params = compile_filter_clause(sub_filter, _EXPENSE_FILTER_MAP)
+    row = duck_reader.fetch_one(
+        f"""
+        SELECT COALESCE(SUM("Total_Monthly_Spend"), 0.0) AS total_amt
+        FROM gold.cashflow_expense_breakdown
+        WHERE "MONTH_END_DATE" >= ? AND "MONTH_START_DATE" <= ?
+          AND ({where_extra});
+        """,
+        [start_date, end_date, *f_params],
+    )
+    if row is None:
+        return None
+    val = as_float(row.get("total_amt"))
+    return 0.0 if val is None else val
+
+
+def query_filtered_portfolio_total(
+    duck_reader: DuckDBQueryPort,
+    end_date: date,
+    *,
+    filters: FilterSet,
+) -> tuple[float | None, date | None]:
+    """Return complete filtered portfolio valuation and closing date from `gold.investment_by_class`."""
+    if not table_exists(duck_reader, "gold", "investment_by_class"):
+        return None, None
+    if not table_has_column(
+        duck_reader, "gold", "investment_by_class", "INSTRUMENT_CLASS"
+    ) or not table_has_column(duck_reader, "gold", "investment_by_class", "Total_Current_Value"):
+        return None, None
+    date_row = duck_reader.fetch_one(
+        'SELECT MAX("Closing_Date") AS c_dt FROM gold.investment_by_class WHERE "Closing_Date" <= ?;',
+        (end_date,),
+    )
+    target_dt = as_date(date_row["c_dt"]) if date_row else None
+    if target_dt is None:
+        return None, None
+    sub_filter = slice_filters(filters, _PORTFOLIO_CLASS_FILTER_MAP)
+    where_extra, f_params = compile_filter_clause(sub_filter, _PORTFOLIO_CLASS_FILTER_MAP)
+    row = duck_reader.fetch_one(
+        f"""
+        SELECT COALESCE(SUM("Total_Current_Value"), 0.0) AS total_amt
+        FROM gold.investment_by_class
+        WHERE "Closing_Date" = ?
+          AND ({where_extra});
+        """,
+        [target_dt, *f_params],
+    )
+    if row is None:
+        return None, target_dt
+    val = as_float(row.get("total_amt"))
+    return (0.0 if val is None else val), target_dt
+
+
 def query_asset_class_mix(
     duck_reader: DuckDBQueryPort,
     end_date: date,

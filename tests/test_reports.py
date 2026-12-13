@@ -65,7 +65,6 @@ from pfetl_analytics_studio.state import (
     SqlDatasource,
     StudioStateStore,
 )
-from tests.fixtures.build_fixture_databases import seed_overview_gold_tables
 
 
 def test_report_registry_rejects_duplicate_ids() -> None:
@@ -121,11 +120,11 @@ def test_report_definition_json_roundtrip_in_studio_sqlite(
 
 
 def test_report_service_renders_fixture_in_exact_order_and_pins_provenance(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
 ) -> None:
     """ReportService preserves block order, pins run snapshots, and replays Saved Views."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     session = AppSessionManager(initial_profile=profile_with_full_atlas)
     app_ctx = session.ensure_hydrated()
     state_db = tmp_path / "studio_reports.sqlite"
@@ -209,11 +208,11 @@ def test_report_service_renders_fixture_in_exact_order_and_pins_provenance(
 
 
 def test_missing_saved_view_and_unknown_source_produce_broken_blocks_unless_required(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
 ) -> None:
     """Missing saved views/sources degrade to RenderedBrokenBlock + warning unless required=True."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     state_db = tmp_path / "studio_missing.sqlite"
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)
@@ -244,11 +243,11 @@ def test_missing_saved_view_and_unknown_source_produce_broken_blocks_unless_requ
 
 
 def test_reports_page_renders_headless(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
 ) -> None:
     """Reports page constructs Built-in/Custom catalog and Preview pane without errors."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     state_db = tmp_path / "studio_ui.sqlite"
 
@@ -452,11 +451,13 @@ def test_exporter_pptx_builds_editable_16_9_deck_and_records_history(tmp_path: P
 
 
 def test_prebuilt_monthly_fy_wealth_reports_render_and_export(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Monthly, FY, and Wealth built-ins render deterministically and export PDF/PPTX/XLSX."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)
 
@@ -495,11 +496,13 @@ def test_prebuilt_monthly_fy_wealth_reports_render_and_export(
 
 
 def test_prebuilt_cashflow_expense_income_reports_render_and_export(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Cashflow, Expense, and Income built-ins render deterministically and export PDF/PPTX/XLSX."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)
 
@@ -525,11 +528,13 @@ def test_prebuilt_cashflow_expense_income_reports_render_and_export(
 
 
 def test_prebuilt_portfolio_performance_currency_reports_render_and_export(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Portfolio, Performance, and Currency built-ins render and export PDF/PPTX/XLSX."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)
 
@@ -555,11 +560,13 @@ def test_prebuilt_portfolio_performance_currency_reports_render_and_export(
 
 
 def test_prebuilt_tax_and_fire_reports_render_and_export(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Investment Tax, Tax Position, and FIRE built-ins render and export PDF/PPTX/XLSX."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)
 
@@ -730,11 +737,13 @@ def _seed_operations_control_plane(cp_path: Path) -> None:
 
 
 def test_prebuilt_operations_forensic_evidence_reports_render_and_export(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Data Health, Run Forensic, and Source Evidence built-ins render and export cleanly."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
     _seed_operations_control_plane(profile_with_full_atlas.control_plane_path)
     app_ctx = AppSessionManager(initial_profile=profile_with_full_atlas).ensure_hydrated()
     service = ReportService(registry=DEFAULT_REPORT_REGISTRY)
@@ -878,11 +887,13 @@ def test_broken_saved_view_and_source_validation() -> None:
 
 
 def test_custom_report_lifecycle_export_and_rerun_across_runs(
-    profile_with_full_atlas: PFETLProfile,
+    profile_with_seeded_overview: PFETLProfile,
     tmp_path: Path,
+    fast_chart_png: None,
 ) -> None:
+    del fast_chart_png
     """Saved custom report previews, exports PDF/PPTX/XLSX, and reruns across PFETL runs."""
-    seed_overview_gold_tables(profile_with_full_atlas.duckdb_path)
+    profile_with_full_atlas = profile_with_seeded_overview
 
     # Seed an earlier historical PFETL run in Control Plane SQLite for rerun comparison.
     con = sqlite3.connect(str(profile_with_full_atlas.control_plane_path))

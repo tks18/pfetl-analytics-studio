@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
-from pathlib import Path
 from typing import Any
 
 import duckdb
 import pytest
+from nicegui import Client, ui
+from nicegui.page import page
 
 from pfetl_analytics_studio.analytics import HouseholdAnalytics, OverviewService
 from pfetl_analytics_studio.app import render_navigation_drawer
@@ -29,39 +30,13 @@ from pfetl_analytics_studio.semantic import (
     PeriodRequest,
     PeriodResolver,
 )
-from tests.fixtures.build_fixture_databases import (
-    create_full_atlas_databases,
-    seed_overview_gold_tables,
-)
-
-
-def _isolated_profile(tmp_path: Path) -> PFETLProfile:
-    base_dir = tmp_path / "outputs"
-    duck_path, cp_path = create_full_atlas_databases(base_dir)
-    seed_overview_gold_tables(duck_path)
-    settings_path = tmp_path / "settings.toml"
-    settings_path.write_text(
-        f"""
-[database]
-target_db_base_path = "{base_dir.as_posix()}"
-target_db_name = "{duck_path.name}"
-raw_document_store_name = "{cp_path.name}"
-disable_file_discoverer = false
-""",
-        encoding="utf-8",
-    )
-    rules_path = tmp_path / "rules.toml"
-    rules_path.write_text('DEFAULT_CURRENCY_ID = "INR_INR"\n', encoding="utf-8")
-    loaded = PFETLProfile.load(settings_path, rules_path, label="Foundation Test")
-    assert loaded.profile is not None
-    return loaded.profile
 
 
 def test_duckdb_session_reuses_single_connection(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    profile_with_seeded_overview: PFETLProfile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Verify `DuckDBReader.session()` opens DuckDB once across multiple snapshot queries."""
-    prof = _isolated_profile(tmp_path)
+    prof = profile_with_seeded_overview
     reader = DuckDBReader(prof)
     open_calls = 0
     orig_connect = duckdb.connect
@@ -80,10 +55,10 @@ def test_duckdb_session_reuses_single_connection(
 
 
 def test_catalog_snapshot_avoids_information_schema_probes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    profile_with_seeded_overview: PFETLProfile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Verify `CatalogSnapshot` answers capability checks without querying `information_schema`."""
-    prof = _isolated_profile(tmp_path)
+    prof = profile_with_seeded_overview
     entries, _ = PFETLCatalog(prof).discover()
     snap = CatalogSnapshot.from_entries(entries)
     assert snap.has_surface("gold.core_monthly_fact") is True
@@ -109,9 +84,11 @@ def test_catalog_snapshot_avoids_information_schema_probes(
     assert ov.state == "ready"
 
 
-def test_historical_run_separation_and_freshness_invalidation(tmp_path: Path) -> None:
+def test_historical_run_separation_and_freshness_invalidation(
+    profile_with_seeded_overview: PFETLProfile,
+) -> None:
     """Verify historical inspection never alters analytical_run_id and new runs invalidate cache."""
-    prof = _isolated_profile(tmp_path)
+    prof = profile_with_seeded_overview
     session = AppSessionManager(initial_profile=prof)
     ctx = session.ensure_hydrated()
     assert ctx.analytical_run_id == "run-latest-002"
@@ -166,13 +143,10 @@ def test_metric_origin_distinguishes_core_and_derived() -> None:
 
 
 def test_household_lazy_tab_skips_expense_on_initial_load(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    profile_with_seeded_overview: PFETLProfile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Verify opening Household executes Income only and zero Expense queries until tab click."""
-    from nicegui import Client
-    from nicegui.page import page
-
-    prof = _isolated_profile(tmp_path)
+    prof = profile_with_seeded_overview
     session = AppSessionManager(initial_profile=prof)
     ctx = session.ensure_hydrated()
     expense_calls = 0
@@ -193,13 +167,10 @@ def test_household_lazy_tab_skips_expense_on_initial_load(
 
 
 def test_household_preserves_active_tab_across_period_and_filter_changes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    profile_with_seeded_overview: PFETLProfile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Verify `active_tabs` persists across period/filter updates and skips unopened Income."""
-    from nicegui import Client
-    from nicegui.page import page
-
-    prof = _isolated_profile(tmp_path)
+    prof = profile_with_seeded_overview
     session = AppSessionManager(initial_profile=prof)
     session.ensure_hydrated()
     session.set_active_tab("household", "expense")
@@ -227,12 +198,11 @@ def test_household_preserves_active_tab_across_period_and_filter_changes(
     assert income_calls == 0
 
 
-def test_sidebar_collapsed_persists_across_period_filter_and_drawer_render(tmp_path: Path) -> None:
+def test_sidebar_collapsed_persists_across_period_filter_and_drawer_render(
+    profile_with_seeded_overview: PFETLProfile,
+) -> None:
     """Verify collapsed icon-rail state survives period/filter/profile updates and renders mini."""
-    from nicegui import Client, ui
-    from nicegui.page import page
-
-    prof = _isolated_profile(tmp_path)
+    prof = profile_with_seeded_overview
     session = AppSessionManager(initial_profile=prof)
     session.ensure_hydrated()
     assert session.context.sidebar_collapsed is False
