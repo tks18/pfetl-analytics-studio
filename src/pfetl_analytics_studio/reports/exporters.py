@@ -14,6 +14,7 @@ Does not own
 from __future__ import annotations
 
 import copy
+import importlib.util
 import io
 import re
 from collections.abc import Sequence
@@ -336,8 +337,6 @@ def _format_compact_chart_value(
 
 def check_static_export_capability() -> tuple[bool, str]:
     """Check whether Kaleido/Chromium static chart export is available."""
-    import importlib.util  # noqa: PLC0415
-
     if importlib.util.find_spec("kaleido") is None:
         return False, "Kaleido static chart rendering package is unavailable."
     return True, "Kaleido static chart rendering available"

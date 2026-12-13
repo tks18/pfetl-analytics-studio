@@ -13,7 +13,7 @@ Does not own
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pfetl_analytics_studio.analytics import InvestmentAnalytics, WealthAnalytics
 from pfetl_analytics_studio.analytics.investments_models import (
@@ -38,13 +38,16 @@ from pfetl_analytics_studio.reports.models import (
     TableBlock,
     TitleBlock,
 )
+from pfetl_analytics_studio.reports.registry_core import (
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
+)
 from pfetl_analytics_studio.semantic import FilterSet, MetricFormat, PeriodPreset, PeriodRequest
 from pfetl_analytics_studio.ui import build_inv_perf_fx_impact_figure
 from pfetl_analytics_studio.ui.formatting import format_currency, format_percent
 from pfetl_analytics_studio.ui.theme import StudioColor
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry, ReportSourceContext
 
 
 def _exec_currency_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
@@ -431,11 +434,6 @@ MULTI_CURRENCY_EXPOSURE_REVIEW_DEF = ReportDefinition(
 
 def register_currency_sources(registry: ReportRegistry) -> None:
     """Register Multi-Currency Exposure Review sources and template."""
-    from pfetl_analytics_studio.reports.registry import (  # noqa: PLC0415
-        RegisteredBlockSource,
-        ReportSourceKind,
-    )
-
     registry.register_source(
         RegisteredBlockSource(
             source_id="currency.kpis",

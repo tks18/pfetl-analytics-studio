@@ -12,12 +12,7 @@ Does not own
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
-from enum import StrEnum
 from typing import Any
-
-from pydantic import BaseModel, ConfigDict
 
 from pfetl_analytics_studio.analytics import OverviewService
 from pfetl_analytics_studio.analytics.overview_models import (
@@ -25,14 +20,19 @@ from pfetl_analytics_studio.analytics.overview_models import (
     NetWorthPoint,
     OverviewSnapshot,
 )
-from pfetl_analytics_studio.context import AppContext
-from pfetl_analytics_studio.data import QueryCache
+from pfetl_analytics_studio.reports.comparison import kpi_items_from_overview_kpis
 from pfetl_analytics_studio.reports.models import (
     RenderedChartBlock,
     RenderedKPIGroupBlock,
     RenderedTableBlock,
-    ReportContext,
-    ReportDefinition,
+)
+from pfetl_analytics_studio.reports.registry_core import (
+    BlockSourceExecutor,
+    DuplicateReportRegistrationError,
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
 )
 from pfetl_analytics_studio.reports.templates import (
     register_cashflow_expense_income_templates,
@@ -43,99 +43,16 @@ from pfetl_analytics_studio.reports.templates import (
 )
 from pfetl_analytics_studio.ui.theme import StudioColor
 
-
-class DuplicateReportRegistrationError(ValueError):
-    """Raised when attempting to register a duplicate report source or template ID."""
-
-
-class ReportSourceKind(StrEnum):
-    """Supported analytical block source categories."""
-
-    KPI_GROUP = "kpi_group"
-    CHART = "chart"
-    TABLE = "table"
-
-
-@dataclass(frozen=True)
-class ReportSourceContext:
-    """Execution parameters passed to a registered analytical block source."""
-
-    app_context: AppContext
-    report_context: ReportContext
-    cache: QueryCache
-    title_override: str = ""
-    max_rows: int = 200
-
-
-BlockSourceExecutor = Callable[
-    [ReportSourceContext, str],
-    RenderedKPIGroupBlock | RenderedChartBlock | RenderedTableBlock,
+__all__ = [
+    "DEFAULT_REPORT_REGISTRY",
+    "BlockSourceExecutor",
+    "DuplicateReportRegistrationError",
+    "RegisteredBlockSource",
+    "ReportRegistry",
+    "ReportSourceContext",
+    "ReportSourceKind",
+    "build_default_report_registry",
 ]
-
-
-class RegisteredBlockSource(BaseModel):
-    """Metadata and callable binding for a single registered report block source."""
-
-    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
-
-    source_id: str
-    kind: ReportSourceKind
-    title: str
-    description: str = ""
-    source_tables: tuple[str, ...] = ()
-    executor: BlockSourceExecutor
-
-
-class ReportRegistry:
-    """Thread-safe registry of analytical block sources and built-in report definitions."""
-
-    def __init__(self) -> None:
-        self._sources: dict[str, RegisteredBlockSource] = {}
-        self._definitions: dict[str, ReportDefinition] = {}
-
-    def register_source(self, source: RegisteredBlockSource) -> None:
-        """Register an analytical block source, rejecting duplicate `source_id`."""
-        if source.source_id in self._sources:
-            raise DuplicateReportRegistrationError(
-                f"Report source '{source.source_id}' is already registered."
-            )
-        self._sources[source.source_id] = source
-
-    def get_source(self, source_id: str) -> RegisteredBlockSource | None:
-        """Return registered block source by `source_id`, or `None` if unknown."""
-        return self._sources.get(source_id)
-
-    def list_sources(
-        self, kind: ReportSourceKind | None = None
-    ) -> tuple[RegisteredBlockSource, ...]:
-        """List all registered block sources, optionally filtered by kind."""
-        items = list(self._sources.values())
-        if kind is not None:
-            items = [s for s in items if s.kind == kind]
-        return tuple(sorted(items, key=lambda s: s.source_id))
-
-    def list_editor_catalog(self) -> dict[ReportSourceKind, tuple[RegisteredBlockSource, ...]]:
-        """Return registered block sources grouped by `ReportSourceKind` for the editor."""
-        return {kind: self.list_sources(kind) for kind in ReportSourceKind}
-
-    def register_definition(self, definition: ReportDefinition) -> None:
-        """Register a built-in/fixture `ReportDefinition`, rejecting duplicate `id`."""
-        if definition.id in self._definitions:
-            raise DuplicateReportRegistrationError(
-                f"Report definition '{definition.id}' is already registered."
-            )
-        self._definitions[definition.id] = definition
-
-    def get_definition(self, definition_id: str) -> ReportDefinition | None:
-        """Return registered `ReportDefinition` by `id`, or `None` if unknown."""
-        return self._definitions.get(definition_id)
-
-    def list_definitions(self, *, builtin_only: bool = False) -> tuple[ReportDefinition, ...]:
-        """List registered report definitions sorted by name."""
-        items = list(self._definitions.values())
-        if builtin_only:
-            items = [d for d in items if d.builtin]
-        return tuple(sorted(items, key=lambda d: d.name))
 
 
 def _load_overview_snapshot(ctx: ReportSourceContext) -> OverviewSnapshot:
@@ -157,10 +74,6 @@ def _load_overview_snapshot(ctx: ReportSourceContext) -> OverviewSnapshot:
 
 def _execute_overview_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
     """Build exporter-neutral KPI items from `OverviewService.get_snapshot`."""
-    from pfetl_analytics_studio.reports.comparison import (  # noqa: PLC0415
-        kpi_items_from_overview_kpis,
-    )
-
     snapshot = _load_overview_snapshot(ctx)
     items = kpi_items_from_overview_kpis(snapshot.primary_kpis, snapshot.currency_id, limit=9)
     return RenderedKPIGroupBlock(

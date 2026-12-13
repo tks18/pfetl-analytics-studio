@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 
 from nicegui import ui
 
@@ -28,9 +28,7 @@ from pfetl_analytics_studio.reports import (
     ReportSourceKind,
     validate_report_draft,
 )
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.editor import EditorBlockType
+from pfetl_analytics_studio.reports.editor import EditorBlockType  # pylint: disable=unused-import
 from pfetl_analytics_studio.semantic import (
     FilterField,
     FilterOperator,

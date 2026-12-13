@@ -12,7 +12,7 @@ Does not own
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pfetl_analytics_studio.analytics import InvestmentAnalytics
 from pfetl_analytics_studio.analytics.investments_models import AllocationDimension
@@ -30,6 +30,12 @@ from pfetl_analytics_studio.reports.models import (
     TableBlock,
     TitleBlock,
 )
+from pfetl_analytics_studio.reports.registry_core import (
+    RegisteredBlockSource,
+    ReportRegistry,
+    ReportSourceContext,
+    ReportSourceKind,
+)
 from pfetl_analytics_studio.semantic import FilterSet, PeriodPreset, PeriodRequest
 from pfetl_analytics_studio.ui import (
     build_inv_perf_alpha_trend_figure,
@@ -37,9 +43,6 @@ from pfetl_analytics_studio.ui import (
     build_inv_perf_segment_alpha_figure,
 )
 from pfetl_analytics_studio.ui.theme import StudioColor
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry, ReportSourceContext
 
 
 def _exec_performance_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
@@ -363,11 +366,6 @@ INVESTMENT_PERFORMANCE_BENCHMARK_DEF = ReportDefinition(
 
 def register_performance_sources(registry: ReportRegistry) -> None:
     """Register Investment Performance & Benchmark sources and template."""
-    from pfetl_analytics_studio.reports.registry import (  # noqa: PLC0415
-        RegisteredBlockSource,
-        ReportSourceKind,
-    )
-
     registry.register_source(
         RegisteredBlockSource(
             source_id="performance.kpis",

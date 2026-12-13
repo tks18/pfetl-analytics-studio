@@ -11,8 +11,7 @@ Does not own
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
+from pfetl_analytics_studio.reports.registry_core import ReportRegistry
 from pfetl_analytics_studio.reports.templates.cashflow import (
     CASHFLOW_BUDGET_REVIEW_DEF,
     register_cashflow_sources,
@@ -73,9 +72,6 @@ from pfetl_analytics_studio.reports.templates.wealth import (
     NET_WORTH_WEALTH_ATTRIBUTION_DEF,
     register_wealth_sources,
 )
-
-if TYPE_CHECKING:
-    from pfetl_analytics_studio.reports.registry import ReportRegistry
 
 
 def register_monthly_fy_wealth_templates(registry: ReportRegistry) -> None:

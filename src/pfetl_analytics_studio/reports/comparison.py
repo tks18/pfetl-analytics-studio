@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from pfetl_analytics_studio.reports.models import ReportKpiItem
 from pfetl_analytics_studio.semantic import (
     ComparisonMode,
     MetricFormat,
@@ -105,8 +106,6 @@ def kpi_items_from_overview_kpis(
     limit: int = 12,
 ) -> list[Any]:
     """Convert `OverviewKPI`-like objects into rich `ReportKpiItem` instances."""
-    from pfetl_analytics_studio.reports.models import ReportKpiItem  # noqa: PLC0415
-
     items: list[ReportKpiItem] = []
     for kpi in list(kpis)[:limit]:
         delta_text = ""
