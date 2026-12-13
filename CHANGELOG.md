@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.2.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.2.2...1.2.3) (2026-12-13)
+
+
+### Bug Fixes 🛠
+
+* **investments,charts:** resolve XIRR and benchmark in alpha gauge ([d0ea4e5](https://github.com/tks18/pfetl-analytics-studio/commit/d0ea4e550e16b8dacc23b1303568b853e753b1d0))
+
 ### [1.2.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.2.1...1.2.2) (2026-12-13)
 
 
