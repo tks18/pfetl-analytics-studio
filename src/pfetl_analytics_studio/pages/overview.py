@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from nicegui import run, ui
 
@@ -12,14 +13,18 @@ from pfetl_analytics_studio.data import QueryCache
 from pfetl_analytics_studio.semantic import MetricFormat
 from pfetl_analytics_studio.ui import (
     BadgeTone,
+    SankeyLink,
+    SankeyNode,
     StudioColor,
     build_asset_class_mix_figure,
     build_cashflow_efficiency_figure,
     build_category_breakup_figure,
     build_deployment_flow_figure,
     build_fire_trajectory_figure,
+    build_gauge_bullet_figure,
     build_net_worth_attribution_figure,
     build_portfolio_return_figure,
+    build_sankey_figure,
     build_wealth_asset_split_figure,
     chart_panel,
     empty_state_panel,
@@ -221,6 +226,85 @@ def _render_attribution_bridge(snapshot: OverviewSnapshot) -> None:
                     )
 
 
+def _build_overview_money_flow_sankey(snapshot: OverviewSnapshot) -> dict[str, Any] | None:
+    """Build personalized Income → Core/Non-Core/Savings → Portfolio Allocation Sankey."""
+    inc_items = [pt for pt in snapshot.income_breakup if pt.amount > 0][:5]
+    exp_items = [pt for pt in snapshot.expense_breakup if pt.amount > 0]
+    if not inc_items or not exp_items:
+        return None
+    total_inc = sum(pt.amount for pt in inc_items)
+    core_exp = sum(
+        pt.amount
+        for pt in exp_items
+        if "core" in pt.bucket.lower() and "non" not in pt.bucket.lower()
+    )
+    noncore_exp = sum(pt.amount for pt in exp_items if "non" in pt.bucket.lower())
+    other_exp = max(0.0, sum(pt.amount for pt in exp_items) - core_exp - noncore_exp)
+    deployed = sum(max(0.0, pt.deployed or 0.0) for pt in snapshot.cashflow_series[-3:]) / max(
+        1, min(3, len(snapshot.cashflow_series))
+    )
+    nodes: list[SankeyNode] = []
+    links: list[SankeyLink] = []
+    for pt in inc_items:
+        nodes.append(SankeyNode(label=pt.label, color="#34D399"))
+    pool_idx = len(nodes)
+    nodes.append(SankeyNode(label="Total Inflow Pool", color="#60A5FA"))
+    for i, pt in enumerate(inc_items):
+        links.append(
+            SankeyLink(source=i, target=pool_idx, value=pt.amount, color="rgba(52, 211, 153, 0.28)")
+        )
+
+    out_targets: list[tuple[str, float, str, str]] = []
+    if core_exp > 0:
+        out_targets.append(("Core Essentials", core_exp, "#F59E0B", "rgba(245, 158, 11, 0.28)"))
+    if noncore_exp > 0:
+        out_targets.append(
+            ("Non-Core Lifestyle", noncore_exp, "#F472B6", "rgba(244, 114, 182, 0.28)")
+        )
+    if other_exp > 0:
+        out_targets.append(("Other Outflows", other_exp, "#94A3B8", "rgba(148, 163, 184, 0.28)"))
+    total_exp = core_exp + noncore_exp + other_exp
+    net_retained = max(0.0, total_inc - total_exp)
+    if net_retained > 0:
+        out_targets.append(
+            ("Net Retained & Invested", net_retained, "#38BDF8", "rgba(56, 189, 248, 0.30)")
+        )
+    elif deployed > 0:
+        out_targets.append(
+            ("Capital Deployed (3M Avg)", deployed, "#38BDF8", "rgba(56, 189, 248, 0.30)")
+        )
+
+    for lbl, amt, col, lcol in out_targets:
+        t_idx = len(nodes)
+        nodes.append(SankeyNode(label=lbl, color=col))
+        links.append(SankeyLink(source=pool_idx, target=t_idx, value=amt, color=lcol))
+
+    return build_sankey_figure(nodes, links, currency_id=snapshot.currency_id, height=340)
+
+
+def _build_overview_fire_gauge(snapshot: OverviewSnapshot) -> dict[str, Any] | None:
+    """Build FI Coverage vs 100% Target gauge from latest FIRE point."""
+    if not snapshot.fire_series:
+        return None
+    latest = snapshot.fire_series[-1]
+    if latest.fi_coverage is None:
+        return None
+    cov_pct = float(latest.fi_coverage) * 100.0
+    mc_txt = (
+        f" · MC {format_percent(latest.success_probability, decimals=0)}"
+        if latest.success_probability is not None
+        else ""
+    )
+    return build_gauge_bullet_figure(
+        cov_pct,
+        title=f"FI Coverage vs 100% Target{mc_txt}",
+        max_value=max(100.0, round(cov_pct * 1.15, 0)),
+        target_value=100.0,
+        suffix="%",
+        height=340,
+    )
+
+
 def _render_health_footer(snapshot: OverviewSnapshot) -> None:
     """Render compact single-row PFETL Control Plane & Meta freshness strip."""
     rh = snapshot.run_health
@@ -283,6 +367,33 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
     _render_kpi_strip(snapshot.secondary_kpis, snapshot.currency_id, compact=True)
 
     _render_attribution_bridge(snapshot)
+
+    sankey_fig = _build_overview_money_flow_sankey(snapshot)
+    fire_gauge = _build_overview_fire_gauge(snapshot)
+    if sankey_fig and fire_gauge:
+        with ui.element("div").classes("studio-chart-grid"):
+            chart_panel(
+                "Personal Money Flow Sankey",
+                f"How your {snapshot.period_label} income flows into Core, Non-Core & Retained Capital",
+                sankey_fig,
+                source_caption="Source: gold.cashflow_income_breakdown + gold.cashflow_expense_breakdown",
+                drill_route="/household",
+            )
+            chart_panel(
+                "Financial Independence Progress Gauge",
+                "Current FI Coverage against 100% Target with Monte Carlo success context",
+                fire_gauge,
+                source_caption="Source: gold.wealth_fire_analytics",
+                drill_route="/fire",
+            )
+    elif sankey_fig:
+        chart_panel(
+            "Personal Money Flow Sankey",
+            f"How your {snapshot.period_label} income streams flow into Core Essentials, Non-Core Lifestyle & Retained Capital",
+            sankey_fig,
+            source_caption="Source: gold.cashflow_income_breakdown + gold.cashflow_expense_breakdown",
+            drill_route="/household",
+        )
 
     ui.label("Net Worth Split by Asset Group (Market vs Book)").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
