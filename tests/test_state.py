@@ -6,10 +6,14 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
+from pfetl_analytics_studio.context import AppSessionManager
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.state import (
     CURRENT_SCHEMA_VERSION,
     SavedViewKind,
+    SqlDatasource,
     StudioStateStore,
 )
 
@@ -128,8 +132,6 @@ def test_save_pin_rename_profile_and_session_clear(
     valid_rules_path: Path,
 ) -> None:
     """Verify saved profile pinning, renaming, and `AppSessionManager.clear_profile()`."""
-    from pfetl_analytics_studio.context import AppSessionManager
-
     db_file = tmp_path / "profiles_v2.sqlite"
     res = PFETLProfile.load(valid_settings_path, valid_rules_path, label="Initial")
     assert res.profile is not None
@@ -162,10 +164,6 @@ def test_saved_views_crud_duplicate_rejection_and_no_result_blobs(
     valid_rules_path: Path,
 ) -> None:
     """Verify schema v3 `saved_views` CRUD, unique names per profile, and no result blobs."""
-    import pytest
-
-    from pfetl_analytics_studio.state import SavedViewKind, SqlDatasource
-
     db_file = tmp_path / "saved_views_v3.sqlite"
     res = PFETLProfile.load(valid_settings_path, valid_rules_path, label="Views Test")
     assert res.profile is not None

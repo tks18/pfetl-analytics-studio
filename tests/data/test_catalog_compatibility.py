@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import sqlite3
 
 import duckdb
@@ -18,6 +19,7 @@ from pfetl_analytics_studio.data.catalog import (
 from pfetl_analytics_studio.data.errors import ControlPlaneState, WarehouseState
 from pfetl_analytics_studio.data.log_reader import ArchivedLogReader, LogSource
 from pfetl_analytics_studio.profile import PFETLProfile, ProfileDriftStatus
+from tests.fixtures.build_fixture_databases import create_full_atlas_databases
 
 
 def test_authoritative_atlas_covers_all_82_surfaces() -> None:
@@ -195,9 +197,24 @@ def test_run_provenance_empty_and_corrupt_snapshot_handling(
 
 
 def test_profile_drift_evaluation_states(
-    profile_with_full_atlas: PFETLProfile,
+    tmp_path: Path,
 ) -> None:
     """Verify MATCH, DRIFTED, and UNVERIFIED_DEFAULTS against latest snapshots."""
+    base_dir = tmp_path / "drift_outputs"
+    duck_path, cp_path = create_full_atlas_databases(base_dir)
+    s_path = tmp_path / "drift_settings.toml"
+    r_path = tmp_path / "drift_rules.toml"
+    s_path.write_text(
+        f'[database]\ntarget_db_base_path = "{base_dir.as_posix()}"\n'
+        f'target_db_name = "{duck_path.name}"\n'
+        f'raw_document_store_name = "{cp_path.name}"\n'
+        "disable_file_discoverer = false\n[observability]\nlogs_directory = 'logs/runs'\n",
+        encoding="utf-8",
+    )
+    r_path.write_text('DEFAULT_CURRENCY_ID = "INR_INR"\n', encoding="utf-8")
+    profile_with_full_atlas = PFETLProfile.load(s_path, r_path).profile
+    assert profile_with_full_atlas is not None
+
     catalog = PFETLCatalog(profile_with_full_atlas)
     prov = catalog.get_latest_provenance()
     assert prov is not None
