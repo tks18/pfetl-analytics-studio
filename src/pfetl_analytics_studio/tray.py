@@ -25,9 +25,11 @@ from pfetl_analytics_studio.server import (
     StudioServerConfig,
     append_startup_log,
     is_runtime_metadata_live,
+    probe_healthz,
     read_runtime_metadata,
     remove_runtime_metadata,
     studio_log_dir,
+    validate_startup_preflight,
 )
 
 _MUTEX_NAME = "Local\\PFETLAnalyticsStudioTray"
@@ -242,8 +244,6 @@ class StudioTrayController:
                     raw_port = meta.get("port")
                     raw_pid = meta.get("pid")
                     if isinstance(raw_port, int) and isinstance(raw_pid, int):
-                        from pfetl_analytics_studio.server import probe_healthz
-
                         payload = probe_healthz(
                             str(meta.get("host") or self.config.host),
                             raw_port,
@@ -411,6 +411,12 @@ def run_tray(
 ) -> int:
     """Launch the single-instance system tray host and manage the local Studio server."""
     cfg = config or StudioServerConfig()
+    try:
+        validate_startup_preflight(cfg)
+    except Exception as exc:  # noqa: BLE001
+        append_startup_log(f"tray preflight failed: {exc}")
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
     mutex_handle = _acquire_single_instance_mutex()
     if mutex_handle is None:
         meta = read_runtime_metadata(default_runtime_file())
