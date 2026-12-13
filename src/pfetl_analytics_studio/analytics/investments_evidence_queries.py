@@ -331,10 +331,39 @@ def query_trace_lineage(
     realized_event_id: str,
 ) -> TradeLineageTrace | None:
     """Trace exact IDs: Realized Event -> Sale -> Lot -> Purchase."""
-    rows, _ = query_realized_events(duck_reader, RealizedEventFilter())
-    ev = next((r for r in rows if r.realized_event_id == realized_event_id), None)
-    if ev is None:
+    if not table_exists(duck_reader, "silver", "fact_investment_realized_events"):
         return None
+    raw_ev = duck_reader.fetch_one(
+        'SELECT * FROM silver.fact_investment_realized_events WHERE "Realized_Event_ID" = ? LIMIT 1;',
+        (realized_event_id,),
+    )
+    if raw_ev is None:
+        return None
+    ev = RealizedEventRow(
+        realized_event_id=str(raw_ev.get("Realized_Event_ID") or realized_event_id),
+        sale_id=str(raw_ev.get("Sale_ID") or ""),
+        lot_id=str(raw_ev.get("Lot_ID") or ""),
+        purchase_id=str(raw_ev.get("Purchase_ID") or ""),
+        isin=str(raw_ev.get("ISIN") or ""),
+        instrument_name=str(raw_ev.get("INSTRUMENT_NAME") or ""),
+        currency_id=str(raw_ev.get("Currency_ID") or "INR_INR"),
+        acquisition_date=as_date(raw_ev.get("Acquisition_Date")),
+        disposal_date=as_date(raw_ev.get("Disposal_Date")),
+        fy=str(raw_ev.get("FY") or ""),
+        quantity_disposed=as_float(raw_ev.get("Quantity_Disposed")) or 0.0,
+        acquisition_price=as_float(raw_ev.get("Acquisition_Price")) or 0.0,
+        disposed_cost_basis=as_float(raw_ev.get("Disposed_Cost_Basis")) or 0.0,
+        sale_price=as_float(raw_ev.get("Sale_Price")) or 0.0,
+        sale_proceeds=as_float(raw_ev.get("Sale_Proceeds")) or 0.0,
+        realized_gain_loss=as_float(raw_ev.get("Realized_Gain_Loss")) or 0.0,
+        holding_type=str(raw_ev.get("Holding_Type") or "STCG"),
+        tax_type=str(raw_ev.get("Tax_Type") or ""),
+        tax_subtype=str(raw_ev.get("Tax_Subtype") or ""),
+        asset_pnl=as_float(raw_ev.get("Asset_PnL")),
+        forex_pnl=as_float(raw_ev.get("Forex_PnL")),
+        applied_rate=as_float(raw_ev.get("Applied_Rate")),
+        estimated_tax=as_float(raw_ev.get("Estimated_Tax")) or 0.0,
+    )
 
     missing: list[str] = []
     sale_rec: dict[str, Any] | None = None

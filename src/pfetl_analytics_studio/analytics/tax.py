@@ -186,7 +186,12 @@ class TaxAnalytics:
         if cache is None:
             return _execute()
         key = build_cache_key(
-            "tax_fy_summary", profile.profile_id, active_run_id, None, None, {"fy": fy or ""}
+            "tax_fy_summary",
+            profile.profile_id,
+            active_run_id,
+            period_context,
+            None,
+            {"fy": fy or ""},
         )
         cached = cache.get(key)
         if isinstance(cached, TaxFYSummarySnapshot):

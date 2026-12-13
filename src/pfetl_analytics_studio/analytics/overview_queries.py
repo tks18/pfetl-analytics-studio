@@ -832,7 +832,7 @@ def query_wealth_aggregates(
     target_dt = as_date(date_row["m_end"]) if date_row else None
     if target_dt is None:
         return None
-    return duck_reader.fetch_one(
+    row = duck_reader.fetch_one(
         """
         SELECT
             TRY_CAST("MONTH_END_DATE" AS DATE) AS m_end,
@@ -847,6 +847,20 @@ def query_wealth_aggregates(
         """,
         (target_dt,),
     )
+    if row is None:
+        return None
+    result = dict(row)
+    if table_exists(duck_reader, "gold", "core_monthly_fact") and table_has_column(
+        duck_reader, "gold", "core_monthly_fact", "Total_Net_Worth_Market"
+    ):
+        ath_row = duck_reader.fetch_one(
+            'SELECT MAX("Total_Net_Worth_Market") AS portfolio_ath '
+            'FROM gold.core_monthly_fact WHERE TRY_CAST("MONTH_END_DATE" AS DATE) <= ?;',
+            (target_dt,),
+        )
+        if ath_row is not None and ath_row.get("portfolio_ath") is not None:
+            result["portfolio_ath"] = ath_row["portfolio_ath"]
+    return result
 
 
 def query_wealth_asset_split(

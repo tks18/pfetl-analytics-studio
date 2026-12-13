@@ -280,8 +280,8 @@ def _compile_where(query: HouseholdTransactionQuery) -> tuple[str, list[Any]]:
         clauses.append("tx_date <= ?")
         params.append(query.end_date)
     if query.asset_id:
-        clauses.append("asset_id = ?")
-        params.append(query.asset_id)
+        clauses.append("(asset_id = ? OR COALESCE(to_asset_id, '') = ?)")
+        params.extend((query.asset_id, query.asset_id))
     if query.category_name:
         clauses.append("category_name = ?")
         params.append(query.category_name)
