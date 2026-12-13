@@ -480,6 +480,7 @@ def chart_panel(
     figure: dict[str, Any] | None,
     *,
     source_caption: str,
+    explanation: str | None = None,
     drill_route: str | None = None,
     empty_message: str = "No observations available inside this horizon.",
     interaction_mode: ChartInteractionMode = "cockpit",
@@ -551,14 +552,26 @@ def chart_panel(
             )
         ):
             ui.label(source_caption)
+            tip_body = explanation or subtitle
+            tip_text = (
+                f"{title}\n{tip_body}\n{source_caption}"
+                if tip_body
+                else f"{title}\n{source_caption}"
+            )
+            tip_body = explanation or subtitle
+            tip_text = (
+                f"{title}\n{tip_body}\n{source_caption}"
+                if tip_body
+                else f"{title}\n{source_caption}"
+            )
             with (
-                ui.icon("info_outline", size="15px")
-                .classes("cursor-help")
+                ui.row()
+                .classes("items-center gap-1 cursor-help")
                 .style(f"color: {StudioColor.DIM}")
             ):
-                ui.tooltip(f"{title}\n{source_caption}").classes("studio-tooltip").props(
-                    "delay=200"
-                )
+                ui.label("How to read").classes("text-[11px] font-sans")
+                ui.icon("info_outline", size="15px")
+                ui.tooltip(tip_text).classes("studio-tooltip").props("delay=150")
 
     return card
 
@@ -616,9 +629,9 @@ def build_net_worth_attribution_figure(
     ]
     all_nw_vals = list(nw_vals)
     if comp_points:
-        offset = max(0, len(points) - len(comp_points))
-        comp_nw: list[float | None] = [None] * offset + [
-            round(pt.net_worth_market, 2) for pt in comp_points[-len(points) :]
+        comp_nw: list[float | None] = [
+            round(comp_points[idx].net_worth_market, 2) if idx < len(comp_points) else None
+            for idx in range(len(points))
         ]
         all_nw_vals.extend(v for v in comp_nw if v is not None)
         traces.append(
@@ -628,6 +641,11 @@ def build_net_worth_attribution_figure(
                 "name": f"Market NW ({comp_label})",
                 "x": dates,
                 "y": comp_nw,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in comp_nw
+                ],
+                "hovertemplate": f"Market NW ({comp_label}): <b>%{{customdata}}</b><extra></extra>",
                 "line": {"color": "#F59E0B", "width": 1.8, "dash": "dot"},
             }
         )
@@ -656,7 +674,7 @@ def build_net_worth_attribution_figure(
     return {
         "data": traces,
         "layout": layout,
-        "config": {"displayModeBar": False, "responsive": True},
+        "config": chart_config("cockpit"),
     }
 
 
@@ -706,11 +724,13 @@ def build_cashflow_efficiency_figure(
             "marker": {"size": 6},
         },
     ]
+    all_y_vals: list[float] = [*incomes, *expenses, *nets]
     if comp_points:
-        offset = max(0, len(points) - len(comp_points))
-        comp_nets: list[float | None] = [None] * offset + [
-            round(pt.net_cashflow, 2) for pt in comp_points[-len(points) :]
+        comp_nets: list[float | None] = [
+            round(comp_points[idx].net_cashflow, 2) if idx < len(comp_points) else None
+            for idx in range(len(points))
         ]
+        all_y_vals.extend(v for v in comp_nets if v is not None)
         traces.append(
             {
                 "type": "scatter",
@@ -718,17 +738,22 @@ def build_cashflow_efficiency_figure(
                 "name": f"Net Cashflow ({comp_label})",
                 "x": dates,
                 "y": comp_nets,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in comp_nets
+                ],
+                "hovertemplate": f"Net Cashflow ({comp_label}): <b>%{{customdata}}</b><extra></extra>",
                 "line": {"color": "#F59E0B", "width": 1.8, "dash": "dot"},
             }
         )
     layout = studio_plotly_layout(
-        y_ticks=_currency_ticks([*incomes, *expenses, *nets], currency_id, include_zero=True),
+        y_ticks=_currency_ticks(all_y_vals, currency_id, include_zero=True),
         barmode="group",
     )
     return {
         "data": traces,
         "layout": layout,
-        "config": {"displayModeBar": False, "responsive": True},
+        "config": chart_config("cockpit"),
     }
 
 
@@ -925,8 +950,10 @@ def build_asset_class_mix_figure(
             "labels": labels,
             "values": amounts,
             "customdata": hover_texts,
-            "textinfo": "label+percent",
-            "textposition": "outside",
+            "textinfo": "percent",
+            "textposition": "inside",
+            "insidetextorientation": "horizontal",
+            "automargin": True,
             "hovertemplate": "<b>%{label}</b><br>%{customdata}<extra></extra>",
             "marker": {
                 "colors": [
@@ -943,7 +970,15 @@ def build_asset_class_mix_figure(
         }
     ]
     layout = studio_plotly_layout()
-    layout["margin"] = {"l": 24, "r": 24, "t": 32, "b": 24}
+    layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
+    layout["showlegend"] = True
+    layout["legend"] = {
+        "orientation": "v",
+        "x": 1.02,
+        "y": 0.5,
+        "yanchor": "middle",
+        "font": {"size": 11, "color": StudioColor.MUTED.value},
+    }
     layout["annotations"] = [
         {
             "text": (
@@ -1026,7 +1061,8 @@ def build_fire_trajectory_figure(points: Sequence[FirePointProto]) -> dict[str, 
             "xanchor": "right",
             "yref": "y",
             "y": 100.0,
-            "yanchor": "bottom",
+            "yanchor": "top",
+            "yshift": -4,
             "text": "100% FI Target",
             "showarrow": False,
             "font": {"color": CHART_ROLE_COLORS[ChartColorRole.TARGET], "size": 10.5},
@@ -1088,9 +1124,11 @@ def build_wealth_asset_split_figure(
             "marker": {"color": "rgba(148, 163, 184, 0.45)"},
         },
     ]
+    all_x_vals = [*mkt_vals, *book_vals]
     if comp_points:
         comp_map = {pt.asset_group: pt.market_value for pt in comp_points}
         comp_vals = [round(comp_map.get(lbl, 0.0), 2) for lbl in labels]
+        all_x_vals.extend(comp_vals)
         traces.append(
             {
                 "type": "bar",
@@ -1107,12 +1145,12 @@ def build_wealth_asset_split_figure(
         height=340,
         horizontal_bars=True,
         barmode="group",
-        x_currency_ticks=_currency_ticks([*mkt_vals, *book_vals], currency_id, include_zero=True),
+        x_currency_ticks=_currency_ticks(all_x_vals, currency_id, include_zero=True),
     )
     return {
         "data": traces,
         "layout": layout,
-        "config": {"displayModeBar": False, "responsive": True},
+        "config": chart_config("cockpit"),
     }
 
 
