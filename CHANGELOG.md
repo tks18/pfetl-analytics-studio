@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.2.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.2.0...1.2.1) (2026-12-13)
+
+
+### Docs 📃
+
+* add patch fixes ([92ec7ba](https://github.com/tks18/pfetl-analytics-studio/commit/92ec7bae4730f1fedcc39e1903d8bd889588b285))
+
+
+### Code Refactoring 🖌
+
+* **reports,pages:** move imports to top, drop TYPE_CHECKING ([67144b6](https://github.com/tks18/pfetl-analytics-studio/commit/67144b6974bb538bd23956edc09ee2d12d58f176))
+
+
+### Bug Fixes 🛠
+
+* **analytics,overview:** enforce filtered totals and bucket labels ([379ff3d](https://github.com/tks18/pfetl-analytics-studio/commit/379ff3d28352a083674d91235493f89a2e465124))
+* **investments,tax:** scope selected XIRR, nullable tax, and context ([97b6bc1](https://github.com/tks18/pfetl-analytics-studio/commit/97b6bc183bf74484b5c203ad6a98a23cfabdd1f6))
+* **server,tray:** use Win32 OpenProcess for PID liveness checks ([31555e5](https://github.com/tks18/pfetl-analytics-studio/commit/31555e5d3de6a86813ff286752c89b09cfbaec9b))
+
+
+### Performance Improvements 🏎
+
+* **tests,qa:** stream pytest output and reuse session DB templates ([ac567c1](https://github.com/tks18/pfetl-analytics-studio/commit/ac567c14cc88bfd434eb8de84babed268cebcee9))
+
 ## [1.2.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.1.8...1.2.0) (2026-12-10)
 
 
