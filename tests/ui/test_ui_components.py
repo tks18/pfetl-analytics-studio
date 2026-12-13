@@ -718,14 +718,22 @@ def test_new_chart_primitives_and_audit_fixes() -> None:
     assert build_inv_alpha_gauge_figure(_InvSnap()) is not None
 
     class _InvHoldSnap:
-        class _H:
-            market_value = 250_000.0
-            xirr = 0.18
-            bm_xirr = 0.13
+        class _K:
+            kpi_id = "inv_xirr"
+            value = 0.054
 
-        holdings = (_H(),)
+            class _B:
+                label = "BM XIRR"
+                value = 0.036
 
-    assert build_inv_alpha_gauge_figure(_InvHoldSnap()) is not None
+            breakups = (_B(),)
+
+        kpis = (_K(),)
+
+    alpha_g = build_inv_alpha_gauge_figure(_InvHoldSnap())
+    assert (
+        alpha_g is not None and round(alpha_g["data"][0]["gauge"]["threshold"]["value"], 2) == 3.6
+    )
 
     class _LotSum:
         ltcg_market_value = 750_000.0

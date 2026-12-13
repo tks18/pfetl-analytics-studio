@@ -1355,16 +1355,20 @@ def build_inv_alpha_gauge_figure(snapshot: Any) -> dict[str, Any] | None:
     """Build Portfolio XIRR % vs Benchmark XIRR % radial gauge."""
     xirr = getattr(snapshot, "portfolio_xirr", None)
     bm = getattr(snapshot, "benchmark_xirr", None)
-    if xirr is None:
+    if xirr is None or bm is None:
         for kpi in getattr(snapshot, "kpis", ()):
             kid = str(getattr(kpi, "kpi_id", "")).lower()
-            if "xirr" in kid and getattr(kpi, "value", None) is not None:
-                xirr = kpi.value
-                for br in getattr(kpi, "breakups", ()):
-                    if "bench" in str(getattr(br, "label", "")).lower() and br.value is not None:
-                        bm = br.value
+            if "xirr" in kid:
+                if xirr is None and getattr(kpi, "value", None) is not None:
+                    xirr = kpi.value
+                if bm is None:
+                    for br in getattr(kpi, "breakups", ()):
+                        lbl = str(getattr(br, "label", "")).lower()
+                        if ("bm" in lbl or "bench" in lbl) and br.value is not None:
+                            bm = br.value
+                            break
                 break
-    if xirr is None:
+    if xirr is None or bm is None:
         rows = getattr(snapshot, "holdings", ()) or getattr(snapshot, "class_allocation", ())
         wx_sum, wx_wt = 0.0, 0.0
         wb_sum, wb_wt = 0.0, 0.0
@@ -1380,28 +1384,46 @@ def build_inv_alpha_gauge_figure(snapshot: Any) -> dict[str, Any] | None:
             if mv > 0 and rb is not None:
                 wb_sum += mv * float(rb)
                 wb_wt += mv
-        if wx_wt > 0:
+        if xirr is None and wx_wt > 0:
             xirr = wx_sum / wx_wt
         if bm is None and wb_wt > 0:
             bm = wb_sum / wb_wt
     if xirr is None:
         return None
     x_pct = _pct(xirr)
-    bm_pct = _pct(bm) if bm is not None else 12.0
-    max_v = max(25.0, round(max(abs(x_pct), abs(bm_pct)) * 1.3, 0))
-    return build_gauge_bullet_figure(
-        x_pct,
-        title=f"Portfolio XIRR vs Benchmark ({bm_pct:.1f}%)",
-        max_value=max_v,
-        target_value=bm_pct,
-        suffix="%",
-        steps=(
+    bm_pct = _pct(bm) if bm is not None else None
+    ref_max = max(abs(x_pct), abs(bm_pct)) if bm_pct is not None else abs(x_pct)
+    max_v = max(25.0, round(ref_max * 1.3, 0))
+    if bm_pct is not None:
+        steps = (
             (0.0, max(0.0, bm_pct * 0.7), "rgba(248, 113, 113, 0.20)"),
             (max(0.0, bm_pct * 0.7), bm_pct, "rgba(251, 191, 36, 0.20)"),
             (bm_pct, max_v, "rgba(52, 211, 153, 0.22)"),
-        ),
-        bar_color="#34D399" if x_pct >= bm_pct else "#FBBF24",
-        hover_summary=f"Portfolio XIRR ({x_pct:.1f}%) vs Benchmark XIRR ({bm_pct:.1f}%) = Alpha {x_pct - bm_pct:+.1f}%",
+        )
+        title_txt = f"Portfolio XIRR vs Benchmark ({bm_pct:.1f}%)"
+        hover_txt = (
+            f"Portfolio XIRR ({x_pct:.1f}%) vs Benchmark XIRR ({bm_pct:.1f}%) "
+            f"= Alpha {x_pct - bm_pct:+.1f}%"
+        )
+        bar_col = "#34D399" if x_pct >= bm_pct else "#FBBF24"
+    else:
+        steps = (
+            (0.0, max_v * 0.4, "rgba(248, 113, 113, 0.20)"),
+            (max_v * 0.4, max_v * 0.7, "rgba(251, 191, 36, 0.20)"),
+            (max_v * 0.7, max_v, "rgba(52, 211, 153, 0.22)"),
+        )
+        title_txt = "Portfolio XIRR (No Benchmark)"
+        hover_txt = f"Portfolio XIRR: {x_pct:.1f}% (Benchmark XIRR unavailable for this slice)"
+        bar_col = "#38BDF8"
+    return build_gauge_bullet_figure(
+        x_pct,
+        title=title_txt,
+        max_value=max_v,
+        target_value=bm_pct,
+        suffix="%",
+        steps=steps,
+        bar_color=bar_col,
+        hover_summary=hover_txt,
         height=320,
     )
 
