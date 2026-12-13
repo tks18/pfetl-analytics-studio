@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import ast
-from datetime import date
-from pathlib import Path
 import shutil
 import tempfile
+from datetime import date
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -24,7 +24,6 @@ from tests.fixtures.build_fixture_databases import (
     create_full_atlas_databases,
     seed_overview_gold_tables,
 )
-
 
 _household_template_dbs: tuple[Path, Path] | None = None
 
@@ -793,7 +792,6 @@ def test_household_unified_transactions_pagination_and_linkage(tmp_path: Path) -
     csv_out = HouseholdAnalytics.export_transactions_csv(res_search)
     assert "UID,Kind,Date" in csv_out
     assert "tr_a" in csv_out
-
 
 
 def test_household_partial_month_suppresses_mismatched_comparison_deltas(tmp_path: Path) -> None:

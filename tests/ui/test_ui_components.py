@@ -527,6 +527,204 @@ def test_formatting_and_chart_figure_builders() -> None:
     assert build_wealth_savings_vs_market_figure([_WealthAsset()], "INR_INR") is not None
 
 
+def test_new_chart_primitives_and_audit_fixes() -> None:
+    """Verify Sankey, Sunburst, Gauge, Fan Band, Quadrant, and audit bug fixes."""
+    from pfetl_analytics_studio.ui import (
+        QuadrantPoint,
+        SankeyLink,
+        SankeyNode,
+        SunburstNode,
+        build_fan_band_figure,
+        build_fire_milestones_gauge_figure,
+        build_gauge_bullet_figure,
+        build_quadrant_scatter_figure,
+        build_sankey_figure,
+        build_sunburst_figure,
+    )
+    from pfetl_analytics_studio.ui.formatting import format_compact_axis_value, to_percent_points
+
+    sankey = build_sankey_figure(
+        [SankeyNode("Income"), SankeyNode("Core"), SankeyNode("Savings")],
+        [SankeyLink(0, 1, 50000.0), SankeyLink(0, 2, 100000.0)],
+    )
+    assert sankey is not None and sankey["data"][0]["type"] == "sankey"
+
+    sunburst = build_sunburst_figure(
+        [
+            SunburstNode("root", "Total", "", 1000.0),
+            SunburstNode("a", "INR", "root", 700.0, share_pct=0.7),
+            SunburstNode("b", "USD", "root", 300.0, share_pct=0.3),
+        ]
+    )
+    assert sunburst is not None and sunburst["data"][0]["type"] == "sunburst"
+
+    gauge = build_gauge_bullet_figure(
+        68.5, title="FI Progress", target_value=100.0, hover_summary="Test zone"
+    )
+    assert gauge["data"][0]["type"] == "indicator"
+    assert len(gauge["data"]) == 2 and "hovertemplate" in gauge["data"][1]
+
+    fan = build_fan_band_figure(
+        ["2026-01-31", "2026-02-28"], [24.0, 22.0], [36.0, 34.0], [52.0, 49.0], y_suffix=" mos"
+    )
+    assert fan is not None and len(fan["data"]) == 3
+    assert fan["data"][1]["fill"] == "tonexty"
+
+    quad = build_quadrant_scatter_figure(
+        [QuadrantPoint("Nifty", -8.0, 14.5, 500000.0, group="Equity")],
+        x_title="Drawdown %",
+        y_title="XIRR %",
+        x_ref=-10.0,
+        y_ref=12.0,
+    )
+    assert quad is not None and quad["data"][0]["type"] == "scatter"
+    assert len(quad["layout"]["shapes"]) == 2
+
+    class _FireLatest:
+        target_fi_today = 10_000_000.0
+        fi_gap = 4_000_000.0
+        lean_fi_today = 6_000_000.0
+        coast_fi_today = 4_500_000.0
+
+    fire_gauge = build_fire_milestones_gauge_figure(_FireLatest(), currency_id="INR_INR")
+    assert fire_gauge is not None and fire_gauge["data"][0]["type"] == "indicator"
+
+    assert format_compact_axis_value(1_500_000.0, "USD_USD") == "$1.5M"
+    assert to_percent_points(2.1, is_fraction=True) == 210.0
+    assert to_percent_points(210.0, is_fraction=False) == 210.0
+
+    from pfetl_analytics_studio.ui import (
+        build_budget_flow_sankey_figure,
+        build_catalog_lineage_sunburst_figure,
+        build_expense_sunburst_figure,
+        build_income_sunburst_figure,
+        build_inv_currency_sector_sunburst_figure,
+        build_lot_harvest_priority_quadrant_figure,
+        build_ops_cache_hit_gauge_figure,
+        build_tax_head_rate_quadrant_figure,
+        build_wealth_currency_sunburst_figure,
+        build_wealth_organic_yield_quadrant_figure,
+    )
+
+    class _AssetItem:
+        asset_id = "a1"
+        asset_name = "Nifty 50 ETF"
+        asset_group = "Investments"
+        currency_id = "INR_INR"
+        is_liquid = True
+        closing_balance = 100_000.0
+        closing_balance_market = 125_000.0
+        drawdown_from_peak = -0.04
+        organic_yield_pct = 0.14
+
+    assert build_wealth_currency_sunburst_figure([_AssetItem()], "INR_INR") is not None
+    assert build_wealth_organic_yield_quadrant_figure([_AssetItem()], "INR_INR") is not None
+
+    class _IncCat:
+        category_id = "c1"
+        category_name = "Basic"
+        category_group = "Salary"
+        is_active = True
+        is_passive = False
+        amount = 200_000.0
+
+    assert build_income_sunburst_figure([_IncCat()], currency_id="INR_INR") is not None
+
+    class _ExpCat:
+        category_id = "e1"
+        category_name = "Swiggy"
+        category_group = "Dining"
+        spend_type = "Variable"
+        is_core = False
+        amount = 12_000.0
+
+    assert build_expense_sunburst_figure([_ExpCat()], currency_id="INR_INR") is not None
+
+    class _BudSnap:
+        state = "ready"
+        currency_id = "INR_INR"
+        actual_income = 200_000.0
+        actual_core_expense = 60_000.0
+        actual_non_core_expense = 25_000.0
+        actual_investment = 90_000.0
+
+    assert build_budget_flow_sankey_figure(_BudSnap()) is not None
+
+    class _Holding:
+        currency_id = "INR_USD"
+        instrument_class = "US Stocks"
+        sector = "Technology"
+        market_value = 50_000.0
+
+    assert build_inv_currency_sector_sunburst_figure([_Holding()], "INR_INR") is not None
+
+    class _Lot:
+        lot_id = "L1"
+        instrument_name = "AAPL"
+        close_value = 50_000.0
+        buy_value = 40_000.0
+        unrealized_pl = 10_000.0
+        days_to_ltcg = 45
+        holding_type = "STCG"
+        tax_if_sold = 2_000.0
+
+    assert build_lot_harvest_priority_quadrant_figure([_Lot()], "INR_INR") is not None
+
+    class _TaxRow:
+        event_amount_inr = 1_000_000.0
+        estimated_tax_inr = 120_000.0
+        source_type = "Ledger"
+        tax_sub_head = "Salary"
+        income_head = "Salary"
+
+    assert build_tax_head_rate_quadrant_figure([_TaxRow()], "INR_INR") is not None
+
+    class _CatEntry:
+        physical_name = "gold.core_monthly_fact"
+        layer = "gold"
+        row_count = 30
+
+    assert build_catalog_lineage_sunburst_figure([_CatEntry()]) is not None
+    assert build_ops_cache_hit_gauge_figure(85, 15) is not None
+
+    from pfetl_analytics_studio.ui import (
+        build_catalog_lineage_sankey_figure,
+        build_expense_core_gauge_figure,
+        build_income_passive_gauge_figure,
+        build_inv_alpha_gauge_figure,
+        build_lot_ltcg_gauge_figure,
+        build_tax_head_sankey_figure,
+    )
+
+    class _Cov:
+        layer_counts = {"bronze": 20, "silver": 24, "gold": 22, "meta": 6, "control_plane": 10}
+        usage_counts: dict[str, int] = {}
+
+    assert build_catalog_lineage_sankey_figure(_Cov()) is not None
+
+    class _HouseholdPt:
+        total_income = 200_000.0
+        passive_income = 30_000.0
+        core_expense = 55_000.0
+        non_core_expense = 25_000.0
+
+    assert build_income_passive_gauge_figure([_HouseholdPt()]) is not None
+    assert build_expense_core_gauge_figure([_HouseholdPt()]) is not None
+
+    class _InvSnap:
+        portfolio_xirr = 0.165
+        benchmark_xirr = 0.125
+
+    assert build_inv_alpha_gauge_figure(_InvSnap()) is not None
+
+    class _LotSum:
+        ltcg_market_value = 750_000.0
+        stcg_market_value = 250_000.0
+
+    assert build_lot_ltcg_gauge_figure(_LotSum()) is not None
+    assert build_tax_head_sankey_figure([_TaxRow()], "INR_INR") is not None
+
+
 def test_ui_package_has_no_data_or_analytics_imports() -> None:
     """Enforce architectural boundary: ui/ must never import data/ or analytics/."""
     ui_dir = Path(__file__).resolve().parents[2] / "src" / "pfetl_analytics_studio" / "ui"

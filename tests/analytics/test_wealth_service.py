@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import ast
-from datetime import date
-from pathlib import Path
 import shutil
 import tempfile
+from datetime import date
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -30,7 +30,6 @@ from tests.fixtures.build_fixture_databases import (
     create_full_atlas_databases,
     seed_overview_gold_tables,
 )
-
 
 _wealth_template_dbs: tuple[Path, Path] | None = None
 
@@ -290,7 +289,6 @@ def test_wealth_module_never_touches_bronze_or_ui() -> None:
                 assert not node.module.startswith(
                     ("nicegui", "pfetl_analytics_studio.ui", "personal_finance_etl")
                 )
-
 
 
 def test_wealth_empty_filter_and_partial_period_and_fx(tmp_path: Path) -> None:
