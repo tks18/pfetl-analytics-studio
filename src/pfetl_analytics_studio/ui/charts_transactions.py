@@ -63,7 +63,12 @@ def build_tx_daily_activity_figure(summary: Any, currency_id: str) -> dict[str, 
     inc_vals = [round(float(p.income_amount), 2) for p in pts]
     exp_vals = [round(float(p.expense_amount), 2) for p in pts]
     tr_vals = [round(float(p.transfer_volume), 2) for p in pts]
-    all_vals = [*inc_vals, *exp_vals, *tr_vals]
+    cum_net: list[float] = []
+    running = 0.0
+    for i_v, e_v in zip(inc_vals, exp_vals, strict=True):
+        running += i_v - e_v
+        cum_net.append(round(running, 2))
+    all_vals = [*inc_vals, *exp_vals, *tr_vals, *cum_net]
     return {
         "data": [
             {
@@ -71,6 +76,8 @@ def build_tx_daily_activity_figure(summary: Any, currency_id: str) -> dict[str, 
                 "name": "Income",
                 "x": dates,
                 "y": inc_vals,
+                "customdata": [format_currency(v, currency_id, compact=True) for v in inc_vals],
+                "hovertemplate": "Income: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#34D399"},
             },
             {
@@ -78,6 +85,8 @@ def build_tx_daily_activity_figure(summary: Any, currency_id: str) -> dict[str, 
                 "name": "Expense",
                 "x": dates,
                 "y": exp_vals,
+                "customdata": [format_currency(v, currency_id, compact=True) for v in exp_vals],
+                "hovertemplate": "Expense: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#F87171"},
             },
             {
@@ -85,7 +94,21 @@ def build_tx_daily_activity_figure(summary: Any, currency_id: str) -> dict[str, 
                 "name": "Transfers",
                 "x": dates,
                 "y": tr_vals,
+                "customdata": [format_currency(v, currency_id, compact=True) for v in tr_vals],
+                "hovertemplate": "Transfers: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#60A5FA"},
+            },
+            {
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Cumulative Net Flow",
+                "x": dates,
+                "y": cum_net,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True, signed=True) for v in cum_net
+                ],
+                "hovertemplate": "Cumulative Net: <b>%{customdata}</b><extra></extra>",
+                "line": {"color": "#FBBF24", "width": 2.2},
             },
         ],
         "layout": studio_plotly_layout(

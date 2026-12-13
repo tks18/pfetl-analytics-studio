@@ -17,9 +17,15 @@ from datetime import date
 from typing import Any, Protocol
 
 from pfetl_analytics_studio.ui.charts import (
+    chart_config,
     currency_ticks,
     numeric_ticks,
     studio_plotly_layout,
+)
+from pfetl_analytics_studio.ui.charts_diagrams import (
+    SunburstNode,
+    build_gauge_bullet_figure,
+    build_sunburst_figure,
 )
 from pfetl_analytics_studio.ui.formatting import format_currency, format_percent
 
@@ -497,8 +503,10 @@ def build_income_account_mix_figure(
             "labels": labels,
             "values": amounts,
             "customdata": hovers,
-            "textinfo": "label+percent",
-            "textposition": "outside",
+            "textinfo": "percent",
+            "textposition": "inside",
+            "insidetextorientation": "horizontal",
+            "automargin": True,
             "hovertemplate": "<b>%{label}</b><br>%{customdata}<extra></extra>",
             "marker": {
                 "colors": [
@@ -516,7 +524,15 @@ def build_income_account_mix_figure(
         }
     ]
     layout = studio_plotly_layout()
-    layout["margin"] = {"l": 24, "r": 24, "t": 32, "b": 24}
+    layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
+    layout["showlegend"] = True
+    layout["legend"] = {
+        "orientation": "v",
+        "x": 1.02,
+        "y": 0.5,
+        "yanchor": "middle",
+        "font": {"size": 11, "color": "#CBD5E1"},
+    }
     layout["annotations"] = [
         {
             "text": (
@@ -532,5 +548,95 @@ def build_income_account_mix_figure(
     return {
         "data": traces,
         "layout": layout,
-        "config": {"displayModeBar": False, "responsive": True},
+        "config": chart_config("cockpit"),
     }
+
+
+def build_income_sunburst_figure(
+    points: Sequence[Any],
+    *,
+    currency_id: str = "INR_INR",
+) -> dict[str, Any] | None:
+    """Build Income Sunburst: Total -> Bucket (Active/Passive/Other) -> Group -> Category."""
+    pos = [pt for pt in points if float(getattr(pt, "amount", 0.0) or 0.0) > 0]
+    if not pos:
+        return None
+    total = sum(float(getattr(pt, "amount", 0.0) or 0.0) for pt in pos)
+    if total <= 0:
+        return None
+    buckets: dict[str, float] = {}
+    groups: dict[tuple[str, str], float] = {}
+
+    def _bucket(pt: Any) -> str:
+        if bool(getattr(pt, "is_active", False)):
+            return "Active"
+        if bool(getattr(pt, "is_passive", False)):
+            return "Passive"
+        taxability = str(getattr(pt, "taxability", "") or "")
+        if "active" in taxability.lower():
+            return "Active"
+        if "passive" in taxability.lower():
+            return "Passive"
+        return "Other / Non-Cash"
+
+    for pt in pos:
+        amt = float(getattr(pt, "amount", 0.0) or 0.0)
+        bkt = _bucket(pt)
+        grp = str(getattr(pt, "category_group", None) or "General")
+        buckets[bkt] = buckets.get(bkt, 0.0) + amt
+        groups[(bkt, grp)] = groups.get((bkt, grp), 0.0) + amt
+
+    nodes: list[SunburstNode] = [
+        SunburstNode("root", "Gross Income", "", total, share_pct=1.0, color="#1E293B")
+    ]
+    b_colors = {"Active": "#38BDF8", "Passive": "#34D399", "Other / Non-Cash": "#C084FC"}
+    for bkt, bval in sorted(buckets.items(), key=lambda x: x[1], reverse=True):
+        nodes.append(
+            SunburstNode(
+                f"b:{bkt}", bkt, "root", bval, share_pct=bval / total, color=b_colors.get(bkt)
+            )
+        )
+    for (bkt, grp), gval in groups.items():
+        nodes.append(SunburstNode(f"g:{bkt}:{grp}", grp, f"b:{bkt}", gval, share_pct=gval / total))
+    for idx, pt in enumerate(pos):
+        amt = float(getattr(pt, "amount", 0.0) or 0.0)
+        bkt = _bucket(pt)
+        grp = str(getattr(pt, "category_group", None) or "General")
+        cid = str(getattr(pt, "category_id", None) or idx)
+        cname = str(getattr(pt, "category_name", "Category"))
+        nodes.append(
+            SunburstNode(
+                f"c:{bkt}:{grp}:{cid}:{cname}",
+                cname,
+                f"g:{bkt}:{grp}",
+                amt,
+                share_pct=amt / total,
+            )
+        )
+    return build_sunburst_figure(nodes, currency_id=currency_id, height=350)
+
+
+def build_income_passive_gauge_figure(points: Sequence[Any]) -> dict[str, Any] | None:
+    """Build Passive Income Share % radial gauge against 25% independence milestone."""
+    if not points:
+        return None
+    tot_inc = sum(float(getattr(p, "total_income", 0.0) or 0.0) for p in points)
+    tot_pas = sum(float(getattr(p, "passive_income", 0.0) or 0.0) for p in points)
+    if tot_inc <= 0:
+        return None
+    pas_pct = max(0.0, (tot_pas / tot_inc) * 100.0)
+    return build_gauge_bullet_figure(
+        pas_pct,
+        title="Passive Income Share vs 25% Target",
+        max_value=max(50.0, round(pas_pct * 1.25, 0)),
+        target_value=25.0,
+        suffix="%",
+        steps=(
+            (0.0, 10.0, "rgba(248, 113, 113, 0.20)"),
+            (10.0, 25.0, "rgba(251, 191, 36, 0.20)"),
+            (25.0, max(50.0, round(pas_pct * 1.25, 0)), "rgba(52, 211, 153, 0.22)"),
+        ),
+        bar_color="#34D399",
+        hover_summary="Passive Income (Dividends + Interest) as % of Total Income across active window.",
+        height=320,
+    )

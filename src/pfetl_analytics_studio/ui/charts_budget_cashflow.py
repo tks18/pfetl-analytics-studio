@@ -24,6 +24,7 @@ from pfetl_analytics_studio.ui.charts import (
     numeric_ticks,
     studio_plotly_layout,
 )
+from pfetl_analytics_studio.ui.charts_diagrams import SankeyLink, SankeyNode, build_sankey_figure
 from pfetl_analytics_studio.ui.formatting import format_currency
 from pfetl_analytics_studio.ui.theme import StudioColor
 
@@ -162,6 +163,11 @@ def build_budget_allocation_trend_figure(
                 "name": "Core Target",
                 "x": dates,
                 "y": bud_core,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in bud_core
+                ],
+                "hovertemplate": "Core Target: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#F87171", "width": 2, "dash": "dash"},
             }
         )
@@ -173,6 +179,11 @@ def build_budget_allocation_trend_figure(
                 "name": "Investment Target",
                 "x": dates,
                 "y": bud_inv,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in bud_inv
+                ],
+                "hovertemplate": "Investment Target: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#2DD4BF", "width": 2, "dash": "dot"},
             }
         )
@@ -234,6 +245,11 @@ def build_emergency_runway_figure(
                 "name": "Emergency Target",
                 "x": dates,
                 "y": targets,
+                "customdata": [
+                    format_currency(v, currency_id, compact=True) if v is not None else "—"
+                    for v in targets
+                ],
+                "hovertemplate": "Emergency Target: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#FBBF24", "width": 2, "dash": "dash"},
             }
         )
@@ -246,6 +262,8 @@ def build_emergency_runway_figure(
                 "x": dates,
                 "y": runways,
                 "yaxis": "y2",
+                "customdata": [f"{v:.1f} mos" if v is not None else "—" for v in runways],
+                "hovertemplate": "Runway: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#34D399", "width": 2.4},
             }
         )
@@ -298,8 +316,14 @@ def build_cashflow_activity_trend_figure(
                 "name": "Operating",
                 "x": dates,
                 "y": op_vals,
-                "customdata": ["Operating" for _ in dates],
-                "hovertemplate": "Operating: <b>%{y:,.0f}</b><extra></extra>",
+                "customdata": [
+                    {
+                        "key": "Operating",
+                        "disp": format_currency(v, currency_id, compact=True, signed=True),
+                    }
+                    for v in op_vals
+                ],
+                "hovertemplate": "Operating: <b>%{customdata.disp}</b><extra></extra>",
                 "marker": {"color": "#34D399"},
             },
             {
@@ -307,8 +331,14 @@ def build_cashflow_activity_trend_figure(
                 "name": "Investing",
                 "x": dates,
                 "y": inv_vals,
-                "customdata": ["Investing" for _ in dates],
-                "hovertemplate": "Investing (Click to drill): <b>%{y:,.0f}</b><extra></extra>",
+                "customdata": [
+                    {
+                        "key": "Investing",
+                        "disp": format_currency(v, currency_id, compact=True, signed=True),
+                    }
+                    for v in inv_vals
+                ],
+                "hovertemplate": "Investing (Click to drill): <b>%{customdata.disp}</b><extra></extra>",
                 "marker": {"color": "#60A5FA"},
             },
             {
@@ -316,8 +346,14 @@ def build_cashflow_activity_trend_figure(
                 "name": "Financing",
                 "x": dates,
                 "y": fin_vals,
-                "customdata": ["Financing" for _ in dates],
-                "hovertemplate": "Financing (Click to drill): <b>%{y:,.0f}</b><extra></extra>",
+                "customdata": [
+                    {
+                        "key": "Financing",
+                        "disp": format_currency(v, currency_id, compact=True, signed=True),
+                    }
+                    for v in fin_vals
+                ],
+                "hovertemplate": "Financing (Click to drill): <b>%{customdata.disp}</b><extra></extra>",
                 "marker": {"color": "#FBBF24"},
             },
             {
@@ -325,8 +361,14 @@ def build_cashflow_activity_trend_figure(
                 "name": "Internal Transfers",
                 "x": dates,
                 "y": tr_vals,
-                "customdata": ["Internal Transfers" for _ in dates],
-                "hovertemplate": "Transfers (Click to drill): <b>%{y:,.0f}</b><extra></extra>",
+                "customdata": [
+                    {
+                        "key": "Internal Transfers",
+                        "disp": format_currency(v, currency_id, compact=True, signed=True),
+                    }
+                    for v in tr_vals
+                ],
+                "hovertemplate": "Transfers (Click to drill): <b>%{customdata.disp}</b><extra></extra>",
                 "marker": {"color": "#C084FC"},
             },
         ],
@@ -360,28 +402,80 @@ def build_budget_health_heatmap_figure(
         "Unreconciled Cash",
     ]
     z_matrix: list[list[float]] = []
+    custom_text: list[list[str]] = []
     for label in flag_labels:
         row_vals: list[float] = []
+        row_txt: list[str] = []
         for ym in months:
             b = b_by_ym.get(ym)
             c = cf_by_ym.get(ym)
             if label == "Budget Healthy":
-                row_vals.append(1.0 if (b and b.flags.is_budget_healthy) else 0.0)
+                is_yes = bool(b and b.flags.is_budget_healthy)
+                row_vals.append(1.0 if is_yes else 0.0)
+                row_txt.append("Yes (Healthy)" if is_yes else "No (Flagged)")
             elif label == "Core Overspent":
-                row_vals.append(1.0 if (b and b.flags.is_core_overspent) else 0.0)
+                is_yes = bool(b and b.flags.is_core_overspent)
+                row_vals.append(0.0 if is_yes else 1.0)
+                row_txt.append("Yes (Overspent)" if is_yes else "No (Within Budget)")
             elif label == "Non-Core Overspent":
-                row_vals.append(1.0 if (b and b.flags.is_non_core_overspent) else 0.0)
+                is_yes = bool(b and b.flags.is_non_core_overspent)
+                row_vals.append(0.0 if is_yes else 1.0)
+                row_txt.append("Yes (Overspent)" if is_yes else "No (Within Budget)")
             elif label == "Inv Underfunded":
-                row_vals.append(1.0 if (b and b.flags.is_investment_underfunded) else 0.0)
+                is_yes = bool(b and b.flags.is_investment_underfunded)
+                row_vals.append(0.0 if is_yes else 1.0)
+                row_txt.append("Yes (Underfunded)" if is_yes else "No (Funded)")
             elif label == "Income Volatile":
-                row_vals.append(1.0 if (b and b.flags.is_income_volatile) else 0.0)
+                is_yes = bool(b and b.flags.is_income_volatile)
+                row_vals.append(0.0 if is_yes else 1.0)
+                row_txt.append("Yes (Volatile)" if is_yes else "No (Stable)")
             else:
-                row_vals.append(1.0 if (c and not c.is_reconciled) else 0.0)
+                is_yes = bool(c and not c.is_reconciled)
+                row_vals.append(0.0 if is_yes else 1.0)
+                row_txt.append("Yes (Unreconciled)" if is_yes else "No (Reconciled)")
         z_matrix.append(row_vals)
+        custom_text.append(row_txt)
 
-    return build_heatmap_figure(
+    fig = build_heatmap_figure(
         months,
         flag_labels,
         z_matrix,
         is_currency=False,
+    )
+    if fig and fig.get("data"):
+        fig["data"][0]["customdata"] = custom_text
+        fig["data"][0]["colorscale"] = [
+            [0.0, "rgba(248, 113, 113, 0.78)"],
+            [1.0, "rgba(52, 211, 153, 0.78)"],
+        ]
+        fig["data"][0]["showscale"] = False
+    return fig
+
+
+def build_budget_flow_sankey_figure(snapshot: Any) -> dict[str, Any] | None:
+    """Build Budget Allocation Sankey: Actual Income -> Core / Non-Core / Invested / Surplus."""
+    if getattr(snapshot, "state", "") != "ready":
+        return None
+    inc = float(getattr(snapshot, "actual_income", 0.0) or 0.0)
+    core = max(0.0, float(getattr(snapshot, "actual_core_expense", 0.0) or 0.0))
+    noncore = max(0.0, float(getattr(snapshot, "actual_non_core_expense", 0.0) or 0.0))
+    inv = max(0.0, float(getattr(snapshot, "actual_investment", 0.0) or 0.0))
+    if inc <= 0 and (core + noncore + inv) <= 0:
+        return None
+    surplus = max(0.0, inc - core - noncore - inv)
+    nodes = [
+        SankeyNode("Actual Income", "#34D399"),
+        SankeyNode("Core Essentials", "#F59E0B"),
+        SankeyNode("Non-Core Lifestyle", "#F472B6"),
+        SankeyNode("Net Investments", "#38BDF8"),
+        SankeyNode("Unallocated Surplus", "#A78BFA"),
+    ]
+    links = [
+        SankeyLink(0, 1, core, "rgba(245, 158, 11, 0.30)"),
+        SankeyLink(0, 2, noncore, "rgba(244, 114, 182, 0.30)"),
+        SankeyLink(0, 3, inv, "rgba(56, 189, 248, 0.30)"),
+        SankeyLink(0, 4, surplus, "rgba(167, 139, 250, 0.30)"),
+    ]
+    return build_sankey_figure(
+        nodes, links, currency_id=str(getattr(snapshot, "currency_id", "INR_INR")), height=320
     )

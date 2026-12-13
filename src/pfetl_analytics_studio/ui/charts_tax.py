@@ -10,6 +10,13 @@ from pfetl_analytics_studio.ui.charts import (
     numeric_ticks,
     studio_plotly_layout,
 )
+from pfetl_analytics_studio.ui.charts_diagrams import (
+    QuadrantPoint,
+    SankeyLink,
+    SankeyNode,
+    build_quadrant_scatter_figure,
+    build_sankey_figure,
+)
 from pfetl_analytics_studio.ui.formatting import format_currency
 
 _TAX_PALETTE = ["#38BDF8", "#A78BFA", "#34D399", "#FBBF24", "#F472B6", "#60A5FA"]
@@ -89,6 +96,15 @@ def build_tax_composition_donut_figure(
     labels = ["Est. Ledger Tax", "Est. Investment Tax", "Tax Credits (TDS)"]
     vals = [led, inv, cred]
     layout = studio_plotly_layout(height=340)
+    layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
+    layout["showlegend"] = True
+    layout["legend"] = {
+        "orientation": "v",
+        "x": 1.02,
+        "y": 0.5,
+        "yanchor": "middle",
+        "font": {"size": 11, "color": "#CBD5E1"},
+    }
     return {
         "data": [
             {
@@ -96,6 +112,10 @@ def build_tax_composition_donut_figure(
                 "labels": labels,
                 "values": vals,
                 "hole": 0.55,
+                "textinfo": "percent",
+                "textposition": "inside",
+                "insidetextorientation": "horizontal",
+                "automargin": True,
                 "marker": {"colors": ["#38BDF8", "#A78BFA", "#34D399"]},
                 "hovertemplate": "%{label}<br>Amount: %{customdata} (%{percent})<extra></extra>",
                 "customdata": [format_currency(v, currency_id) for v in vals],
@@ -518,7 +538,13 @@ def build_tax_harvesting_holding_figure(
 ) -> dict[str, Any] | None:
     """Build stacked bar of Harvestable Loss & Market Value by Holding Type & LTCG Maturity."""
     buckets: dict[str, tuple[float, float]] = {}
+    maturing_ids = {
+        str(getattr(m, "lot_id", "") or "") for m in maturing_lots if getattr(m, "lot_id", None)
+    }
     for lot in harvest_lots:
+        lot_id = str(getattr(lot, "lot_id", "") or "")
+        if maturing_lots and lot_id and lot_id in maturing_ids:
+            continue
         ht = str(getattr(lot, "holding_type", "") or "Unknown")
         mv, loss = buckets.get(ht, (0.0, 0.0))
         buckets[ht] = (
@@ -546,6 +572,8 @@ def build_tax_harvesting_holding_figure(
                 "x": cats,
                 "y": mvs,
                 "name": "Market Value",
+                "customdata": [format_currency(v, currency_id, compact=True) for v in mvs],
+                "hovertemplate": "%{x} Market Value: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#60A5FA"},
             },
             {
@@ -553,6 +581,8 @@ def build_tax_harvesting_holding_figure(
                 "x": cats,
                 "y": losses,
                 "name": "Unrealized Loss / Gain",
+                "customdata": [format_currency(v, currency_id, compact=True) for v in losses],
+                "hovertemplate": "%{x} Unrealized P/L: <b>%{customdata}</b><extra></extra>",
                 "marker": {"color": "#FBBF24"},
             },
         ],
@@ -565,13 +595,16 @@ def build_tax_waterfall_figure(
     currency_id: str,
 ) -> dict[str, Any] | None:
     """Build Waterfall bridging Ledger Tax + Inv. Tax -> Total Liability -> Credits -> Net Payable."""
-    led = float(getattr(summary, "total_estimated_ledger_tax", 0.0) or 0.0)
-    inv = float(getattr(summary, "total_estimated_investment_tax", 0.0) or 0.0)
-    total_liab = float(getattr(summary, "total_indicative_tax_liability", 0.0) or (led + inv))
-    tax_credits = float(getattr(summary, "total_tax_credits", 0.0) or 0.0)
-    net_pay = float(
-        getattr(summary, "indicative_net_tax_payable", 0.0) or (total_liab + tax_credits)
-    )
+    led_raw = getattr(summary, "total_estimated_ledger_tax", None)
+    inv_raw = getattr(summary, "total_estimated_investment_tax", None)
+    led = float(led_raw) if led_raw is not None else 0.0
+    inv = float(inv_raw) if inv_raw is not None else 0.0
+    tot_raw = getattr(summary, "total_indicative_tax_liability", None)
+    total_liab = float(tot_raw) if tot_raw is not None else (led + inv)
+    cred_raw = getattr(summary, "total_tax_credits", None)
+    tax_credits = float(cred_raw) if cred_raw is not None else 0.0
+    net_raw = getattr(summary, "indicative_net_tax_payable", None)
+    net_pay = float(net_raw) if net_raw is not None else (total_liab + tax_credits)
     if led == 0 and inv == 0 and tax_credits == 0 and net_pay == 0:
         return None
     labels = ["Ledger Tax", "Inv. Tax", "Total Liability", "Tax Credits (TDS)", "Net Payable"]
@@ -986,6 +1019,8 @@ def build_tax_events_cumulative_figure(
                 "x": months,
                 "y": cum_tax,
                 "name": "Cumulative Est. Tax",
+                "customdata": [format_currency(v, currency_id, compact=True) for v in cum_tax],
+                "hovertemplate": "Cumulative Tax: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#F87171", "width": 2.5},
                 "fill": "tozeroy",
                 "fillcolor": "rgba(248, 113, 113, 0.12)",
@@ -996,6 +1031,8 @@ def build_tax_events_cumulative_figure(
                 "x": months,
                 "y": cum_cred,
                 "name": "Cumulative Credits (TDS)",
+                "customdata": [format_currency(v, currency_id, compact=True) for v in cum_cred],
+                "hovertemplate": "Cumulative Credits: <b>%{customdata}</b><extra></extra>",
                 "line": {"color": "#34D399", "width": 2.5},
                 "fill": "tozeroy",
                 "fillcolor": "rgba(52, 211, 153, 0.12)",
@@ -1003,3 +1040,85 @@ def build_tax_events_cumulative_figure(
         ],
         "layout": layout,
     }
+
+
+def build_tax_head_rate_quadrant_figure(
+    rows: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Effective Tax Rate % vs Event Amount Share quadrant bubble chart."""
+    clean = [
+        r
+        for r in rows
+        if float(getattr(r, "event_amount_inr", 0.0) or 0.0) > 0
+        and float(getattr(r, "estimated_tax_inr", 0.0) or 0.0) >= 0
+    ]
+    if not clean:
+        return None
+    total_amt = sum(float(getattr(r, "event_amount_inr", 0.0) or 0.0) for r in clean) or 1.0
+    pts: list[QuadrantPoint] = []
+    for r in clean:
+        amt = float(getattr(r, "event_amount_inr", 0.0) or 0.0)
+        tax = float(getattr(r, "estimated_tax_inr", 0.0) or 0.0)
+        eff_rate = min(100.0, (tax / amt) * 100.0) if amt > 0 else 0.0
+        share_pct = (amt / total_amt) * 100.0
+        src = str(getattr(r, "source_type", "Ledger") or "Ledger")
+        sub = str(getattr(r, "tax_sub_head", "") or getattr(r, "income_head", ""))
+        pts.append(
+            QuadrantPoint(
+                label=f"{sub} ({src})",
+                x=share_pct,
+                y=eff_rate,
+                size_value=max(tax, amt * 0.01),
+                group=src,
+                hover_detail=(
+                    f"Amount: {format_currency(amt, currency_id, compact=True)} ({share_pct:.1f}%) | "
+                    f"Est. Tax: {format_currency(tax, currency_id, compact=True)} | "
+                    f"Eff. Rate: {eff_rate:.1f}%"
+                ),
+            )
+        )
+    return build_quadrant_scatter_figure(
+        pts,
+        x_title="Share of FY Income (%)",
+        y_title="Effective Tax Rate (%)",
+        x_ref=10.0,
+        y_ref=15.0,
+        height=350,
+    )
+
+
+def build_tax_head_sankey_figure(
+    rows: Sequence[Any],
+    currency_id: str,
+) -> dict[str, Any] | None:
+    """Build Tax Flow Sankey: Source Type -> Income Head -> Estimated Tax."""
+    clean = [r for r in rows if float(getattr(r, "estimated_tax_inr", 0.0) or 0.0) > 0]
+    if not clean:
+        return None
+    src_idx: dict[str, int] = {}
+    head_idx: dict[str, int] = {}
+    nodes: list[SankeyNode] = []
+    links: list[SankeyLink] = []
+    for r in clean:
+        src = str(getattr(r, "source_type", "Ledger") or "Ledger")
+        head = str(getattr(r, "income_head", "Income") or "Income")
+        tax = float(getattr(r, "estimated_tax_inr", 0.0) or 0.0)
+        if src not in src_idx:
+            src_idx[src] = len(nodes)
+            nodes.append(SankeyNode(src, "#38BDF8"))
+        if head not in head_idx:
+            head_idx[head] = len(nodes)
+            nodes.append(SankeyNode(head, "#A78BFA"))
+        links.append(SankeyLink(src_idx[src], head_idx[head], tax, "rgba(56, 189, 248, 0.28)"))
+    tax_pool_idx = len(nodes)
+    nodes.append(SankeyNode("Total Est. Tax", "#F87171"))
+    head_totals: dict[str, float] = {}
+    for r in clean:
+        head = str(getattr(r, "income_head", "Income") or "Income")
+        head_totals[head] = head_totals.get(head, 0.0) + float(
+            getattr(r, "estimated_tax_inr", 0.0) or 0.0
+        )
+    for head, tot in head_totals.items():
+        links.append(SankeyLink(head_idx[head], tax_pool_idx, tot, "rgba(248, 113, 113, 0.28)"))
+    return build_sankey_figure(nodes, links, currency_id=currency_id, height=340)

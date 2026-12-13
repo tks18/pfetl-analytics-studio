@@ -28,6 +28,7 @@ from pfetl_analytics_studio.ui import (
     TableColumn,
     bounded_data_table,
     build_budget_allocation_trend_figure,
+    build_budget_flow_sankey_figure,
     build_budget_health_heatmap_figure,
     build_budget_target_vs_actual_figure,
     build_cashflow_activity_trend_figure,
@@ -36,13 +37,17 @@ from pfetl_analytics_studio.ui import (
     build_expense_account_mix_figure,
     build_expense_cash_vs_noncash_figure,
     build_expense_category_bars_figure,
+    build_expense_core_gauge_figure,
     build_expense_core_trend_figure,
     build_expense_heatmap_figure,
     build_expense_real_vs_nominal_figure,
+    build_expense_sunburst_figure,
     build_expense_treemap_figure,
     build_income_account_mix_figure,
     build_income_category_bars_figure,
     build_income_composition_figure,
+    build_income_passive_gauge_figure,
+    build_income_sunburst_figure,
     build_income_trend_figure,
     build_income_ytd_figure,
     build_passive_income_engine_figure,
@@ -473,10 +478,22 @@ def _render_income_body(context: AppContext, snapshot: HouseholdIncomeSnapshot) 
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
+            "Income Hierarchy Sunburst",
+            f"Active vs Passive vs Non-Cash → Group → Category ({snapshot.period_label})",
+            build_income_sunburst_figure(snapshot.category_rows, currency_id=snapshot.currency_id),
+            source_caption="Source: gold.cashflow_income_breakdown",
+        )
+        chart_panel(
             "Receiving Account Mix",
             f"Silver income inflows by receiving bank/wallet/EPF account ({snapshot.period_label})",
             build_income_account_mix_figure(snapshot.account_mix, currency_id=snapshot.currency_id),
             source_caption="Source: silver.fact_income_transactions + silver.dim_asset_subcategory",
+        )
+        chart_panel(
+            "Passive Income Milestone Gauge",
+            f"Passive income share against 25% financial resilience target ({snapshot.chart_window_label})",
+            build_income_passive_gauge_figure(snapshot.monthly_series),
+            source_caption="Source: gold.cashflow_efficiency_analytics",
         )
 
     _render_income_drill_section(context, snapshot)
@@ -619,6 +636,12 @@ def _render_expense_body(context: AppContext, snapshot: HouseholdExpenseSnapshot
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
+            "Lifestyle Spend Sunburst (Core / Fixed / Group)",
+            f"Core vs Non-Core → Fixed vs Variable → Category Group ({snapshot.period_label})",
+            build_expense_sunburst_figure(snapshot.category_rows, currency_id=cid),
+            source_caption="Source: gold.cashflow_expense_breakdown",
+        )
+        chart_panel(
             "Expense Group Hierarchy (Treemap)",
             f"Expense Group → Category composition ({snapshot.period_label})",
             build_expense_treemap_figure(snapshot.category_rows, currency_id=cid),
@@ -636,6 +659,12 @@ def _render_expense_body(context: AppContext, snapshot: HouseholdExpenseSnapshot
             f"Silver expense outflows by bank, credit card, or amortization pool ({snapshot.period_label})",
             build_expense_account_mix_figure(snapshot.account_mix, currency_id=cid),
             source_caption="Source: silver.fact_expense_transactions + silver.dim_asset_subcategory",
+        )
+        chart_panel(
+            "Core Essentials Budget Share Gauge",
+            f"Core vs Non-Core spend share against 60% structural guideline ({snapshot.chart_window_label})",
+            build_expense_core_gauge_figure(snapshot.monthly_series),
+            source_caption="Source: gold.cashflow_efficiency_analytics",
         )
 
     chart_panel(
@@ -1075,6 +1104,7 @@ def _render_budget_cashflow_body(
         ]
         rows = [
             {
+                "uid": r.uid or f"{(r.adjusted_date or r.tx_date).isoformat()}_{idx}",
                 "date": (r.adjusted_date or r.tx_date).isoformat(),
                 "activity": r.activity_bucket,
                 "from_acc": r.asset_name,
@@ -1083,9 +1113,30 @@ def _render_budget_cashflow_body(
                 "amount": format_currency(r.amount, r.currency_id, signed=True),
                 "desc": r.description or r.paid or "—",
             }
-            for r in page_res.rows
+            for idx, r in enumerate(page_res.rows)
         ]
-        bounded_data_table(cols, rows, row_key="date")
+        bounded_data_table(cols, rows, row_key="uid")
+        total_pages = max(1, (page_res.total_count + 49) // 50)
+        if total_pages > 1:
+            with ui.row().classes("w-full items-center justify-end gap-2 pt-2"):
+                ui.label(f"Page {drill_state['page']} of {total_pages}").classes("text-xs").style(
+                    f"color: {StudioColor.MUTED}"
+                )
+
+                def _prev_page() -> None:
+                    drill_state["page"] = max(1, int(drill_state["page"]) - 1)
+                    _transfer_table_body.refresh()
+
+                def _next_page() -> None:
+                    drill_state["page"] = min(total_pages, int(drill_state["page"]) + 1)
+                    _transfer_table_body.refresh()
+
+                ui.button("Prev", on_click=_prev_page).props("flat dense size=sm").set_enabled(
+                    int(drill_state["page"]) > 1
+                )
+                ui.button("Next", on_click=_next_page).props("flat dense size=sm").set_enabled(
+                    int(drill_state["page"]) < total_pages
+                )
 
     def _transfer_drill_section() -> None:
         with ui.card().classes("studio-card w-full p-5 rounded-xl gap-3"):
@@ -1141,13 +1192,23 @@ def _render_budget_cashflow_body(
         if isinstance(points, list) and points:
             first = cast(dict[str, Any], points[0])
             cd = first.get("customdata")
-            if isinstance(cd, str) and cd in {"Investing", "Financing", "Internal Transfers"}:
-                drill_state["activity"] = cd
+            key: Any = cast(dict[str, Any], cd).get("key") if isinstance(cd, dict) else cd
+            if isinstance(key, str) and key in {"Investing", "Financing", "Internal Transfers"}:
+                drill_state["activity"] = key
                 drill_state["page"] = 1
                 sel = drill_controls.get("activity_select")
                 if sel is not None:
-                    sel.set_value(cd)
+                    sel.set_value(key)
                 _transfer_table_body.refresh()
+
+    sankey_fig = build_budget_flow_sankey_figure(budget_snap)
+    if sankey_fig:
+        chart_panel(
+            title="Income → Budget Allocation Sankey",
+            subtitle=f"How {budget_snap.period_label} income flows into Core, Non-Core, Investments & Surplus",
+            figure=sankey_fig,
+            source_caption="Source: gold.forecast_budget_variance",
+        )
 
     with ui.grid(columns=1).classes("lg:grid-cols-2 w-full gap-4"):
         chart_panel(
