@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**  
 Batch: **1 - Engineering foundations**  
-Depends on: **Phases 01-02**  
+Depends on: **Phase 02**  
 Produces enforcement consumed by: **Phases 04-48**
 
 ## 1. Objective
