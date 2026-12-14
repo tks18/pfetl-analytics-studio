@@ -662,6 +662,20 @@ The review must verify:
 
 The next batch should not begin with known foundational ambiguity.
 
+### 19.1 Recorded programme QA checkpoints
+
+Formal cross-programme QA reports are stored under:
+
+```text
+.planning/studio-2.0/qa/
+```
+
+Current checkpoint:
+
+- `phase-38-programme-qa.md` - full README + Phase 01-38 coherence, rigor, visual-grammar and execution-flow review completed before Batch 5.
+
+A fresh full-programme QA must be created after Phases 39-48 are authored. That final QA must re-evaluate the whole corpus rather than assuming this checkpoint remains valid.
+
 ---
 
 ## 20. Phase specification quality standard
