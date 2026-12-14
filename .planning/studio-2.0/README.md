@@ -138,7 +138,25 @@ Suppressions are classified as:
 
 ### 4.3 Documentation policy
 
-Every package must define ownership boundaries. Public classes/functions require meaningful NumPy-style docstrings. Complex internal logic requires documentation when behaviour, financial meaning, null semantics, architectural constraints or non-obvious trade-offs are not evident from code.
+Studio must follow PFETL Core's documentation convention exactly:
+
+- Public APIs use **NumPy-style docstrings**.
+- Architectural package and significant module docstrings use the Core ownership block:
+  ```text
+  Owns
+  ----
+  - ...
+
+  Does not own
+  -------------
+  - ...
+  ```
+- Every package `__init__.py` must include both `Owns` and `Does not own`.
+- Architecture-significant modules should use the same ownership block when their boundary is not obvious from the package alone.
+- Public classes/functions/methods require meaningful NumPy-style docstrings.
+- Complex internal logic requires documentation when behaviour, financial meaning, null semantics, architectural constraints or non-obvious trade-offs are not evident from code.
+
+This is deliberately aligned with PFETL Core. It is not Google-style docstring formatting.
 
 Comments explain **why**, not syntax.
 
