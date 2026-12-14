@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **1 - Engineering foundations**
-Depends on: **Phases 02-05**
+Depends on: **Phase 06**
 Primary code ownership: **semantic layer**
 Must preserve: **metric IDs, dataset IDs, period/filter semantics**
 
