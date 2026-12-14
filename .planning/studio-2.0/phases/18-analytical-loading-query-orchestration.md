@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 01-17**
+Depends on: **Phase 17**
 Primary code ownership: **application/analytics orchestration + presentation loading**
 Gate: **Architecture & Design-System Gate**
 Must preserve: **run/profile cache safety and analytical correctness**
