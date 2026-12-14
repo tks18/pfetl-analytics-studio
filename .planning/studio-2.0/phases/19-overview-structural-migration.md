@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **3 - Overview and Household**
-Depends on: **Phases 01-18; Gate A passed**
+Depends on: **Phase 18; Gate A passed**
 Primary code ownership: **analytics/overview + presentation/pages/overview + visualization/domains/overview**
 Change type: **behaviour-preserving structural migration**
 Must preserve: **all useful Overview 1.2.4 analytics and route behaviour**
