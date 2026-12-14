@@ -28,6 +28,16 @@ src/pfetl_analytics_studio/
 ├── __init__.py
 ├── __main__.py
 │
+├── contracts/                     # Phase 04 leaf typed-contract foundation (zero internal deps)
+│   ├── __init__.py
+│   ├── json.py
+│   ├── tabular.py
+│   ├── query.py
+│   ├── identifiers.py
+│   ├── callbacks.py
+│   ├── narrowing.py
+│   └── allowlist.py
+│
 ├── application/
 │   ├── __init__.py
 │   ├── context.py
@@ -251,6 +261,7 @@ src/pfetl_analytics_studio/
 
 | Package | Owns | Does Not Own |
 |---|---|---|
+| `contracts/` | Cross-cutting JSON, tabular, query, identifier, callback, narrowing, and allowlist contracts | Domain analytics DTOs, SQL queries, NiceGUI components, or internal Studio imports |
 | `application/` | App context, session lifecycle, profile selection contract, route registry, command dispatch, bootstrap wiring | NiceGUI widgets, raw SQL, financial calculations, SQLite schema |
 | `data/` | Read-only DuckDB/Control Plane/log query ports & adapters, query cache, catalog discovery/compatibility/drift/provenance, CSV export I/O | Semantic metric meaning, analytics aggregation, NiceGUI, reports |
 | `semantic/` | Dataset/metric registries, guided metric contracts, period resolution/comparison, filter compilation, framework-neutral value formatting | Database connection management, NiceGUI, Plotly trace construction |
@@ -307,6 +318,7 @@ flowchart TD
 
 | Source Layer | Forbidden Imports |
 |---|---|
+| `contracts` | `data`, `semantic`, `analytics`, `visualization`, `presentation`, `persistence`, `reports`, `runtime`, `application`, `nicegui` |
 | `data` | `semantic`, `analytics`, `visualization`, `presentation`, `reports`, `nicegui` |
 | `semantic` | `analytics`, `presentation`, `runtime`, `nicegui` |
 | `analytics` | `presentation`, `runtime`, `reports` exporters, `nicegui` |
