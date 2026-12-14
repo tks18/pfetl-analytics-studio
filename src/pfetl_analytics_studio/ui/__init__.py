@@ -1,7 +1,12 @@
 """UI package for PFETL Analytics Studio.
 
-Ownership: Reusable presentational components, styling, charts, themes, and formatters.
-Forbidden: Does not import analytics or data layers directly.
+Owns
+----
+- Reusable presentational components, styling, charts, themes, and formatters.
+
+Does not own
+-------------
+- Direct analytics service orchestration or data-layer database readers.
 """
 
 from __future__ import annotations

@@ -24,7 +24,7 @@ if hasattr(sys.stdout, "reconfigure"):
     if callable(reconfigure_fn):
         reconfigure_fn(encoding="utf-8")
 
-SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "personal_finance_etl"
+SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "pfetl_analytics_studio"
 
 
 @dataclass
@@ -58,13 +58,19 @@ def _is_property(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 
 
 class DocumentationAuditor:
-    def __init__(self, include_private: bool = False, require_init_docs: bool = False) -> None:
+    def __init__(
+        self,
+        include_private: bool = False,
+        require_init_docs: bool = False,
+        src_root: Path | None = None,
+    ) -> None:
         self.include_private = include_private
         self.require_init_docs = require_init_docs
+        self.src_root = (src_root or SRC_ROOT).resolve()
         self.violations: list[DocViolation] = []
 
     def audit_file(self, file_path: Path) -> None:
-        rel_path = str(file_path.relative_to(SRC_ROOT))
+        rel_path = str(file_path.relative_to(self.src_root))
         try:
             content = file_path.read_text(encoding="utf-8")
             tree = ast.parse(content, filename=str(file_path))
@@ -206,11 +212,18 @@ class DocumentationAuditor:
             )
 
 
-def run_audit(include_private: bool = False, require_init_docs: bool = False) -> list[DocViolation]:
+def run_audit(
+    include_private: bool = False,
+    require_init_docs: bool = False,
+    src_root: Path | None = None,
+) -> list[DocViolation]:
+    root = (src_root or SRC_ROOT).resolve()
     auditor = DocumentationAuditor(
-        include_private=include_private, require_init_docs=require_init_docs
+        include_private=include_private,
+        require_init_docs=require_init_docs,
+        src_root=root,
     )
-    for py_file in sorted(SRC_ROOT.rglob("*.py")):
+    for py_file in sorted(root.rglob("*.py")):
         auditor.audit_file(py_file)
     return auditor.violations
 
@@ -228,13 +241,23 @@ def main() -> int:
         help="Require dedicated docstrings inside __init__ even if parent class documents parameters.",
     )
     parser.add_argument(
+        "--root",
+        type=Path,
+        default=None,
+        help="Optional Studio source root directory to audit (defaults to src/pfetl_analytics_studio).",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Output structured JSON instead of human-readable CLI table.",
     )
     args = parser.parse_args()
 
-    violations = run_audit(include_private=args.strict, require_init_docs=args.require_init)
+    violations = run_audit(
+        include_private=args.strict,
+        require_init_docs=args.require_init,
+        src_root=args.root,
+    )
 
     if args.json:
         print(json.dumps([v.to_dict() for v in violations], indent=2))
@@ -250,7 +273,7 @@ def main() -> int:
 
     print("=" * 80)
     print(
-        f"AST Documentation Auditor | Scope: src/personal_finance_etl | Mode: {', '.join(mode_label)}"
+        f"AST Documentation Auditor | Scope: src/pfetl_analytics_studio | Mode: {', '.join(mode_label)}"
     )
     print("=" * 80)
 

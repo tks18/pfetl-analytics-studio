@@ -1,7 +1,12 @@
 """Semantic package for PFETL Analytics Studio.
 
-Ownership: Presentation metadata for periods, filters, metrics, and dataset schemas.
-Forbidden: Does not compute financial methodology or open external databases.
+Owns
+----
+- Presentation metadata for periods, filters, metrics, and dataset schemas.
+
+Does not own
+-------------
+- Core financial methodology computation or direct external database I/O.
 """
 
 from __future__ import annotations

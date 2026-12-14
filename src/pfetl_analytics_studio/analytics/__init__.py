@@ -1,7 +1,12 @@
 """Analytics package for PFETL Analytics Studio.
 
-Ownership: Typed analytical read services and safe query projections.
-Forbidden: Does not import NiceGUI widgets or mutate warehouse/state data.
+Owns
+----
+- Typed analytical read services, domain DTOs, and safe query projections.
+
+Does not own
+-------------
+- NiceGUI widgets, presentation layout, or warehouse/state data mutation.
 """
 
 from __future__ import annotations

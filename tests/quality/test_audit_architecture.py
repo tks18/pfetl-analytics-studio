@@ -1,0 +1,53 @@
+"""Tests for AST architecture dependency boundary auditor."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from scripts import audit_architecture as arch_auditor
+
+
+def _write_pkg_file(root: Path, rel: str, code: str) -> None:
+    target = root / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(code, encoding="utf-8")
+
+
+def test_architecture_auditor_allows_valid_layer_imports(tmp_path: Path) -> None:
+    _write_pkg_file(
+        tmp_path,
+        "presentation/page.py",
+        "from pfetl_analytics_studio.analytics.service import AnalyticsService\n",
+    )
+    _write_pkg_file(
+        tmp_path,
+        "reports/exporter.py",
+        "from pfetl_analytics_studio.visualization.charts import build_fig\n",
+    )
+
+    violations = arch_auditor.audit_directory(src_root=tmp_path)
+    assert violations == []
+
+
+def test_architecture_auditor_rejects_data_importing_presentation(tmp_path: Path) -> None:
+    _write_pkg_file(
+        tmp_path,
+        "data/reader.py",
+        "from pfetl_analytics_studio.presentation import shell\n",
+    )
+
+    violations = arch_auditor.audit_directory(src_root=tmp_path)
+    assert len(violations) == 1
+    assert violations[0].rule == "ARCH_DATA_BOUNDARY"
+
+
+def test_architecture_auditor_rejects_analytics_importing_nicegui(tmp_path: Path) -> None:
+    _write_pkg_file(
+        tmp_path,
+        "analytics/overview.py",
+        "from nicegui import ui\n",
+    )
+
+    violations = arch_auditor.audit_directory(src_root=tmp_path)
+    assert len(violations) == 1
+    assert violations[0].rule == "ARCH_ANALYTICS_BOUNDARY"
