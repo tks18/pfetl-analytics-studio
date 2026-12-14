@@ -25,6 +25,7 @@ import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeGuard
 
 if sys.platform == "win32":
     reconfig_out = getattr(sys.stdout, "reconfigure", None)
@@ -34,6 +35,14 @@ if sys.platform == "win32":
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SRC_ROOT = ROOT_DIR / "src" / "pfetl_analytics_studio"
 DEFAULT_BASELINE_PATH = ROOT_DIR / ".planning" / "studio-2.0" / "typing-debt-baseline.json"
+DEFAULT_ALLOWLIST_PATH = ROOT_DIR / ".planning" / "studio-2.0" / "typing-suppression-allowlist.json"
+
+_CHECKER_TO_DEBT_KIND: dict[str, str] = {
+    "mypy": "type_ignore",
+    "pyright": "pyright_ignore",
+    "pylint": "pylint_disable",
+    "ruff": "noqa",
+}
 
 _RE_TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore(?:\[([^\]]+)\])?")
 _RE_PYRIGHT_IGNORE = re.compile(r"#\s*pyright:\s*ignore(?:\[([^\]]+)\])?")
@@ -321,11 +330,58 @@ def generate_baseline(
     return payload
 
 
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """Narrow ``object`` to ``dict[object, object]`` for strict type checkers."""
+    return isinstance(value, dict)
+
+
+def _is_object_list(value: object) -> TypeGuard[list[object]]:
+    """Narrow ``object`` to ``list[object]`` for strict type checkers."""
+    return isinstance(value, list)
+
+
+def _load_json_entries(path: Path) -> list[dict[object, object]]:
+    """Load the ``entries`` dict list from a Studio 2.0 JSON manifest."""
+    if not path.exists():
+        return []
+    raw_obj: object = json.loads(path.read_text(encoding="utf-8"))
+    if not _is_object_dict(raw_obj):
+        return []
+    entries_obj = raw_obj.get("entries", [])
+    if not _is_object_list(entries_obj):
+        return []
+    return [entry for entry in entries_obj if _is_object_dict(entry)]
+
+
+def _load_allowlist_rules(allowlist_path: Path | None = None) -> dict[tuple[str, str, str], str]:
+    """Load approved (path, debt_kind, code) -> category mappings from allowlist JSON."""
+    a_path = (allowlist_path or DEFAULT_ALLOWLIST_PATH).resolve()
+    rules: dict[tuple[str, str, str], str] = {}
+    for entry in _load_json_entries(a_path):
+        path = entry.get("path")
+        checker = entry.get("checker")
+        code = entry.get("code")
+        cat = entry.get("category")
+        if (
+            isinstance(path, str)
+            and isinstance(checker, str)
+            and isinstance(code, str)
+            and cat in ("A", "B")
+        ):
+            debt_kind = _CHECKER_TO_DEBT_KIND.get(checker, checker)
+            mapped_cat = (
+                "approved_external_boundary" if cat == "A" else "approved_framework_boundary"
+            )
+            rules[(path, debt_kind, code)] = mapped_cat
+    return rules
+
+
 def audit_incremental(
     src_root: Path | None = None,
     baseline_path: Path | None = None,
+    allowlist_path: Path | None = None,
 ) -> tuple[list[TypingDebtFinding], dict[str, int]]:
-    """Evaluate current source against baseline; return prohibited new findings and summary.
+    """Evaluate current source against baseline and allowlist; return prohibited findings.
 
     Parameters
     ----------
@@ -334,6 +390,9 @@ def audit_incremental(
     baseline_path : Path | None, optional
         Path to baseline manifest JSON. Defaults to
         ``.planning/studio-2.0/typing-debt-baseline.json``.
+    allowlist_path : Path | None, optional
+        Path to suppression allowlist JSON. Defaults to
+        ``.planning/studio-2.0/typing-suppression-allowlist.json``.
 
     Returns
     -------
@@ -341,16 +400,13 @@ def audit_incremental(
         Tuple of ``(prohibited_new_findings, category_counts)``.
     """
     b_path = (baseline_path or DEFAULT_BASELINE_PATH).resolve()
-    approved_fps: set[str] = set()
-    if b_path.exists():
-        raw_obj = json.loads(b_path.read_text(encoding="utf-8"))
-        if isinstance(raw_obj, dict):
-            entries = raw_obj.get("entries", [])
-            if isinstance(entries, list):
-                for entry in entries:
-                    if isinstance(entry, dict) and isinstance(entry.get("fingerprint"), str):
-                        approved_fps.add(entry["fingerprint"])
+    approved_fps: set[str] = {
+        fp
+        for entry in _load_json_entries(b_path)
+        if isinstance((fp := entry.get("fingerprint")), str)
+    }
 
+    allowlist_rules = _load_allowlist_rules(allowlist_path)
     current = scan_raw_findings(src_root=src_root)
     prohibited: list[TypingDebtFinding] = []
     counts: dict[str, int] = {
@@ -361,7 +417,10 @@ def audit_incremental(
     }
 
     for item in current:
-        if item.fingerprint in approved_fps:
+        allow_cat = allowlist_rules.get((item.file, item.debt_kind, item.code))
+        if allow_cat is not None:
+            counts[allow_cat] = counts.get(allow_cat, 0) + 1
+        elif item.fingerprint in approved_fps:
             counts[item.category] = counts.get(item.category, 0) + 1
         else:
             new_item = TypingDebtFinding(

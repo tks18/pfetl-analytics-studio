@@ -392,22 +392,22 @@ Example: `JsonObject` is not a general escape hatch for arbitrary mappings.
 
 ## 24. Acceptance criteria
 
-- [ ] recursive JSON type exists;
-- [ ] bounded tabular scalar/row type exists;
-- [ ] bounded query-parameter type exists;
-- [ ] identifier policy is documented;
-- [ ] selected semantic IDs use stronger types where justified;
-- [ ] DTO model-selection rules are documented;
-- [ ] protocol rules are documented;
-- [ ] raw DB row policy is documented;
-- [ ] nullability policy is documented;
-- [ ] suppression allowlist schema exists;
-- [ ] Any budgets by layer are defined;
-- [ ] new foundation modules contain no unapproved Any;
-- [ ] Mypy strict passes;
-- [ ] Pyright strict passes;
-- [ ] typing-debt audit recognizes approved entries;
-- [ ] no runtime analytical behaviour changes.
+- [x] recursive JSON type exists;
+- [x] bounded tabular scalar/row type exists;
+- [x] bounded query-parameter type exists;
+- [x] identifier policy is documented;
+- [x] selected semantic IDs use stronger types where justified;
+- [x] DTO model-selection rules are documented;
+- [x] protocol rules are documented;
+- [x] raw DB row policy is documented;
+- [x] nullability policy is documented;
+- [x] suppression allowlist schema exists;
+- [x] Any budgets by layer are defined;
+- [x] new foundation modules contain no unapproved Any;
+- [x] Mypy strict passes;
+- [x] Pyright strict passes;
+- [x] typing-debt audit recognizes approved entries;
+- [x] no runtime analytical behaviour changes.
 
 ## 25. Completion evidence
 

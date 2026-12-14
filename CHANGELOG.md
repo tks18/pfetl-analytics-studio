@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.3.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.1...1.3.2) (2026-12-14)
+
+
+### Features 🔥
+
+* **contracts:** add identifiers, narrowing, and allowlist schema ([a960052](https://github.com/tks18/pfetl-analytics-studio/commit/a960052f4ba14b9e5101ef53d9e3ee408e97e9c7))
+* **contracts:** add shared json, tabular, query, and callback types ([852df2f](https://github.com/tks18/pfetl-analytics-studio/commit/852df2fb632b4452765bb420fbc88ab90485b987))
+* **quality:** support suppression allowlist in typing-debt auditor ([7343ef8](https://github.com/tks18/pfetl-analytics-studio/commit/7343ef8f67de430b2034dec35a740c3292797cdf))
+
+
+### CI 🛠
+
+* **github:** run expanded audit-fast gate in publish workflow ([ea87f61](https://github.com/tks18/pfetl-analytics-studio/commit/ea87f61fbf68c8f64bbb365dbc9d1bd8856149e3))
+
+
+### Docs 📃
+
+* **studio-2.0:** document contracts pkg and check off phase 04 ([f93ecb7](https://github.com/tks18/pfetl-analytics-studio/commit/f93ecb73816db9fc18cbcf5e47dd92b37c779a15))
+
+
+### Tests 🧪
+
+* **contracts:** add runtime and allowlist tests for foundation ([1b694b2](https://github.com/tks18/pfetl-analytics-studio/commit/1b694b2373eedefa71087b058b4ceb012c07fa60))
+
 ### [1.3.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.0...1.3.1) (2026-12-14)
 
 
