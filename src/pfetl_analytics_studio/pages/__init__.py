@@ -1,7 +1,12 @@
 """Pages package for PFETL Analytics Studio.
 
-Ownership: Thin NiceGUI composition and presentation layouts.
-Forbidden: Does not execute raw SQL, open databases directly, or compute financial formulas.
+Owns
+----
+- Thin NiceGUI workspace composition and presentation page layouts.
+
+Does not own
+-------------
+- Raw SQL execution, direct database connections, or financial formula computation.
 """
 
 from __future__ import annotations

@@ -1,8 +1,12 @@
 """Data package for PFETL Analytics Studio.
 
-Ownership: All external I/O (DuckDB, SQLite Control Plane, archived logs).
-Only this package opens DuckDB, Control Plane SQLite or archived/filesystem logs.
-Forbidden: Does not import UI/NiceGUI or execute financial methodologies.
+Owns
+----
+- All external I/O (DuckDB, SQLite Control Plane, archived logs), query cache, and catalog discovery.
+
+Does not own
+-------------
+- UI/NiceGUI components, presentation layout, or Core financial methodologies.
 """
 
 from __future__ import annotations
