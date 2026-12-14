@@ -29,7 +29,7 @@ A primitive is not simply "a Plotly bar wrapper" if domain semantics differ mate
 
 ## 3. Required primitive families
 
-Create primitives for:
+Phase 14 implements the primitive families with confirmed consumers in the existing product and Phases 19-38:
 
 - trend,
 - comparison,
@@ -37,14 +37,27 @@ Create primitives for:
 - hierarchy,
 - flow,
 - attribution,
-- distribution,
 - risk/reward,
-- uncertainty,
 - temporal density,
 - target/progress,
 - reconciliation.
 
-Not every family needs multiple functions in this phase.
+The library also establishes the extension rules used later for:
+
+- distribution,
+- uncertainty,
+- lifecycle/maturity,
+- provenance/lineage.
+
+Those later families are implemented by the first phase with a real analytical consumer rather than speculatively in Phase 14.
+
+Examples:
+
+- histogram/maturity primitives may be added by the Lots/Household phase that first consumes them,
+- fan/range uncertainty primitives belong naturally to FIRE simulation when Phase 44 requires them,
+- box/violin/slope/dot primitives remain unimplemented until a phase specifies a defensible analytical use.
+
+This rule is mandatory under YAGNI. The visualization vocabulary is not an implementation quota.
 
 ## 4. Trend primitives
 
@@ -64,14 +77,14 @@ Contract should support:
 
 ## 5. Comparison primitives
 
-Support:
+Implement confirmed comparison patterns:
 
 - grouped bar,
-- dot plot,
-- lollipop,
-- slope comparison.
+- lollipop where a ranked point-and-baseline comparison benefits from reduced ink.
 
-Use only when semantics justify.
+Dot plots and slope comparisons are extension patterns, not mandatory Phase-14 deliverables. Add them only when a later phase defines a specific analytical question, encoding and consumer.
+
+Use each pattern only when its semantics justify it.
 
 ## 6. Composition primitives
 
@@ -109,15 +122,19 @@ Support:
 
 Ensure opening/closing totals and relative steps are explicit.
 
-## 10. Distribution primitives
+## 10. Distribution primitive extension
 
-Prepare:
+Do not prebuild generic histogram, box-plot or violin abstractions in Phase 14 solely because they are part of the approved vocabulary.
 
-- histogram,
-- box plot,
-- violin.
+The first consuming phase must define:
 
-Do not use them in later pages unless the underlying data grain supports meaningful distributions.
+- observation grain,
+- weighting semantics,
+- null/outlier handling,
+- analytical question,
+- required interaction.
+
+That phase then adds the smallest reusable distribution primitive needed. Phase 36, for example, may introduce a histogram for days-to-LTCG because it has a concrete observation population.
 
 ## 11. Risk/reward primitives
 
@@ -128,13 +145,17 @@ Support:
 - reference lines,
 - label/rank metadata.
 
-## 12. Uncertainty primitives
+## 12. Uncertainty primitive extension
 
-Support:
+Uncertainty primitives are deferred until a phase has authoritative bounds or percentile series.
+
+The first consumer, expected to be FIRE simulation, may add:
 
 - fan bands,
 - range bands,
 - percentile envelopes.
+
+The primitive must consume supplied bounds/percentiles. It must never manufacture uncertainty from a single central estimate.
 
 ## 13. Temporal density primitives
 
@@ -169,8 +190,7 @@ Examples:
 - SankeyLink,
 - WaterfallStep,
 - QuadrantPoint,
-- FanBandPoint,
-- RangePoint.
+- distribution/lifecycle/uncertainty DTOs only when their first consuming phase introduces them.
 
 No primitive public API uses Any.
 
@@ -240,7 +260,7 @@ These become the initial visual-regression seed set for Phase 16/17.
 ## 23. Acceptance criteria
 
 - [ ] primitive package exists;
-- [ ] required analytical families represented;
+- [ ] all confirmed-consumer analytical families represented;
 - [ ] existing generic diagram builders migrated;
 - [ ] typed primitive DTOs exist;
 - [ ] no Any in primitive public APIs;
@@ -256,7 +276,8 @@ Provide:
 
 - primitive catalog,
 - mapping from old generic builders,
-- sample figure per family,
+- sample figure per implemented family,
+- deferred-family/first-consumer matrix,
 - test summary,
 - type-check output.
 
