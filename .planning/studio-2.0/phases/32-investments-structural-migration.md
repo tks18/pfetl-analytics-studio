@@ -322,42 +322,7 @@ tests/analytics/investments/
 
 Preserve parity fixtures.
 
-## 23. Acceptance criteria
-
-- [ ] investment analytics decomposed by subdomain;
-- [ ] visualization builders decomposed;
-- [ ] presentation tabs decomposed;
-- [ ] current model families assigned clear ownership;
-- [ ] current query functions mapped;
-- [ ] current chart functions mapped;
-- [ ] top-level facade thin;
-- [ ] heavy tabs lazy-load;
-- [ ] public APIs typed;
-- [ ] no generic Any-based chart contracts;
-- [ ] reports preserved;
-- [ ] current analytical capability preserved;
-- [ ] Core documentation convention applied;
-- [ ] full quality gate passes.
-
-## 24. Completion evidence
-
-Provide:
-
-- before/after tree,
-- query migration matrix,
-- chart migration matrix,
-- capability-preservation matrix,
-- test migration map,
-- typing-debt delta,
-- initial-load query count.
-
-## 25. Non-goals
-
-Do not change portfolio financial methodology or add new analytics.
-
-This phase creates durable ownership before enrichment.
-
-## 26. Existing-function ownership matrix
+## 23. Existing-function ownership matrix
 
 The implementation must produce a complete matrix for every current public/private function in:
 
@@ -381,7 +346,7 @@ Each row records:
 
 No function may remain unowned.
 
-## 27. Model ownership matrix
+## 24. Model ownership matrix
 
 Assign current models explicitly:
 
@@ -397,7 +362,7 @@ Assign current models explicitly:
 
 If a model contains fields serving multiple owners, split it rather than letting one subdomain become a dumping ground.
 
-## 28. Cross-subdomain dependency rules
+## 25. Cross-subdomain dependency rules
 
 Allowed:
 
@@ -420,7 +385,7 @@ evidence -> tax logic
 
 Circular domain imports are prohibited.
 
-## 29. Snapshot boundaries
+## 23. Snapshot boundaries
 
 Define separate snapshots:
 
@@ -436,7 +401,7 @@ Do not create one giant InvestmentWorkspaceSnapshot containing all tabs.
 
 This is required for lazy loading and query isolation.
 
-## 30. Instrument identifier contract
+## 24. Instrument identifier contract
 
 ISIN remains the primary global instrument key where Core uses it.
 
@@ -448,7 +413,7 @@ Where non-ISIN instruments exist:
 
 All drill links must use stable identifiers, not display names.
 
-## 31. Current page action migration
+## 25. Current page action migration
 
 Inventory actions such as:
 
@@ -462,7 +427,7 @@ Inventory actions such as:
 
 Each action must be mapped to the new typed event/interaction architecture.
 
-## 32. Report/template dependency migration
+## 23. Report/template dependency migration
 
 Existing report templates importing old investment models/builders must be mapped to:
 
@@ -472,7 +437,7 @@ Existing report templates importing old investment models/builders must be mappe
 
 No report may continue importing a deleted compatibility chart module after Phase 38.
 
-## 33. Legacy-module retirement rule
+## 24. Legacy-module retirement rule
 
 At Phase 32 completion:
 
@@ -482,7 +447,7 @@ At Phase 32 completion:
 
 The migration report must list every surviving shim.
 
-## 34. Structural parity evidence
+## 25. Structural parity evidence
 
 For a fixed portfolio fixture, capture pre/post values for:
 
@@ -498,3 +463,44 @@ For a fixed portfolio fixture, capture pre/post values for:
 - realized totals.
 
 All must match within existing numeric tolerances before analytical enrichment starts.
+
+## 31. Responsive/presentation migration rule
+
+Structural migration must preserve current responsive behavior while moving rendering into the new presentation architecture.
+
+This phase does not redesign layout, but every migrated tab must use Phase-16 grid primitives rather than retain page-local breakpoint/CSS logic.
+
+## 32. Acceptance criteria
+
+- [ ] investment analytics decomposed by subdomain;
+- [ ] visualization builders decomposed;
+- [ ] presentation tabs decomposed;
+- [ ] current model families assigned clear ownership;
+- [ ] current query functions mapped;
+- [ ] current chart functions mapped;
+- [ ] top-level facade thin;
+- [ ] heavy tabs lazy-load;
+- [ ] public APIs typed;
+- [ ] no generic Any-based chart contracts;
+- [ ] reports preserved;
+- [ ] current analytical capability preserved;
+- [ ] Core documentation convention applied;
+- [ ] full quality gate passes.
+
+## 33. Completion evidence
+
+Provide:
+
+- before/after tree,
+- query migration matrix,
+- chart migration matrix,
+- capability-preservation matrix,
+- test migration map,
+- typing-debt delta,
+- initial-load query count.
+
+## 34. Non-goals
+
+Do not change portfolio financial methodology or add new analytics.
+
+This phase creates durable ownership before enrichment.
