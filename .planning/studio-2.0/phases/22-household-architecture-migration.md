@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **3 - Overview and Household**
-Depends on: **Phase 18; may proceed after Phase 19 architecture patterns are proven**
+Depends on: **Phase 21**
 Primary code ownership: **analytics/household + presentation/pages/household + visualization/domains/household**
 Change type: **behaviour-preserving structural migration**
 Must preserve: **Income, Expense, Budget/Cashflow and Transactions analytical capability**
