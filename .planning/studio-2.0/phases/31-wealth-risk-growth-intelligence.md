@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 28-30**
+Depends on: **Phase 30**
 Primary analytical question: **Which assets are growing productively, which are drawing down, and where is household wealth risk concentrated?**
 
 ## 1. Objective
