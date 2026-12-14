@@ -490,22 +490,22 @@ No registry construction should execute SQL.
 
 ## 28. Acceptance criteria
 
-- [ ] dataset contracts separated;
-- [ ] metric contracts separated;
-- [ ] period models/resolution/comparison separated;
-- [ ] filter models/compiler/catalog separated;
-- [ ] guided metrics ownership resolved;
-- [ ] canonical registries remain deterministic;
-- [ ] metric IDs unchanged;
-- [ ] dataset IDs unchanged;
-- [ ] aggregation semantics unchanged;
-- [ ] period semantics unchanged;
-- [ ] comparison semantics unchanged;
-- [ ] filter compilation behaviour unchanged;
-- [ ] no public Any/suppression debt;
-- [ ] semantic golden snapshot matches;
-- [ ] all semantic tests pass;
-- [ ] no database I/O introduced into declarations.
+- [x] dataset contracts separated;
+- [x] metric contracts separated;
+- [x] period models/resolution/comparison separated;
+- [x] filter models/compiler/catalog separated;
+- [x] guided metrics ownership resolved;
+- [x] canonical registries remain deterministic;
+- [x] metric IDs unchanged;
+- [x] dataset IDs unchanged;
+- [x] aggregation semantics unchanged;
+- [x] period semantics unchanged;
+- [x] comparison semantics unchanged;
+- [x] filter compilation behaviour unchanged;
+- [x] no public Any/suppression debt;
+- [x] semantic golden snapshot matches;
+- [x] all semantic tests pass;
+- [x] no database I/O introduced into declarations.
 
 ## 29. Completion evidence
 

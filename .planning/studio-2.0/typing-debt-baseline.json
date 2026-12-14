@@ -2,17 +2,17 @@
   "schema_version": 1,
   "scope": "src/pfetl_analytics_studio",
   "summary": {
-    "total_findings": 1048,
+    "total_findings": 1028,
     "by_category": {
       "approved_external_boundary": 12,
       "approved_framework_boundary": 1,
-      "legacy_debt": 1035
+      "legacy_debt": 1015
     },
     "by_kind": {
-      "any": 900,
+      "any": 881,
       "cast": 49,
       "noqa": 66,
-      "pylint_disable": 15,
+      "pylint_disable": 14,
       "pyright_ignore": 3,
       "type_ignore": 15
     }
@@ -6187,206 +6187,6 @@
       "owner_phase": "Phase 28-31",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 28-31.",
       "fingerprint": "ebef7790ae09b3aa"
-    },
-    {
-      "file": "semantic/filters.py",
-      "line": 307,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "181e84b9454e04ad"
-    },
-    {
-      "file": "semantic/filters.py",
-      "line": 286,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "e522f8da88ac8543"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 20,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "2a2ace982e3c1a03"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 21,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "b711f55bf6c7dad5"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 30,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "43c9da1e0096c6a3"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 28,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "6b68f667e0bf34b2"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 276,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "85a6d5293a0eca4e"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 277,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "6b197e38a8b07f43"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 278,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "aad82b113d69f4cf"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 19,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "2755a4c28e5cc606"
-    },
-    {
-      "file": "semantic/guided_metrics.py",
-      "line": 275,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "82918c9902efe773"
-    },
-    {
-      "file": "semantic/metrics.py",
-      "line": 1,
-      "debt_kind": "pylint_disable",
-      "code": "too-many-lines",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Legacy structural Pylint suppression assigned to Phase 07 decomposition.",
-      "fingerprint": "754362ee06704c1a"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 239,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "48966390a24459fc"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 84,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "afe1219cbf9752df"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 92,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "29fefcbd1eec5cf0"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 83,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "35dd2f41c78ae898"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 91,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "78f55d388bc3f37c"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 570,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "ccad31598d382116"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 83,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "ac78b30d8f2c870a"
-    },
-    {
-      "file": "semantic/periods.py",
-      "line": 91,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 07",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 07.",
-      "fingerprint": "2763d665f4131b1c"
     },
     {
       "file": "server.py",
