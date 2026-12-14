@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 32-36**
+Depends on: **Phase 36**
 Primary analytical question: **Where does current portfolio tax exposure sit, and which authoritative harvest/maturity opportunities deserve inspection?**
 Primary sources: **authoritative lot tax fields, investment Gold marts, Core tax classification outputs**
 Must preserve: **Core tax methodology; Studio remains indicative and read-only**
