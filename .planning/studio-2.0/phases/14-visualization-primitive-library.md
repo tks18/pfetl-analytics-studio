@@ -265,3 +265,171 @@ Provide:
 Do not manufacture exotic visuals merely to increase chart variety.
 
 Primitives exist to support later analytical questions, not to create a gallery.
+
+## 26. Primitive contract pattern
+
+Every primitive should have:
+
+- typed input model/protocol,
+- deterministic ordering rule,
+- explicit null handling,
+- semantic color-role input,
+- tooltip contract input,
+- interaction contract input where relevant,
+- typed figure result.
+
+Primitives must not inspect arbitrary domain DTO fields by string name.
+
+## 27. Primitive naming
+
+Prefer names that describe analytical grammar:
+
+- `build_attribution_waterfall`,
+- `build_flow_sankey`,
+- `build_hierarchy_sunburst`,
+- `build_risk_quadrant`,
+- `build_uncertainty_fan_band`.
+
+Avoid domain-specific names in the primitive package.
+
+## 28. Trend primitive detail
+
+Trend primitives must support:
+
+- one primary series,
+- optional comparison/benchmark series,
+- optional target line,
+- gaps,
+- date/category axes,
+- value semantics.
+
+They must not guess whether a missing point means zero.
+
+## 29. Comparison primitive detail
+
+Grouped comparisons should support:
+
+- current vs comparison,
+- actual vs target,
+- portfolio vs benchmark.
+
+The primitive owns visual encoding, not the financial definition of the comparison.
+
+## 30. Hierarchy primitive detail
+
+Hierarchy inputs must explicitly provide:
+
+- node ID,
+- parent ID,
+- label,
+- value,
+- optional semantic color role,
+- optional share.
+
+The primitive must validate parent references where practical.
+
+## 31. Flow primitive detail
+
+Sankey input must specify:
+
+- stable node IDs,
+- stable link source/target IDs,
+- non-negative flow value unless a signed-flow design is explicitly introduced,
+- value semantic.
+
+Do not infer node identity from display labels alone.
+
+## 32. Attribution primitive detail
+
+Waterfall/bridge step model should distinguish:
+
+- opening total,
+- relative positive step,
+- relative negative step,
+- subtotal if supported,
+- closing total.
+
+This prevents domain builders from relying on Plotly measure strings directly.
+
+## 33. Distribution primitive detail
+
+Histogram/box/violin primitives should accept numeric observations, not preformatted strings.
+
+Outlier handling must be deterministic and documented.
+
+## 34. Risk/reward detail
+
+Quadrant/bubble primitives should support:
+
+- x metric,
+- y metric,
+- optional bubble size,
+- labels,
+- vertical/horizontal reference values,
+- semantic quadrant labels.
+
+Do not hard-code "higher is better" assumptions.
+
+## 35. Uncertainty detail
+
+Fan-band inputs should contain explicit percentile series.
+
+For example:
+
+- p10,
+- p50,
+- p90.
+
+Do not manufacture confidence bands from one central estimate.
+
+## 36. Temporal density detail
+
+Calendar/heatmap primitives require actual date/time/category density data.
+
+Do not map arbitrary category matrices into a calendar heatmap for visual novelty.
+
+## 37. Target/progress detail
+
+Bullet/gauge primitives must expose:
+
+- current,
+- target,
+- optional bands,
+- min/max,
+- directionality.
+
+A gauge is appropriate only when bounded progress is meaningful.
+
+## 38. Primitive catalogue documentation
+
+Create one concise catalogue table containing:
+
+- primitive ID/name,
+- family,
+- expected data shape,
+- best-use analytical question,
+- known misuse case.
+
+This becomes the reference for later domain phase authors.
+
+## 39. Domain reuse proof
+
+At least three different domains should use the same primitive family where appropriate.
+
+Examples:
+
+- waterfall: Overview, Wealth, Tax,
+- Sankey: Household, Tax, Explorer lineage,
+- quadrant: Investments, Wealth, Tax.
+
+The primitive must remain generic while domain builders provide semantics.
+
+## 40. Visual regression requirements
+
+Each primitive seed should use deterministic input and stable semantic tokens.
+
+Snapshot differences should reflect actual rendering changes rather than randomized ordering.
+
+## 41. Acceptance refinement
+
+Phase 14 is not complete if old generic helpers still exist in parallel and new domain builders can choose either old or new primitives without guidance.
