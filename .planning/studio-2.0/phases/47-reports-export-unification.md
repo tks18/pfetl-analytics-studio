@@ -1,6 +1,7 @@
 # Phase 47 - Reports & Export Unification
 
 Status: **Implementation specification**
+Estimated implementation effort: **XL | 4-6 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 46**
 Gate: **Functional Completion Gate (Gate C)**

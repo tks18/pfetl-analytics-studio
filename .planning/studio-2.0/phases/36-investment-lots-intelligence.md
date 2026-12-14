@@ -1,6 +1,7 @@
 # Phase 36 - Investment Lots Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 3-4.5 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 35**
 Primary analytical question: **Which open lots drive current tax/maturity exposure, and how do holding period, alpha and after-tax economics differ across lots?**

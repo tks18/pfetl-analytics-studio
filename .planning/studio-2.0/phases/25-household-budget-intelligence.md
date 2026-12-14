@@ -1,6 +1,7 @@
 # Phase 25 - Household Budget Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 24**
 Primary analytical question: **Am I operating within my household plan, and where are the largest target deviations?**

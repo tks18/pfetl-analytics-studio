@@ -1,6 +1,7 @@
 # Phase 29 - Net Worth & Attribution Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-3.5 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 28**
 Primary analytical question: **How is net worth changing, and how much change comes from savings, markets, FX and residual attribution?**

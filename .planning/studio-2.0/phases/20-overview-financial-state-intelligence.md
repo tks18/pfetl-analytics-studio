@@ -1,6 +1,7 @@
 # Phase 20 - Overview Financial State Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 19**
 Change type: **analytical + UX enrichment**

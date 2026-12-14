@@ -1,6 +1,7 @@
 # Phase 39 - Tax Structural Migration
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 38; Gate B passed**
 Primary code ownership: **analytics/tax + visualization/domains/tax + presentation/pages/tax**

@@ -1,6 +1,7 @@
 # Phase 27 - Household Transactions & Evidence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-3.5 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 26**
 Primary analytical question: **Which underlying records support the household analytics, and can I trace/export them safely?**

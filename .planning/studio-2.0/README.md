@@ -382,6 +382,87 @@ Tax, FIRE, Operations, Explorer, Reports and export unification.
 ### Batch 6: Final certification, Phase 48
 Repository-wide hardening and convergence.
 
+### 13.1 Implementation effort model
+
+Implementation effort is planned in **focused engineering days (FED)**.
+
+One FED means approximately **5-6 hours of concentrated implementation work** by one experienced developer working AI-assisted against the current Studio codebase.
+
+A phase estimate includes:
+
+- implementation/refactoring,
+- unit and integration tests required by that phase,
+- typing/lint cleanup in touched code,
+- required docstrings/module documentation,
+- phase-specific acceptance evidence,
+- normal debugging and review.
+
+A phase estimate excludes:
+
+- material PFETL Core contract/schema changes,
+- newly discovered product scope,
+- major third-party framework defects,
+- unrelated repository cleanup,
+- waiting/calendar overhead.
+
+The ranges are planning envelopes, not deadlines. When implementation evidence materially changes the expected effort, update the phase estimate with the evidence and record the downstream programme impact.
+
+Effort bands are relative complexity indicators:
+
+| Band | Meaning |
+|---|---|
+| S | Localized contract/governance change with limited production-code movement |
+| M | Bounded subsystem or structural refactor with normal test migration |
+| L | Multi-module analytical/UX migration with substantial visualization and regression work |
+| XL | Broad workbench, evidence/export integration, or programme-wide certification |
+
+### Programme effort envelope
+
+| Delivery segment | Phases | Base estimate |
+|---|---:|---:|
+| Foundation I | 01-08 | 10.5-17.5 FED |
+| Foundation II | 09-18 | 15.5-25 FED |
+| Overview + Household | 19-27 | 19.5-28.5 FED |
+| Wealth + Investments | 28-38 | 28-42.5 FED |
+| Specialist Workbenches | 39-47 | 25.5-38 FED |
+| Enterprise Certification | 48 | 4-6 FED |
+| **Total base programme** | **01-48** | **103-157.5 FED** |
+
+For programme scheduling rather than phase execution, retain a **20-30% contingency reserve** for implementation discoveries. That produces a practical programme envelope of roughly **124-205 FED**.
+
+The contingency is not automatically consumed. It exists for evidence-driven deviations, framework friction, migration surprises and cross-domain regression work.
+
+### Phase effort index
+
+| Phase | Effort | Phase | Effort |
+|---:|---:|---:|---:|
+| 01 | S · 0.5-1 FED | 25 | M · 2-3 FED |
+| 02 | S · 1-1.5 FED | 26 | L · 2.5-3.5 FED |
+| 03 | M · 1.5-2.5 FED | 27 | L · 2.5-3.5 FED |
+| 04 | M · 1.5-2.5 FED | 28 | M · 1.5-2.5 FED |
+| 05 | M · 1.5-2.5 FED | 29 | L · 2.5-3.5 FED |
+| 06 | M · 1.5-2.5 FED | 30 | L · 2.5-3.5 FED |
+| 07 | M · 1.5-2.5 FED | 31 | L · 2.5-3.5 FED |
+| 08 | M · 1.5-2.5 FED | 32 | L · 2.5-4 FED |
+| 09 | M · 1.5-2.5 FED | 33 | L · 2.5-4 FED |
+| 10 | M · 1.5-2 FED | 34 | L · 2.5-4 FED |
+| 11 | M · 1.5-2.5 FED | 35 | L · 2.5-4 FED |
+| 12 | M · 1.5-2.5 FED | 36 | L · 3-4.5 FED |
+| 13 | M · 1-2 FED | 37 | L · 2.5-4 FED |
+| 14 | M · 1.5-2.5 FED | 38 | XL · 3.5-5 FED |
+| 15 | M · 1.5-2.5 FED | 39 | M · 2-3 FED |
+| 16 | M · 2-3 FED | 40 | L · 2.5-3.5 FED |
+| 17 | M · 1.5-2.5 FED | 41 | M · 2-3 FED |
+| 18 | M · 2-3 FED | 42 | L · 2.5-3.5 FED |
+| 19 | M · 1.5-2.5 FED | 43 | L · 2.5-4 FED |
+| 20 | M · 2-3 FED | 44 | L · 3-4.5 FED |
+| 21 | L · 2.5-3.5 FED | 45 | XL · 3.5-5.5 FED |
+| 22 | M · 2-3 FED | 46 | XL · 3.5-5 FED |
+| 23 | M · 2-3 FED | 47 | XL · 4-6 FED |
+| 24 | L · 2.5-3.5 FED | 48 | XL · 4-6 FED |
+
+The estimate on each individual phase specification is authoritative for that phase. The index above is a scheduling summary and must be updated whenever a phase estimate changes.
+
 ## 14. Phase dependency and execution map
 
 The **authoritative implementation order is numeric and sequential: Phase 01 -> Phase 02 -> ... -> Phase 48**.

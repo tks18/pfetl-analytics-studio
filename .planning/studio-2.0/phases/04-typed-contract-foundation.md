@@ -1,6 +1,7 @@
 # Phase 04 - Typed Contract Foundation
 
 Status: **Implementation specification**  
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**  
 Batch: **1 - Engineering foundations**  
 Depends on: **Phase 03**  
 Produces contracts consumed by: **Phases 05-48**

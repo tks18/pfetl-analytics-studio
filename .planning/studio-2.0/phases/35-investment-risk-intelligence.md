@@ -1,6 +1,7 @@
 # Phase 35 - Investment Risk Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-4 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 34**
 Primary analytical question: **Where is portfolio risk concentrated, which holdings are lagging, and how exposed is the portfolio to concentration, drawdown and FX?**

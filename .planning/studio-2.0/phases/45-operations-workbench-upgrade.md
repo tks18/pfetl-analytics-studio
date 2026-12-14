@@ -1,6 +1,7 @@
 # Phase 45 - Operations Workbench Upgrade
 
 Status: **Implementation specification**
+Estimated implementation effort: **XL | 3.5-5.5 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 44**
 Primary code ownership: **analytics/operations + visualization/domains/operations + presentation/pages/operations**

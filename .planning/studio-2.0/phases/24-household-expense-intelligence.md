@@ -1,6 +1,7 @@
 # Phase 24 - Household Expense Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-3.5 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 23**
 Primary analytical question: **Where is household spending going, how essential is it, and what behaviour is changing?**

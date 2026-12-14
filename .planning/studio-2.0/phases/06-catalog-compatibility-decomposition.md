@@ -1,6 +1,7 @@
 # Phase 06 - Catalog & Compatibility Decomposition
 
 Status: **Implementation specification**  
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**  
 Batch: **1 - Engineering foundations**  
 Depends on: **Phase 05**  
 Primary code ownership: **data/catalog**  

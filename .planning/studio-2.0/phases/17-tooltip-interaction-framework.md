@@ -1,6 +1,7 @@
 # Phase 17 - Tooltip & Interaction Framework
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**
 Batch: **2 - Platform foundations**
 Depends on: **Phase 16**
 Primary code ownership: **visualization contracts + presentation interaction layer**

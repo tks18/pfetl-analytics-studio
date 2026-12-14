@@ -1,6 +1,7 @@
 # Phase 07 - Semantic Package Decomposition
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**
 Batch: **1 - Engineering foundations**
 Depends on: **Phase 06**
 Primary code ownership: **semantic layer**

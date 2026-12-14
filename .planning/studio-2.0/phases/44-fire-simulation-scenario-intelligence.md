@@ -1,6 +1,7 @@
 # Phase 44 - FIRE Simulation & Scenario Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 3-4.5 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 43**
 Primary analytical question: **How uncertain is the FI path, how sensitive is it to scenarios, and can the simulation be reproduced/audited?**

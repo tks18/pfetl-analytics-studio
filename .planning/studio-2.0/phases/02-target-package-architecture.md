@@ -1,6 +1,7 @@
 # Phase 02 - Target Package Architecture
 
 Status: **Implementation specification**  
+Estimated implementation effort: **S | 1-1.5 focused engineering days (FED)**  
 Batch: **1 - Engineering foundations**  
 Depends on: **Phase 01**  
 Produces contracts consumed by: **Phases 03-48**

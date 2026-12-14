@@ -1,6 +1,7 @@
 # Phase 03 - Quality Gate Repair & Expansion
 
 Status: **Implementation specification**  
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**  
 Batch: **1 - Engineering foundations**  
 Depends on: **Phase 02**  
 Produces enforcement consumed by: **Phases 04-48**

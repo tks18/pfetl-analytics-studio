@@ -1,6 +1,7 @@
 # Phase 37 - Investment Tax & Harvesting Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-4 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 36**
 Primary analytical question: **Where does current portfolio tax exposure sit, and which authoritative harvest/maturity opportunities deserve inspection?**

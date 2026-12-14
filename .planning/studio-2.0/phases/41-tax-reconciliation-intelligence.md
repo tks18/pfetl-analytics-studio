@@ -1,6 +1,7 @@
 # Phase 41 - Tax Reconciliation Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 40**
 Primary analytical question: **Do ledger-derived tax events and quantitative investment/tax outputs reconcile, and where are the differences?**

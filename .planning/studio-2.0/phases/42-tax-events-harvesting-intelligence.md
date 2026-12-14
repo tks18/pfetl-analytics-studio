@@ -1,6 +1,7 @@
 # Phase 42 - Tax Events & Harvesting Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-3.5 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 41**
 Primary analytical question: **Which tax events make up the FY position, which require review, and what investment-tax context is relevant?**

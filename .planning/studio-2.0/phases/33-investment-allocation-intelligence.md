@@ -1,6 +1,7 @@
 # Phase 33 - Investment Allocation Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-4 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 32**
 Primary analytical question: **Where is the portfolio allocated, how concentrated is it, and where has it drifted from target?**

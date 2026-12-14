@@ -1,6 +1,7 @@
 # Phase 38 - Investment Realized, Reconciliation & Evidence Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **XL | 3.5-5 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 37**
 Gate: **Core Financial Workbench Gate (Gate B)**

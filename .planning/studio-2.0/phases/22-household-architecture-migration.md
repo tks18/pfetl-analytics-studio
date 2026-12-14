@@ -1,6 +1,7 @@
 # Phase 22 - Household Architecture Migration
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 21**
 Primary code ownership: **analytics/household + presentation/pages/household + visualization/domains/household**

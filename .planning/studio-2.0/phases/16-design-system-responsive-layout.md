@@ -1,6 +1,7 @@
 # Phase 16 - Design System & Responsive Layout
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **2 - Platform foundations**
 Depends on: **Phase 15**
 Primary code ownership: **presentation/design_system**

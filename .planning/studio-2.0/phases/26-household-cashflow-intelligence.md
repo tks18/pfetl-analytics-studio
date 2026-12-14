@@ -1,6 +1,7 @@
 # Phase 26 - Household Cashflow Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-3.5 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 25**
 Primary analytical question: **How did cash move through the household, what was retained or deployed, and does it reconcile?**

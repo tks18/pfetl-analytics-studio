@@ -1,6 +1,7 @@
 # Phase 12 - Visualization Contract Architecture
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**
 Batch: **2 - Platform foundations**
 Depends on: **Phase 11**
 Primary code ownership: **visualization contracts**

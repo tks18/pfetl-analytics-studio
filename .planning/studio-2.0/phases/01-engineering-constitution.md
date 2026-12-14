@@ -1,6 +1,7 @@
 # Phase 01 - Engineering Constitution
 
 Status: **Implementation specification**  
+Estimated implementation effort: **S | 0.5-1 focused engineering days (FED)**  
 Batch: **1 - Engineering foundations**  
 Baseline: **pfetl-analytics-studio 1.2.4**  
 Core baseline: **personal-finance-etl 12.3.5**  

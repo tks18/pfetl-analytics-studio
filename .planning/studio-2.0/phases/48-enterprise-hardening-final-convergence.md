@@ -1,6 +1,7 @@
 # Phase 48 - Enterprise Hardening & Final Convergence
 
 Status: **Implementation specification**
+Estimated implementation effort: **XL | 4-6 focused engineering days (FED)**
 Batch: **6 - Final convergence and certification**
 Depends on: **Phase 47; Gate C passed**
 Gate: **Enterprise Certification Gate (Gate D)**

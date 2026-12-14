@@ -1,6 +1,7 @@
 # Phase 43 - FIRE Structural & Analytical Upgrade
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-4 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 42**
 Primary code ownership: **analytics/fire + visualization/domains/fire + presentation/pages/fire**

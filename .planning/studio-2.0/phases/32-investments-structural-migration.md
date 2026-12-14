@@ -1,6 +1,7 @@
 # Phase 32 - Investments Structural Migration
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-4 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 31**
 Primary code ownership: **analytics/investments + visualization/domains/investments + presentation/pages/investments**

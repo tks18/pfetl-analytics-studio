@@ -1,6 +1,7 @@
 # Phase 10 - Analytics Domain Package Migration
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2 focused engineering days (FED)**
 Batch: **2 - Platform foundations**
 Depends on: **Phase 09**
 Primary code ownership: **analytics architecture**

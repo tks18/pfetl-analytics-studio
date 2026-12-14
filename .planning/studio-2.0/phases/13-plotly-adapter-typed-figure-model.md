@@ -1,6 +1,7 @@
 # Phase 13 - Plotly Adapter & Typed Figure Model
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1-2 focused engineering days (FED)**
 Batch: **2 - Platform foundations**
 Depends on: **Phase 12**
 Primary code ownership: **visualization/plotly**

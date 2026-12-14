@@ -1,6 +1,7 @@
 # Phase 34 - Investment Performance Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-4 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 33**
 Primary analytical question: **How is the portfolio performing relative to benchmark, and what portion of return comes from assets versus FX?**

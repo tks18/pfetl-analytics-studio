@@ -1,6 +1,7 @@
 # Phase 19 - Overview Structural Migration
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 18; Gate A passed**
 Primary code ownership: **analytics/overview + presentation/pages/overview + visualization/domains/overview**

@@ -1,6 +1,7 @@
 # Phase 18 - Analytical Loading & Query Orchestration
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **2 - Platform foundations**
 Depends on: **Phase 17**
 Primary code ownership: **application/analytics orchestration + presentation loading**

@@ -1,6 +1,7 @@
 # Phase 14 - Visualization Primitive Library
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**
 Batch: **2 - Platform foundations**
 Depends on: **Phase 13**
 Primary code ownership: **visualization/primitives**

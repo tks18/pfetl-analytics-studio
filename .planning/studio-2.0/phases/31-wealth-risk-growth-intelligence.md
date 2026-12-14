@@ -1,6 +1,7 @@
 # Phase 31 - Wealth Risk & Growth Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-3.5 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 30**
 Primary analytical question: **Which assets are growing productively, which are drawing down, and where is household wealth risk concentrated?**

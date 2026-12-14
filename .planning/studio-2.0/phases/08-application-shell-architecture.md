@@ -1,6 +1,7 @@
 # Phase 08 - Application Shell Architecture
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**
 Batch: **1 - Engineering foundations**
 Depends on: **Phase 07**
 Primary code ownership: **application + presentation shell + runtime boundary adaptation**

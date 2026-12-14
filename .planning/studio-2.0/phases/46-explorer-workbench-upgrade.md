@@ -1,6 +1,7 @@
 # Phase 46 - Explorer Workbench Upgrade
 
 Status: **Implementation specification**
+Estimated implementation effort: **XL | 3.5-5 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 45**
 Primary code ownership: **analytics/explorer + presentation/pages/explorer + visualization/domains/explorer**

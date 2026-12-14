@@ -1,6 +1,7 @@
 # Phase 23 - Household Income Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 2-3 focused engineering days (FED)**
 Batch: **3 - Overview and Household**
 Depends on: **Phase 22**
 Primary analytical question: **How resilient, diversified and sustainable is household income?**

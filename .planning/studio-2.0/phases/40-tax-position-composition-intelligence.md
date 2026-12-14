@@ -1,6 +1,7 @@
 # Phase 40 - Tax Position & Composition Intelligence
 
 Status: **Implementation specification**
+Estimated implementation effort: **L | 2.5-3.5 focused engineering days (FED)**
 Batch: **5 - Specialist workbenches**
 Depends on: **Phase 39**
 Primary analytical question: **What is the consolidated FY tax position, what drives it, and how complete is the estimate?**

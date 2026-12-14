@@ -1,6 +1,7 @@
 # Phase 28 - Wealth Structural Migration
 
 Status: **Implementation specification**
+Estimated implementation effort: **M | 1.5-2.5 focused engineering days (FED)**
 Batch: **4 - Wealth and Investments**
 Depends on: **Phase 27**
 Primary code ownership: **analytics/wealth + visualization/domains/wealth + presentation/pages/wealth**
