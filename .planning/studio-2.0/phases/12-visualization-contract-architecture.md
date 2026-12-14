@@ -283,3 +283,153 @@ Provide:
 Do not redesign chart appearance yet.
 
 This phase defines what a visual is before deciding exactly how Plotly renders it.
+
+## 23. Figure contract field specification
+
+The final figure contract must define at least:
+
+| Field | Purpose |
+|---|---|
+| `visual_id` | Stable machine-readable identity |
+| `family` | Analytical visualization family |
+| `title` or presentation-neutral label | Optional semantic title metadata |
+| `payload` | Typed rendering payload owned by adapter |
+| `interaction` | Click/selection/drill contract |
+| `tooltip` | Hover analytical contract |
+| `value_semantics` | Currency/percent/count/etc. |
+| `source_surfaces` | Upstream provenance hints |
+| `empty_state` | Explicit no-data semantics where applicable |
+
+Presentation-only card styling must not leak into this model.
+
+## 24. Visual identity lifecycle
+
+Visual IDs must remain stable across:
+
+- page migration,
+- report reuse,
+- visual-regression snapshots.
+
+If a visual is superseded, its old ID is retired and mapped in the phase information-preservation table.
+
+Do not reuse an old ID for a semantically different chart.
+
+## 25. Tooltip field model
+
+A tooltip field should model:
+
+- key,
+- display label,
+- value accessor/key,
+- value semantic,
+- format,
+- null label,
+- optional emphasis.
+
+The Plotly adapter later compiles this into `customdata` and `hovertemplate`.
+
+## 26. Interaction model precision
+
+The visualization contract must not itself perform filtering or navigation.
+
+It declares intent.
+
+Presentation/application layers execute the action.
+
+Example:
+
+~~~text
+interaction:
+  click_action = DRILL
+  drill_target = "investment_lot_detail"
+  semantic_key = "lot_id"
+~~~
+
+## 27. Empty-state model
+
+Distinguish:
+
+- no observations,
+- all values null,
+- filtered to empty,
+- unsupported/incompatible source.
+
+A visual contract may carry a typed empty reason so the chart panel can render the correct state.
+
+## 28. Source/provenance metadata
+
+The visual should identify source datasets/surfaces used for methodology disclosure.
+
+Do not embed full row-level provenance into the visual contract.
+
+## 29. Report contract compatibility
+
+The same `FigureSpec` must be consumable by:
+
+- NiceGUI chart component,
+- PDF exporter,
+- PPTX exporter,
+- static PNG/SVG export.
+
+This is a hard acceptance condition, not an aspiration.
+
+## 30. Domain visual builder pattern
+
+Later domain code should look conceptually like:
+
+~~~text
+InvestmentPerformanceSnapshot
+        ↓
+build_investment_alpha_trend()
+        ↓
+FigureSpec
+~~~
+
+not:
+
+~~~text
+page
+  ↓
+manual Plotly dict
+~~~
+
+## 31. Validation policy
+
+Contract validation should catch:
+
+- missing visual ID,
+- unsupported family,
+- invalid interaction configuration,
+- duplicate tooltip keys,
+- incompatible empty-state combinations.
+
+Do not over-validate Plotly internals here.
+
+## 32. Serialization policy
+
+The contract must support deterministic serialization sufficient for:
+
+- testing,
+- report export,
+- visual regression metadata.
+
+Avoid serializing framework callbacks inside the contract.
+
+## 33. Versioning
+
+A formal public version number is not required initially, but the contract should be designed so later additive fields can be introduced without breaking all consumers.
+
+## 34. Acceptance proof
+
+At least one existing chart from each of these families must complete the end-to-end path:
+
+- trend,
+- hierarchy,
+- flow,
+- attribution,
+- target,
+- risk/reward.
+
+For each, demonstrate:
+
+analytics DTO -> FigureSpec -> Plotly adapter -> page/report consumer.
