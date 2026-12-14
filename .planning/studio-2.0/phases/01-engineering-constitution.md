@@ -525,7 +525,7 @@ Do not swallow errors and leave empty UI.
 
 Studio must mirror PFETL Core's documentation convention.
 
-The convention is **NumPy-style docstrings**, not Google-style docstrings.
+The convention is **NumPy-style docstrings**, matching PFETL Core's Ruff/pydocstyle configuration.
 
 Ruff/pydocstyle enforces the NumPy convention. The AST documentation auditor enforces documentation presence and architectural ownership contracts.
 
