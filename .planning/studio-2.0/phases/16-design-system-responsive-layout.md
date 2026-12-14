@@ -283,3 +283,193 @@ Provide:
 Do not redesign domain analytical content.
 
 This phase defines the visual language; domain phases write the sentences.
+
+## 24. Token source-of-truth
+
+Create one authoritative token definition.
+
+Generated CSS variables or Python constants may be derived from it, but values must not diverge between:
+
+- NiceGUI components,
+- Plotly figures,
+- report rendering where shared colors apply.
+
+If static exporters require different representations, map from semantic roles rather than duplicating raw values.
+
+## 25. Proposed spacing roles
+
+The exact values are implemented in this phase, but the semantic scale should include:
+
+- `space_xs`,
+- `space_sm`,
+- `space_md`,
+- `space_lg`,
+- `space_xl`,
+- `space_section`.
+
+Components consume roles.
+
+## 26. Proposed typography roles
+
+At minimum:
+
+- workspace title,
+- workspace description,
+- section title,
+- subsection title,
+- KPI value,
+- KPI label,
+- comparison label,
+- body,
+- caption,
+- methodology,
+- table header,
+- table body.
+
+The implementation should document font size, weight and line-height for each.
+
+## 27. Breakpoint behaviour matrix
+
+The phase must produce a matrix for each component family.
+
+Example:
+
+| Layout | Wide | Standard | Narrow |
+|---|---|---|---|
+| KPI grid | 4-6 columns | 3-4 | 1-2 |
+| paired charts | 2 | 2 | 1 |
+| 2:1 chart row | 2:1 | 2:1 if readable | stacked |
+| diagnostic trio | 3 | 2+1 | stacked |
+| tables | full | full | horizontal scroll |
+
+Exact thresholds must be defined centrally.
+
+## 28. Analytical density rule
+
+Do not solve responsive constraints by deleting analytics.
+
+Instead use:
+
+- wrapping,
+- stacking,
+- horizontal scrolling for dense tables,
+- tabs,
+- expanders,
+- deferred sections,
+- compact component variants.
+
+## 29. Chart-height roles
+
+Define roles such as:
+
+- compact,
+- standard,
+- tall,
+- hero.
+
+The exact pixel/rem values are centralized.
+
+Domain builders never decide chart height.
+
+## 30. Color semantics matrix
+
+Document the mapping of semantic roles to visual meaning.
+
+Examples:
+
+- positive: favorable movement,
+- negative: unfavorable movement,
+- warning: attention required,
+- incomplete: analytical completeness issue,
+- benchmark: external/reference series,
+- target: goal/rule,
+- actual: observed value.
+
+Do not use positive/negative merely to create visual variety.
+
+## 31. Domain color stability
+
+A domain category may receive stable categorical colors where repeated recognition is useful.
+
+However, semantic colors override categorical aesthetics for:
+
+- positive/negative,
+- benchmark/target,
+- warning/incomplete.
+
+## 32. Theme-mode policy
+
+If Studio remains one primary dark theme in this programme, state that explicitly.
+
+Do not introduce light/dark mode merely because a design system exists unless it is in scope.
+
+## 33. Layout primitives
+
+Provide reusable classes/helpers for:
+
+- page container,
+- section gap,
+- KPI grid,
+- standard chart grid,
+- asymmetric chart grid,
+- detail grid.
+
+Pages should use these rather than hand-authoring Tailwind strings repeatedly.
+
+## 34. Overflow policy
+
+Define behaviour for:
+
+- long KPI labels,
+- long chart titles,
+- wide tables,
+- long tab labels,
+- dense legends.
+
+Silent clipping is not acceptable.
+
+## 35. Legend policy
+
+Standardize:
+
+- placement,
+- wrapping,
+- when legend is hidden,
+- when labels replace legend.
+
+Dense visuals should not sacrifice plot area to redundant legends.
+
+## 36. Numeric alignment
+
+Financial values in tables and compact comparison components should be right-aligned.
+
+Text categories remain left-aligned.
+
+## 37. Motion/transition policy
+
+Use subtle transitions only where they improve state clarity.
+
+Avoid decorative animation that delays analytical reading.
+
+Respect reduced-motion preferences where framework support permits.
+
+## 38. Visual-regression view set
+
+Minimum baseline views:
+
+1. application shell,
+2. KPI strip,
+3. comparison KPI,
+4. chart panel,
+5. paired chart grid,
+6. data table,
+7. loading state,
+8. empty state,
+9. error state,
+10. locked/incompatible state,
+11. selected interaction state,
+12. reference page at wide and narrow breakpoints.
+
+## 39. Acceptance refinement
+
+A design-system phase is not complete if page modules still contain widespread arbitrary hex colors, one-off spacing values, or incompatible responsive grids without documented exceptions.
