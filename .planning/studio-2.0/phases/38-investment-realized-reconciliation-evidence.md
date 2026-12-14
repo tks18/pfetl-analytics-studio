@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 32-37**
+Depends on: **Phase 37**
 Gate: **Core Financial Workbench Gate (Gate B)**
 Primary analytical question: **What has actually been realized, does reconstructed investment history reconcile, and can market/benchmark/FX inputs be evidenced?**
 Primary sources: **realized-event outputs, reconciliation outputs, market/benchmark/FX evidence surfaces and provenance**
