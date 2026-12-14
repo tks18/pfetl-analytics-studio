@@ -235,6 +235,8 @@ Concrete patterns may include lines, areas, bars, lollipops, dot plots, slopegra
 
 Uncommon charts are used only when they communicate the underlying structure better than a conventional alternative.
 
+The visualization vocabulary is a **capability set, not a quota**. The programme must demonstrate genuine visual diversity, but it must not force every approved chart type into a workspace. A fan band belongs naturally to uncertainty/simulation work such as FIRE; a maturity ladder belongs to lot lifecycle analysis; a Sankey belongs to real flow/lineage structure. A dot plot, violin plot or slopegraph should remain unused when no analytical question is improved by it. Visual diversity is judged by fit between question, data structure and encoding, not by the number of distinct chart names used.
+
 ## 7. Tooltip and interaction philosophy
 
 Tooltips are a second analytical layer, not decorative labels.
@@ -380,69 +382,73 @@ Tax, FIRE, Operations, Explorer, Reports and export unification.
 ### Batch 6: Final certification, Phase 48
 Repository-wide hardening and convergence.
 
-## 14. Phase dependency map
+## 14. Phase dependency and execution map
+
+The **authoritative implementation order is numeric and sequential: Phase 01 -> Phase 02 -> ... -> Phase 48**.
+
+Some phases have narrower technical dependencies and could theoretically be developed in parallel, but this programme intentionally does not use that as its delivery model. Every phase inherits all completed earlier programme contracts, quality gates, migrations and lessons. A later numbered phase must therefore not be started or marked complete while an earlier numbered phase remains incomplete.
+
+The execution spine is:
 
 ```text
 01 Engineering Constitution
- └─> 02 Target Package Architecture
-      ├─> 03 Quality Gate Repair & Expansion
-      ├─> 04 Typed Contract Foundation
-      ├─> 05 Data Access Contract Refactor
-      │    └─> 06 Catalog & Compatibility Decomposition
-      ├─> 07 Semantic Package Decomposition
-      └─> 08 Application Shell Architecture
+ -> 02 Target Package Architecture
+ -> 03 Quality Gate Repair & Expansion
+ -> 04 Typed Contract Foundation
+ -> 05 Data Access Contract Refactor
+ -> 06 Catalog & Compatibility Decomposition
+ -> 07 Semantic Package Decomposition
+ -> 08 Application Shell Architecture
+ -> 09 State Persistence Architecture
+ -> 10 Analytics Domain Package Migration
+ -> 11 Presentation Architecture
+ -> 12 Visualization Contract Architecture
+ -> 13 Plotly Adapter & Typed Figure Model
+ -> 14 Visualization Primitive Library
+ -> 15 Analytical Component System
+ -> 16 Design System & Responsive Layout
+ -> 17 Tooltip & Interaction Framework
+ -> 18 Analytical Loading & Query Orchestration
+ -> GATE A
 
-03 + 04 + 05 + 06 + 07 + 08
- └─> 09 State Persistence Architecture
- └─> 10 Analytics Domain Package Migration
- └─> 11 Presentation Architecture
- └─> 12 Visualization Contract Architecture
-      └─> 13 Plotly Adapter & Typed Figure Model
-           └─> 14 Visualization Primitive Library
-                └─> 15 Analytical Component System
-                     └─> 16 Design System & Responsive Layout
-                          └─> 17 Tooltip & Interaction Framework
-                               └─> 18 Analytical Loading & Query Orchestration
+ -> 19 Overview Structural Migration
+ -> 20 Overview Financial State Intelligence
+ -> 21 Overview Attribution & Decision Cockpit
+ -> 22 Household Architecture Migration
+ -> 23 Household Income Intelligence
+ -> 24 Household Expense Intelligence
+ -> 25 Household Budget Intelligence
+ -> 26 Household Cashflow Intelligence
+ -> 27 Household Transactions & Evidence
+ -> 28 Wealth Structural Migration
+ -> 29 Net Worth & Attribution Intelligence
+ -> 30 Wealth Allocation & Liquidity Intelligence
+ -> 31 Wealth Risk & Growth Intelligence
+ -> 32 Investments Structural Migration
+ -> 33 Investment Allocation Intelligence
+ -> 34 Investment Performance Intelligence
+ -> 35 Investment Risk Intelligence
+ -> 36 Investment Lots Intelligence
+ -> 37 Investment Tax & Harvesting Intelligence
+ -> 38 Investment Realized, Reconciliation & Evidence Intelligence
+ -> GATE B
 
-18
- ├─> 19 Overview Structural Migration
- │    └─> 20 Overview Financial State Intelligence
- │         └─> 21 Overview Attribution & Decision Cockpit
- ├─> 22 Household Architecture Migration
- │    ├─> 23 Household Income Intelligence
- │    ├─> 24 Household Expense Intelligence
- │    ├─> 25 Household Budget Intelligence
- │    ├─> 26 Household Cashflow Intelligence
- │    └─> 27 Household Transactions & Evidence
- ├─> 28 Wealth Structural Migration
- │    └─> 29 Net Worth & Attribution Intelligence
- │         └─> 30 Wealth Allocation & Liquidity Intelligence
- │              └─> 31 Wealth Risk & Growth Intelligence
- └─> 32 Investments Structural Migration
-      ├─> 33 Investment Allocation Intelligence
-      ├─> 34 Investment Performance Intelligence
-      ├─> 35 Investment Risk Intelligence
-      ├─> 36 Investment Lots Intelligence
-      ├─> 37 Investment Tax & Harvesting Intelligence
-      └─> 38 Investment Realized & Evidence Intelligence
+ -> 39 Tax Structural Migration
+ -> 40 Tax Position & Composition Intelligence
+ -> 41 Tax Reconciliation Intelligence
+ -> 42 Tax Events & Harvesting Intelligence
+ -> 43 FIRE Structural & Analytical Upgrade
+ -> 44 FIRE Simulation & Scenario Intelligence
+ -> 45 Operations Workbench Upgrade
+ -> 46 Explorer Workbench Upgrade
+ -> 47 Reports & Export Unification
+ -> GATE C
 
-18
- ├─> 39 Tax Structural Migration
- │    └─> 40 Tax Position & Composition Intelligence
- │         └─> 41 Tax Reconciliation Intelligence
- │              └─> 42 Tax Events & Harvesting Intelligence
- ├─> 43 FIRE Structural & Analytical Upgrade
- │    └─> 44 FIRE Simulation & Scenario Intelligence
- ├─> 45 Operations Workbench Upgrade
- ├─> 46 Explorer Workbench Upgrade
- └─> 47 Reports & Export Unification
-      [depends additionally on completed analytical domain migrations]
-
-21 + 27 + 31 + 38 + 42 + 44 + 45 + 46 + 47
- └─> 48 Enterprise Hardening & Final Convergence
+ -> 48 Enterprise Hardening & Final Convergence
+ -> GATE D
 ```
 
-Phases within a domain may share implementation preparation, but a dependent phase cannot be marked complete before its prerequisite contract is stable.
+Technical dependencies still matter inside that sequence. For example, Phase 36 Lots consumes the typed Investments foundation established by Phase 32 and the portfolio/performance/risk contracts established by Phases 33-35. The sequential execution rule simply removes ambiguity about whether intervening phases may be skipped.
 
 ## 15. Phase gates
 
