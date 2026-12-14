@@ -276,41 +276,7 @@ Narrow:
 - risk diagnostic ranking,
 - investment drill mapping.
 
-## 22. Acceptance criteria
-
-- [ ] risk/growth KPI set implemented;
-- [ ] drawdown ranking implemented;
-- [ ] organic yield ranking implemented;
-- [ ] growth-vs-contribution view implemented or defensible fallback documented;
-- [ ] asset/FX P&L view implemented;
-- [ ] growth/liquidity view implemented;
-- [ ] diagnostic matrix implemented;
-- [ ] asset-history drill implemented;
-- [ ] no synthetic opaque risk score introduced;
-- [ ] Wealth/Investments boundary preserved;
-- [ ] current risk/growth analytics preserved;
-- [ ] query budget passes;
-- [ ] visual regression passes;
-- [ ] full quality gate passes.
-
-## 23. Completion evidence
-
-Provide:
-
-- KPI/visual matrix,
-- eligibility rules for derived metrics,
-- old/new preservation mapping,
-- risk diagnostic threshold/ranking rules,
-- screenshots,
-- asset-history query test.
-
-## 24. Non-goals
-
-Do not produce investment recommendations.
-
-This phase explains household-wealth growth and risk using observed PFETL outputs.
-
-## 25. Eligibility contracts for derived diagnostics
+## 22. Eligibility contracts for derived diagnostics
 
 Every derived diagnostic must define its eligible population.
 
@@ -350,7 +316,7 @@ Eligible assets:
 
 If yield is not meaningful for a class of assets, those assets remain unavailable rather than being assigned zero.
 
-## 26. Risk diagnostic severity
+## 23. Risk diagnostic severity
 
 Risk diagnostics use one of two explicit mechanisms:
 
@@ -366,7 +332,7 @@ Risk diagnostics use one of two explicit mechanisms:
 
 Do not invent red/amber/green thresholds inside page code.
 
-## 27. Asset P&L vs FX reconciliation
+## 24. Asset P&L vs FX reconciliation
 
 Where both components exist, the implementation must test whether:
 
@@ -380,7 +346,7 @@ If the source semantics do not define such an identity, do not imply one in char
 
 The visual can still show the components side by side.
 
-## 28. Drawdown semantics
+## 22. Drawdown semantics
 
 Use the exact source field `drawdown_from_peak` or equivalent.
 
@@ -393,7 +359,7 @@ The tooltip must show:
 - drawdown percent,
 - observation date.
 
-## 29. Asset-history view specification
+## 23. Asset-history view specification
 
 The selected asset history should render:
 
@@ -405,7 +371,7 @@ The selected asset history should render:
 
 The detail view must not query history for all assets.
 
-## 30. Wealth-risk matrix field contract
+## 24. Wealth-risk matrix field contract
 
 The diagnostic matrix should use typed columns:
 
@@ -425,7 +391,7 @@ Rows sort by an explicit selected metric; default sort is largest market value.
 
 No opaque composite score column.
 
-## 31. Information-preservation table
+## 22. Information-preservation table
 
 Every legacy Wealth risk/growth visual must be listed with:
 
@@ -438,7 +404,7 @@ Every legacy Wealth risk/growth visual must be listed with:
 
 This is required evidence, not optional design notes.
 
-## 32. Cross-domain drill rules
+## 23. Cross-domain drill rules
 
 - investment asset -> Investments Performance/Risk,
 - cash/liquid asset -> Wealth detail only,
@@ -446,3 +412,50 @@ This is required evidence, not optional design notes.
 - illiquid/non-investment asset -> Wealth detail.
 
 The drill target is determined by typed asset classification, not string matching in the page.
+
+## 30. Performance and query orchestration
+
+The initial Risk & Growth section reuses the Phase-28/30 current asset snapshot.
+
+Only selected-asset history is queried lazily.
+
+Do not:
+- query one history series per visible asset,
+- recompute current asset metrics from history,
+- reload the current asset breakdown independently for each risk visual.
+
+A query-count test must prove that the matrix, rankings and quadrants reuse shared typed data.
+
+## 31. Acceptance criteria
+
+- [ ] risk/growth KPI set implemented;
+- [ ] drawdown ranking implemented;
+- [ ] organic yield ranking implemented;
+- [ ] growth-vs-contribution view implemented or defensible fallback documented;
+- [ ] asset/FX P&L view implemented;
+- [ ] growth/liquidity view implemented;
+- [ ] diagnostic matrix implemented;
+- [ ] asset-history drill implemented;
+- [ ] no synthetic opaque risk score introduced;
+- [ ] Wealth/Investments boundary preserved;
+- [ ] current risk/growth analytics preserved;
+- [ ] query budget passes;
+- [ ] visual regression passes;
+- [ ] full quality gate passes.
+
+## 32. Completion evidence
+
+Provide:
+
+- KPI/visual matrix,
+- eligibility rules for derived metrics,
+- old/new preservation mapping,
+- risk diagnostic threshold/ranking rules,
+- screenshots,
+- asset-history query test.
+
+## 33. Non-goals
+
+Do not produce investment recommendations.
+
+This phase explains household-wealth growth and risk using observed PFETL outputs.
