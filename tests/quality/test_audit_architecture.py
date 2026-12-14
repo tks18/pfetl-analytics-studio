@@ -63,3 +63,22 @@ def test_architecture_auditor_rejects_data_importing_semantic(tmp_path: Path) ->
     violations = arch_auditor.audit_directory(src_root=tmp_path)
     assert len(violations) == 1
     assert violations[0].rule == "ARCH_DATA_BOUNDARY"
+
+
+def test_architecture_auditor_rejects_application_importing_nicegui_or_runtime(
+    tmp_path: Path,
+) -> None:
+    _write_pkg_file(
+        tmp_path,
+        "application/session.py",
+        "from nicegui import ui\n",
+    )
+    _write_pkg_file(
+        tmp_path,
+        "application/commands.py",
+        "from pfetl_analytics_studio.runtime.server import run_server\n",
+    )
+
+    violations = arch_auditor.audit_directory(src_root=tmp_path)
+    assert len(violations) == 2
+    assert all(v.rule == "ARCH_APPLICATION_BOUNDARY" for v in violations)

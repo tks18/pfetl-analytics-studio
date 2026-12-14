@@ -24,7 +24,9 @@ def test_doc_auditor_detects_missing_module_docstring(tmp_path: Path) -> None:
 def test_doc_auditor_detects_missing_ownership_contract(tmp_path: Path) -> None:
     pkg = tmp_path / "subpkg"
     pkg.mkdir()
-    (pkg / "__init__.py").write_text('"""Subpackage without boundary headings."""\n', encoding="utf-8")
+    (pkg / "__init__.py").write_text(
+        '"""Subpackage without boundary headings."""\n', encoding="utf-8"
+    )
 
     violations = doc_auditor.run_audit(src_root=tmp_path)
     rules = [v.rule for v in violations]
