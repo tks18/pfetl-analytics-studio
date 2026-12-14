@@ -106,7 +106,7 @@ Typed row should include where available:
 - source file/system,
 - lineage/evidence key.
 
-Unknown fields remain null/Unclassified as appropriate.
+Unknown nullable values remain null. Unknown categorical classifications render as `Unclassified`; the mapper must not convert null numeric/date values into categorical placeholders.
 
 ## 7. KPI TX-01: Matching Transaction Count
 
@@ -193,13 +193,13 @@ Ranked bars by:
 
 - account,
 - account type,
-- source system/file as appropriate.
+- source system and source file when those fields exist in the transaction contract.
 
 Apply masking.
 
 ## 15. Main transaction table
 
-Required columns should be dynamically appropriate to selected transaction kind, but the default combined table should include:
+The table uses a fixed canonical column set for the combined view and a documented kind-specific column set for Income, Expense and Transfer views. The default combined table includes:
 
 - Date
 - Kind
@@ -373,7 +373,7 @@ Do not expose:
 - credentials,
 - full sensitive paths unnecessarily.
 
-Evidence paths shown to local user may remain local, but should be sanitized for exports if appropriate.
+Evidence paths may be shown in the local detail view when already available from PFETL metadata. CSV/export outputs must omit or sanitize machine-specific absolute paths and must never include credentials or secret-bearing locations.
 
 ## 27. Reconciliation context
 
