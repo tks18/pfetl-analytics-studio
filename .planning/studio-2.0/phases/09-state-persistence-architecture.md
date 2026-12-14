@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 01-08**
+Depends on: **Phase 08**
 Primary code ownership: **Studio-owned persistence**
 Must preserve: **existing studio.sqlite behaviour and user state**
 
