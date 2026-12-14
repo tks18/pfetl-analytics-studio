@@ -93,7 +93,7 @@ Documentation enforcement must mirror PFETL Core:
 - The AST documentation auditor enforces presence of module/class/function/method/property documentation.
 - The AST documentation auditor enforces the package ownership contract by requiring both `Owns` and `Does not own` in package `__init__.py` docstrings.
 
-Do not describe or configure Studio as Google-style documentation.
+Keep Studio's documentation convention aligned with PFETL Core's NumPy pydocstyle configuration.
 
 ### 4.4 Required AST checks
 
