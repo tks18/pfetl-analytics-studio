@@ -323,7 +323,7 @@ the semantic layer must explicitly define this presentation derivation and HHI s
 
 Do not derive from an HHI expressed on a different scale without normalization.
 
-## 28. Risk-return basis
+## 31. Risk-return basis
 
 All risk-return visuals must declare the return basis:
 
@@ -337,7 +337,7 @@ Default:
 
 A local-return view is a separate explicit mode.
 
-## 29. Loss vs drawdown distinction
+## 32. Loss vs drawdown distinction
 
 The implementation must use separate labels:
 
@@ -348,7 +348,7 @@ A holding may have a gain versus cost basis while still being in drawdown from a
 
 Never use these interchangeably.
 
-## 30. FX-risk interpretation
+## 33. FX-risk interpretation
 
 FX exposure section must distinguish:
 
@@ -358,7 +358,7 @@ FX exposure section must distinguish:
 
 A large foreign exposure is not automatically negative. Use neutral exposure language unless a configured risk threshold exists.
 
-## 28. Risk-matrix sorting/filtering
+## 34. Risk-matrix sorting/filtering
 
 Default sort:
 
@@ -379,7 +379,7 @@ Filters:
 - gain/loss sign,
 - target-drift status.
 
-## 29. Diagnostic wording rules
+## 35. Diagnostic wording rules
 
 Allowed:
 
@@ -396,7 +396,7 @@ Not allowed without authoritative rule:
 - "Sell",
 - "High risk" based on an invented threshold.
 
-## 30. Preservation evidence
+## 36. Preservation evidence
 
 Create a current-to-target table covering every risk-related builder/function from 1.2.4 and confirming:
 
