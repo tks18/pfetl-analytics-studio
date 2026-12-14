@@ -408,7 +408,39 @@ CSV/export streams independently.
 - pagination/filtering,
 - lot detail.
 
-## 29. Acceptance criteria
+## 29. Drill contract
+
+Every lot-oriented visual drills through typed lot identifiers and current filter context.
+
+Required mappings:
+- maturity ladder -> selected lot detail,
+- tax-if-sold ranking -> selected lot detail,
+- asset-class gain/loss -> filtered lot table,
+- holding-type composition -> filtered lot table,
+- maturity bucket -> filtered lot table.
+
+The detail view must preserve the originating period/filter context and provide a clear reset/back action.
+
+No chart click constructs SQL or reconstructs FIFO state.
+
+## 30. Responsive layout
+
+Wide desktop:
+- maturity ladder receives the dominant width,
+- composition/distribution visuals may pair,
+- lot table spans full width.
+
+Standard laptop:
+- maturity ladder and alpha/pre-tax views stack when labels become dense.
+
+Narrow layout:
+- all charts stack,
+- maturity ladder becomes vertically taller,
+- lot table scrolls horizontally,
+- detail opens as a full-height drawer/dialog,
+- no tax-completeness or maturity field is removed.
+
+## 31. Acceptance criteria
 
 - [ ] lot KPI set implemented;
 - [ ] holding-type composition implemented;
@@ -427,7 +459,7 @@ CSV/export streams independently.
 - [ ] visual regression passes;
 - [ ] full quality gate passes.
 
-## 30. Completion evidence
+## 32. Completion evidence
 
 Provide:
 
@@ -438,7 +470,7 @@ Provide:
 - pagination/query report,
 - screenshots.
 
-## 31. Non-goals
+## 33. Non-goals
 
 Do not generate transaction instructions.
 
