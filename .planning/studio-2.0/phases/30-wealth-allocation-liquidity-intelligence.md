@@ -358,7 +358,7 @@ Every node carries:
 
 Parent values must reconcile to the sum of displayed children within tolerance.
 
-## 25. Liability treatment contract
+## 28. Liability treatment contract
 
 Negative-value assets/liabilities require explicit handling.
 
@@ -371,7 +371,7 @@ Preferred handling:
 
 If the underlying asset mart represents liabilities as negative balances inside asset groups, the phase must preserve sign in tables and exclude those rows from positive-area hierarchy calculations unless the visualization supports signed area faithfully.
 
-## 26. Currency exposure denominator
+## 29. Currency exposure denominator
 
 Currency exposure share uses positive eligible market asset value as denominator unless the existing semantic contract defines otherwise.
 
@@ -386,7 +386,7 @@ The implementation must test:
 
 Unknown-currency rows must remain visible as `Unclassified` rather than being silently treated as base currency.
 
-## 27. Asset-table drill contract
+## 30. Asset-table drill contract
 
 Clicking a row opens a Wealth asset detail view carrying:
 
@@ -407,7 +407,7 @@ The detail view loads:
 
 If the row maps to an investment instrument, provide an explicit navigation action to Investments rather than duplicating portfolio analytics.
 
-## 25. Completeness and unknown-state rules
+## 31. Completeness and unknown-state rules
 
 The following must remain distinct:
 
@@ -422,7 +422,7 @@ The following must remain distinct:
 
 Each state receives a typed presentation status.
 
-## 26. Visual preservation table requirement
+## 32. Visual preservation table requirement
 
 Before implementation, create a concrete table with these columns:
 
