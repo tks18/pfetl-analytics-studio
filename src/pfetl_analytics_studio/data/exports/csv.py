@@ -7,7 +7,7 @@ Owns
 - Chunked UTF-8 CSV streaming to disk without full-dataset memory buffers.
 
 Does not own
-------------
+-------------
 - Writing into PFETL DuckDB/Control Plane stores or NiceGUI download triggers.
 """
 
@@ -21,7 +21,8 @@ import uuid
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+
+from pfetl_analytics_studio.contracts.tabular import TabularScalar
 
 _SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9_-]+")
 
@@ -59,9 +60,8 @@ def sanitize_export_stem(name: str, *, default: str = "export") -> str:
 def create_temp_export_path(filename: str, *, default_stem: str = "export") -> Path:
     """Allocate a unique Studio-owned temporary export path and clean stale exports."""
     cleanup_old_exports()
-    raw_path = Path(filename.strip() or default_stem)
-    stem = sanitize_export_stem(raw_path.stem or raw_path.name, default=default_stem)
-    suffix = raw_path.suffix if re.fullmatch(r"\.[A-Za-z0-9]{1,10}", raw_path.suffix) else ""
+    stem = sanitize_export_stem(Path(filename).stem or filename, default=default_stem)
+    suffix = Path(filename).suffix or ".csv"
     stamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     token = uuid.uuid4().hex[:8]
     return studio_export_dir() / f"{stem}_{stamp}_{token}{suffix}"
@@ -69,19 +69,28 @@ def create_temp_export_path(filename: str, *, default_stem: str = "export") -> P
 
 def write_rows_csv_file(
     columns: Sequence[str],
-    row_chunks: Iterable[Sequence[Sequence[Any]]],
+    row_chunks: Iterable[Sequence[Sequence[TabularScalar | object]]],
     target_path: Path,
 ) -> int:
-    """Stream column headers and row chunks to `target_path` as UTF-8 CSV."""
+    """Stream row chunks to a UTF-8 CSV file and return total rows written."""
     target_path.parent.mkdir(parents=True, exist_ok=True)
-    total_rows = 0
+    written = 0
     with target_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         if columns:
-            writer.writerow(columns)
+            writer.writerow(list(columns))
         for chunk in row_chunks:
             if not chunk:
                 continue
             writer.writerows(chunk)
-            total_rows += len(chunk)
-    return total_rows
+            written += len(chunk)
+    return written
+
+
+__all__ = [
+    "cleanup_old_exports",
+    "create_temp_export_path",
+    "sanitize_export_stem",
+    "studio_export_dir",
+    "write_rows_csv_file",
+]

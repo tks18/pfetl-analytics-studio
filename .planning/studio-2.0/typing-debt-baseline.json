@@ -2,14 +2,14 @@
   "schema_version": 1,
   "scope": "src/pfetl_analytics_studio",
   "summary": {
-    "total_findings": 1114,
+    "total_findings": 1073,
     "by_category": {
       "approved_external_boundary": 12,
       "approved_framework_boundary": 1,
-      "legacy_debt": 1101
+      "legacy_debt": 1060
     },
     "by_kind": {
-      "any": 961,
+      "any": 920,
       "cast": 54,
       "noqa": 66,
       "pylint_disable": 15,
@@ -1609,64 +1609,54 @@
       "fingerprint": "4636c5b9e1c04a37"
     },
     {
-      "file": "data/cache.py",
-      "line": 123,
+      "file": "data/cache/query_cache.py",
+      "line": 95,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "528b6d2ad8a6cec0"
+      "fingerprint": "e4fe24ff6055410a"
     },
     {
-      "file": "data/cache.py",
-      "line": 143,
+      "file": "data/cache/query_cache.py",
+      "line": 115,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "30530957b7528eee"
+      "fingerprint": "65cd3e6b60e3517d"
     },
     {
-      "file": "data/cache.py",
-      "line": 133,
+      "file": "data/cache/query_cache.py",
+      "line": 105,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "80ed72563b35a04c"
+      "fingerprint": "4f7aa0ffb5e1f6be"
     },
     {
-      "file": "data/cache.py",
-      "line": 118,
+      "file": "data/cache/query_cache.py",
+      "line": 90,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "dc98387fea5b9b8b"
+      "fingerprint": "74b8c64065f7d942"
     },
     {
-      "file": "data/cache.py",
-      "line": 57,
+      "file": "data/cache/query_cache.py",
+      "line": 115,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "be16e51caef16bc5"
-    },
-    {
-      "file": "data/cache.py",
-      "line": 143,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "7c2ca44f74ff77fb"
+      "fingerprint": "71410c45d7f4dc78"
     },
     {
       "file": "data/catalog.py",
@@ -1909,604 +1899,204 @@
       "fingerprint": "19a9cb66f94e53eb"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 244,
+      "file": "data/control_plane/contracts.py",
+      "line": 71,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "9a46b651921ee015"
+      "fingerprint": "75177afdea84ffe1"
     },
     {
-      "file": "data/control_plane_reader.py",
+      "file": "data/control_plane/contracts.py",
+      "line": 55,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "cd05208b38f7117d"
+    },
+    {
+      "file": "data/control_plane/contracts.py",
+      "line": 63,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "311bb681c03ae1e3"
+    },
+    {
+      "file": "data/control_plane/reader.py",
+      "line": 214,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "3422f03eebf54584"
+    },
+    {
+      "file": "data/control_plane/reader.py",
+      "line": 130,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "fc1c15ead6cdd90e"
+    },
+    {
+      "file": "data/control_plane/reader.py",
+      "line": 159,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "2a6d2946619aa29c"
+    },
+    {
+      "file": "data/duckdb/contracts.py",
+      "line": 96,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "40a22f0b7fb2ee5d"
+    },
+    {
+      "file": "data/duckdb/contracts.py",
+      "line": 80,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "1995846ea54c5bea"
+    },
+    {
+      "file": "data/duckdb/contracts.py",
+      "line": 88,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 05",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
+      "fingerprint": "0a6983239a5c5f2f"
+    },
+    {
+      "file": "data/duckdb/contracts.py",
       "line": 165,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "e6f2b94e10e12a14"
+      "fingerprint": "5c3d976cb7950687"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 192,
+      "file": "data/duckdb/reader.py",
+      "line": 162,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "2693bea37994e2a1"
+      "fingerprint": "0b6a1e2585cbb855"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 229,
+      "file": "data/duckdb/reader.py",
+      "line": 126,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "9e2682e12f904027"
+      "fingerprint": "982113289d5b83dd"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 133,
+      "file": "data/duckdb/reader.py",
+      "line": 144,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "a8363e52ade014dd"
+      "fingerprint": "649b982835c9f008"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 164,
+      "file": "data/duckdb/session.py",
+      "line": 155,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "a4b5509ac9b6b6d4"
+      "fingerprint": "4d83fc4fe8d5c812"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 191,
+      "file": "data/duckdb/session.py",
+      "line": 71,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "e581c1a3b8241499"
+      "fingerprint": "17c28187a7a684ee"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 220,
+      "file": "data/duckdb/session.py",
+      "line": 121,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "deab46515e75dbca"
+      "fingerprint": "3749b4e59f33ae67"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 243,
+      "file": "data/duckdb/session.py",
+      "line": 103,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "1e7f6c7146e72f56"
+      "fingerprint": "bc27b082c1eae86d"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 133,
+      "file": "data/logs/reader.py",
+      "line": 52,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "7f3c3282b3365d39"
+      "fingerprint": "1a18c002af1047b6"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 164,
+      "file": "data/logs/reader.py",
+      "line": 238,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "68b17a4e2b87a645"
+      "fingerprint": "dca57320975a6846"
     },
     {
-      "file": "data/control_plane_reader.py",
-      "line": 191,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "bcd2a272144e76c6"
-    },
-    {
-      "file": "data/control_plane_reader.py",
-      "line": 220,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "3a3739499459f02a"
-    },
-    {
-      "file": "data/control_plane_reader.py",
-      "line": 243,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "3380098cc3117f96"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 92,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "52ec2f707662eaf0"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 185,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "38fdb70525290db8"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 391,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "bdf9932f807dc9b7"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 76,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "a254f563cf606ab4"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 84,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "48522b87676037bf"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 133,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "164cb2151e933565"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 168,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "d6965259367814aa"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 373,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "9b1b11433bcead83"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 382,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "d85f65a491fb606d"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 67,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "6a16e3b81383cd90"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 75,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "17e5dd77616f7ca8"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 83,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "90236dbcd6bec06b"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 91,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "74451fb8c0d93800"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 115,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "37147270aec21ea6"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 132,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "9d5b828f29c0a338"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 147,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "f53d2948a128fe3e"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 150,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "8a928da8f23cf03a"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 167,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "230bf518ca543990"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 184,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "4d24211478f84180"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 199,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "de677f94fdfa04aa"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 363,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "6973ca40db202221"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 372,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "cc56e57a89ccf9ac"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 381,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "030f29302afdf48f"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 390,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "1f5fc465452b6a35"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 400,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "d3acb4b856da7c6a"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 67,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "995dec1d683158ca"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 75,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "c01dd15f203f01bd"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 83,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "13fb3ac124ff0780"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 91,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "639ff2684abf3b3f"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 115,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "4bb898e0c3437326"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 132,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "292804e42723bf74"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 147,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "dd52599cf919a355"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 167,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "58c595eb12d24cca"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 184,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "5bdb186fd72c191c"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 199,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "a71b858460bb2150"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 363,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "b2190d1329f7a799"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 372,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "11059f8b1d9a484e"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 381,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "c9c177ddd4648083"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 390,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "2f227906037882ed"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 400,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "3b0abc91cf82b8e1"
-    },
-    {
-      "file": "data/duckdb_reader.py",
-      "line": 216,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "a3b357e64792b630"
-    },
-    {
-      "file": "data/exports.py",
-      "line": 72,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "e779b8dd5bf59035"
-    },
-    {
-      "file": "data/log_reader.py",
-      "line": 49,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "4e52617329499f40"
-    },
-    {
-      "file": "data/log_reader.py",
-      "line": 281,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "f46f88f21c889820"
-    },
-    {
-      "file": "data/log_reader.py",
-      "line": 296,
+      "file": "data/logs/reader.py",
+      "line": 256,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 05.",
-      "fingerprint": "a83eb547f9121b98"
-    },
-    {
-      "file": "data/log_reader.py",
-      "line": 271,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "47e523e5f36e9715"
+      "fingerprint": "fd460c64cf3ca4ba"
     },
     {
       "file": "pages/explorer.py",

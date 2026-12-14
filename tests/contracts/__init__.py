@@ -1,1 +1,1 @@
-"""Tests for Studio 2.0 Phase 04 typed contract foundation."""
+"""Tests for shared typed contract foundation."""

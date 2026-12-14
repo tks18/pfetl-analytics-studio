@@ -162,6 +162,8 @@ This is deliberately aligned with PFETL Core's existing Ruff and documentation-a
 
 Comments explain **why**, not syntax.
 
+Production code, tests, and scripts under `src/`, `tests/`, and `scripts/` must remain free of programme vocabulary (`Phase XX`, `Studio 2.0`); docstrings and comments must describe domain/architectural semantics directly.
+
 ### 4.4 Naming
 
 Packages and modules use lower snake case and domain-oriented names. Directories encode domain context so filenames remain short and stable.

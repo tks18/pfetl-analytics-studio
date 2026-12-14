@@ -27,8 +27,8 @@ from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict
 
-from pfetl_analytics_studio.data.control_plane_reader import ControlPlaneReader
-from pfetl_analytics_studio.data.duckdb_reader import DuckDBReader, validate_identifier
+from pfetl_analytics_studio.data.control_plane import ControlPlaneReader
+from pfetl_analytics_studio.data.duckdb import DuckDBReader, validate_identifier
 from pfetl_analytics_studio.data.errors import (
     ControlPlaneState,
     PFETLDataAccessError,

@@ -150,7 +150,7 @@ def _check_target_import(
         )
 
     if source_layer == "data":
-        if is_nicegui or _matches_prefix(target, (*_UI_LAYERS, "analytics", "reports")):
+        if is_nicegui or _matches_prefix(target, (*_UI_LAYERS, "semantic", "analytics", "reports")):
             return _viol(
                 "ARCH_DATA_BOUNDARY",
                 f"Data layer must not import '{raw_target}'.",

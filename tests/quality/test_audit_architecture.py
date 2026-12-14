@@ -51,3 +51,15 @@ def test_architecture_auditor_rejects_analytics_importing_nicegui(tmp_path: Path
     violations = arch_auditor.audit_directory(src_root=tmp_path)
     assert len(violations) == 1
     assert violations[0].rule == "ARCH_ANALYTICS_BOUNDARY"
+
+
+def test_architecture_auditor_rejects_data_importing_semantic(tmp_path: Path) -> None:
+    _write_pkg_file(
+        tmp_path,
+        "data/cache/query_cache.py",
+        "from pfetl_analytics_studio.semantic.filters import FilterSet\n",
+    )
+
+    violations = arch_auditor.audit_directory(src_root=tmp_path)
+    assert len(violations) == 1
+    assert violations[0].rule == "ARCH_DATA_BOUNDARY"

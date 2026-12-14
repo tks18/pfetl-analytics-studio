@@ -11,7 +11,13 @@ Does not own
 
 from __future__ import annotations
 
-from pfetl_analytics_studio.data.cache import CacheKey, CacheStats, QueryCache, build_cache_key
+from pfetl_analytics_studio.data.cache import (
+    CacheKey,
+    CacheKeyContributor,
+    CacheStats,
+    QueryCache,
+    build_cache_key,
+)
 from pfetl_analytics_studio.data.catalog import (
     SURFACE_ATLAS,
     CatalogEntry,
@@ -27,11 +33,17 @@ from pfetl_analytics_studio.data.catalog import (
     SurfaceUsageCategory,
     evaluate_profile_drift,
 )
-from pfetl_analytics_studio.data.control_plane_reader import ControlPlaneReader
-from pfetl_analytics_studio.data.duckdb_reader import (
+from pfetl_analytics_studio.data.control_plane import (
+    ControlPlaneQueryPort,
+    ControlPlaneReader,
+    TypedControlPlaneQueryPort,
+)
+from pfetl_analytics_studio.data.duckdb import (
     DuckDBQueryPort,
     DuckDBReader,
     DuckDBSession,
+    DuckDBSessionPort,
+    TypedDuckDBQueryPort,
     validate_identifier,
 )
 from pfetl_analytics_studio.data.errors import (
@@ -43,24 +55,26 @@ from pfetl_analytics_studio.data.errors import (
     ReadOnlyViolationError,
     WarehouseState,
 )
-from pfetl_analytics_studio.data.exports import (
+from pfetl_analytics_studio.data.exports.csv import (
     cleanup_old_exports,
     create_temp_export_path,
     studio_export_dir,
     write_rows_csv_file,
 )
-from pfetl_analytics_studio.data.log_reader import ArchivedLogReader, LogReadResult, LogSource
+from pfetl_analytics_studio.data.logs import ArchivedLogReader, LogReadResult, LogSource
 
 __all__ = [
     "SURFACE_ATLAS",
     "ArchivedLogReader",
     "CacheKey",
+    "CacheKeyContributor",
     "CacheStats",
     "CatalogEntry",
     "CatalogSnapshot",
     "ColumnInfo",
     "CompatibilityReport",
     "CompatibilityStatus",
+    "ControlPlaneQueryPort",
     "ControlPlaneReader",
     "ControlPlaneState",
     "DatabaseCorruptedError",
@@ -69,6 +83,7 @@ __all__ = [
     "DuckDBQueryPort",
     "DuckDBReader",
     "DuckDBSession",
+    "DuckDBSessionPort",
     "LogReadResult",
     "LogSource",
     "PFETLCatalog",
@@ -80,6 +95,8 @@ __all__ = [
     "SurfaceLayer",
     "SurfaceSpec",
     "SurfaceUsageCategory",
+    "TypedControlPlaneQueryPort",
+    "TypedDuckDBQueryPort",
     "WarehouseState",
     "build_cache_key",
     "cleanup_old_exports",

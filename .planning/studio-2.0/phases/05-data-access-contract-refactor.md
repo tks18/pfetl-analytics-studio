@@ -388,22 +388,22 @@ Every adapter documents:
 
 ## 24. Acceptance criteria
 
-- [ ] query-call inventory completed;
-- [ ] minimal DuckDB query port exists;
-- [ ] minimal Control Plane query port exists;
-- [ ] session contract is explicit;
-- [ ] query parameters use bounded shared types;
-- [ ] public data signatures contain no unapproved Any;
-- [ ] raw driver rows are normalized at adapter boundary;
-- [ ] read-only behaviour unchanged;
-- [ ] pipeline-lock behaviour unchanged;
-- [ ] identifier validation preserved;
-- [ ] technical error taxonomy preserved or improved;
-- [ ] exports remain streaming where applicable;
-- [ ] no page gains direct DB access;
-- [ ] architecture tests cover reader boundaries;
-- [ ] representative data tests pass;
-- [ ] no Core schema changes.
+- [x] query-call inventory completed;
+- [x] minimal DuckDB query port exists;
+- [x] minimal Control Plane query port exists;
+- [x] session contract is explicit;
+- [x] query parameters use bounded shared types;
+- [x] public data signatures contain no unapproved Any;
+- [x] raw driver rows are normalized at adapter boundary;
+- [x] read-only behaviour unchanged;
+- [x] pipeline-lock behaviour unchanged;
+- [x] identifier validation preserved;
+- [x] technical error taxonomy preserved or improved;
+- [x] exports remain streaming where applicable;
+- [x] no page gains direct DB access;
+- [x] architecture tests cover reader boundaries;
+- [x] representative data tests pass;
+- [x] no Core schema changes.
 
 ## 25. Completion evidence
 

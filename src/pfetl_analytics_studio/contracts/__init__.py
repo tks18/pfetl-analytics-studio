@@ -1,4 +1,4 @@
-"""Shared typed contract foundation for PFETL Analytics Studio 2.0.
+"""Shared typed contract foundation for PFETL Analytics Studio.
 
 Owns
 ----
