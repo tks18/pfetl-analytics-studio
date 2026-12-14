@@ -515,3 +515,291 @@ Studio 2.0 is complete only when:
 - final quality gates pass without checker-gaming.
 
 The target is not merely a dashboard suite. It is a **PFETL Financial Intelligence Workbench** whose repository quality is itself part of the product.
+
+
+## 18. Programme operating model
+
+This section governs how the 48 phases are executed. It is authoritative for all batches.
+
+### 18.1 Authority hierarchy
+
+The implementation authority order is:
+
+1. Programme README
+2. Current phase document
+3. Existing codebase and tests
+
+The README owns programme-wide invariants and governance.
+
+The phase document owns phase-specific implementation detail.
+
+The codebase remains the factual source for exact current behaviour, current APIs, file paths, runtime integration and existing tests.
+
+### 18.2 Conflict resolution
+
+If these sources disagree:
+
+1. An explicit phase specification wins over general programme wording for implementation detail owned by that phase.
+2. Programme invariants win over accidental current implementation.
+3. Existing code behaviour wins where the phase explicitly requires behaviour preservation and the planning docs are silent.
+4. PFETL Core 12.3.5 financial truth always wins over Studio assumptions.
+
+If implementation uncovers a genuine contradiction, the planning artifact must be amended explicitly. The implementer must not silently choose an interpretation.
+
+### 18.3 Phase execution protocol
+
+Every phase follows this sequence unless the phase specifies a safer alternative:
+
+1. Read this README.
+2. Read the complete phase document.
+3. Inspect the codebase at the phase starting point.
+4. Run or establish characterization tests for behaviour that must be preserved.
+5. Create or stabilize the target contracts.
+6. Implement or migrate incrementally.
+7. Remove obsolete code and temporary compatibility paths owned by the phase.
+8. Run phase-specific tests.
+9. Run all applicable quality gates.
+10. Produce the completion evidence required by the phase.
+11. Verify every acceptance criterion.
+12. Only then mark the phase complete.
+
+A phase is not complete merely because the application starts successfully.
+
+### 18.4 Behaviour-preserving refactor rule
+
+Structural phases default to:
+
+characterize -> decompose/move -> prove parity -> later enrich
+
+Do not combine unrelated architecture, analytical and visual redesign changes in one migration merely for convenience.
+
+A phase may combine structural and product change only when the phase explicitly owns both and specifies tests for both.
+
+### 18.5 Compatibility shim rule
+
+Temporary compatibility shims are permitted only to avoid unsafe big-bang migrations.
+
+Every shim must identify:
+
+- old API,
+- new API,
+- owning phase,
+- removal phase,
+- parity test.
+
+A shim must not become permanent simply because later code still imports it.
+
+### 18.6 Architecture amendment rule
+
+After Phase 02, shared architecture is considered stable.
+
+A later phase may amend it only when all of the following are true:
+
+- the current contract blocks a correct implementation,
+- the limitation is documented,
+- the amendment is minimal,
+- all dependent modules are identified,
+- architecture tests are updated,
+- planning documents are reconciled,
+- no silent parallel architecture is created.
+
+No later phase may casually create a new top-level package or bypass an established layer.
+
+### 18.7 Scope-control rule
+
+A phase must not opportunistically refactor unrelated areas.
+
+If adjacent debt is discovered:
+
+- fix it only when required to satisfy the current phase contract,
+- otherwise assign it to the future phase that owns that responsibility.
+
+The programme is intentionally broad. Uncontrolled "while we are here" work is considered scope leakage.
+
+---
+
+## 19. Batch review protocol
+
+The programme is written and implemented batch-wise.
+
+After each batch, perform a formal review before advancing.
+
+The review must verify:
+
+- every phase acceptance checklist is complete,
+- no phase left unresolved architecture decisions,
+- applicable full quality gates pass,
+- package/dependency direction has not drifted,
+- typing debt has decreased or remained within approved boundary debt,
+- compatibility shims have clear owners,
+- no useful analytics were silently lost,
+- the programme dependency map still reflects reality,
+- future phase documents need amendment only where implementation evidence justifies it.
+
+The next batch should not begin with known foundational ambiguity.
+
+---
+
+## 20. Phase specification quality standard
+
+A phase document is an implementation specification, not a roadmap bullet.
+
+Infrastructure phases may omit irrelevant KPI or visualization sections, but they must still specify implementation deeply enough that architecture decisions are not delegated to the implementer.
+
+Analytical phases must be more detailed still.
+
+### 20.1 KPI specification standard
+
+Every KPI introduced or materially changed must define:
+
+- stable identifier,
+- label,
+- source dataset,
+- source field or semantic metric,
+- aggregation,
+- period logic,
+- comparison rule,
+- formatting,
+- favorable/unfavorable direction where meaningful,
+- null behaviour,
+- tooltip content,
+- drill target.
+
+### 20.2 Visualization specification standard
+
+Every visual introduced or materially changed must define:
+
+- visual identifier,
+- analytical question,
+- exact chart type,
+- source dataset,
+- x encoding,
+- y/value encoding,
+- grouping,
+- sort order,
+- color semantics,
+- reference lines,
+- annotations,
+- tooltip payload,
+- interaction behaviour,
+- cross-filter behaviour,
+- responsive behaviour,
+- empty/null state,
+- drill target,
+- information-preservation mapping.
+
+Phrases such as "use an appropriate chart" are not acceptable.
+
+### 20.3 UI/UX specification standard
+
+Page and tab redesign phases must define:
+
+- section order,
+- layout hierarchy,
+- column proportions where relevant,
+- breakpoint behaviour,
+- loading sequence,
+- tab behaviour,
+- dialogs/drawers,
+- drill behaviour,
+- interaction affordances,
+- accessibility constraints,
+- state transitions.
+
+Pixel-perfect coordinates are not required unless they materially affect implementation. Page hierarchy is required.
+
+---
+
+## 21. Information-preservation procedure
+
+Existing analytical elements must be classified as one of:
+
+- retain,
+- improve,
+- merge,
+- supersede,
+- remove.
+
+Any element classified as supersede or remove must record:
+
+- previous analytical question,
+- previous representation,
+- previous source,
+- replacement,
+- information preserved,
+- information added,
+- reason for change.
+
+A visual must not disappear merely because the redesigned page appears cleaner without it.
+
+---
+
+## 22. Completion evidence standard
+
+Completion evidence is part of implementation, not optional documentation.
+
+Depending on phase ownership, evidence may include:
+
+- test output,
+- Mypy/Pyright output,
+- architecture-audit output,
+- typing-debt report,
+- dependency graph,
+- migration matrix,
+- semantic golden comparison,
+- route inventory,
+- screenshots or visual-regression evidence,
+- query-count or render-performance measurements,
+- export samples,
+- acceptance checklist.
+
+The phase document specifies exactly which evidence is mandatory.
+
+---
+
+## 23. Definition of Done for every phase
+
+A phase is complete only when all applicable conditions are true:
+
+- implementation matches the phase specification,
+- behaviour-preservation requirements are satisfied,
+- required tests pass,
+- applicable quality gates pass,
+- no unapproved typing or suppression debt is introduced,
+- ownership documentation is updated,
+- compatibility shims owned by the phase are removed or explicitly transferred,
+- acceptance criteria are complete,
+- completion evidence exists.
+
+---
+
+## 24. Programme certification standard
+
+At the final phase, the programme must demonstrate both product and repository maturity.
+
+Product maturity means:
+
+- analytical breadth is preserved,
+- analytical depth is materially increased,
+- UI/UX hierarchy is materially improved,
+- interaction and drill paths are coherent,
+- evidence/provenance remain first-class,
+- uncertainty/null states remain truthful,
+- reports and interactive analysis are aligned.
+
+Repository maturity means:
+
+- package ownership is obvious,
+- large modules have been decomposed where required,
+- dependencies are machine-enforced,
+- internal Any usage is effectively eliminated,
+- internal type/lint suppressions are effectively eliminated,
+- semantic contracts are stable,
+- visualization contracts are typed,
+- quality tooling is correctly wired,
+- documentation is enforceable,
+- visual regression exists,
+- performance/query budgets exist,
+- no abandoned migration shims remain.
+
+The final result must be maintainable without relying on knowledge that exists only in the original author's head.
