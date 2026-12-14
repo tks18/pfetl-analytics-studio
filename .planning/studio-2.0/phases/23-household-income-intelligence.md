@@ -358,7 +358,7 @@ Global filters:
 - period,
 - existing semantic household filters.
 
-Income-local filters may include:
+Income-local filters are:
 
 - active/passive,
 - taxability,
