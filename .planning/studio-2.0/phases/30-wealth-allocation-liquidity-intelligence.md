@@ -298,42 +298,7 @@ Currency aggregation occurs over typed asset rows, not additional query unless m
 - debt ratio source fidelity,
 - row drill.
 
-## 25. Acceptance criteria
-
-- [ ] allocation/liquidity KPI set implemented;
-- [ ] market/book group chart implemented;
-- [ ] hierarchy implemented;
-- [ ] liquid/illiquid composition implemented;
-- [ ] runway implemented;
-- [ ] debt trend implemented;
-- [ ] currency exposure implemented;
-- [ ] asset vs FX P&L implemented;
-- [ ] asset table enriched;
-- [ ] liability sign semantics truthful;
-- [ ] unknown FX remains unknown;
-- [ ] current allocation/liquidity analytics preserved;
-- [ ] query budget passes;
-- [ ] visual regression passes;
-- [ ] full quality gate passes.
-
-## 26. Completion evidence
-
-Provide:
-
-- allocation/liquidity data-contract matrix,
-- liability treatment decision,
-- currency reconciliation tests,
-- old/new preservation map,
-- screenshots,
-- query-count report.
-
-## 27. Non-goals
-
-Do not perform portfolio target allocation here.
-
-This phase describes total household wealth composition, not investment portfolio optimization.
-
-## 28. Source-grain contract
+## 25. Source-grain contract
 
 The implementation must document the exact source grain for each displayed value.
 
@@ -351,7 +316,7 @@ Examples:
 - currency shares derived from asset rows must use the same filtered asset universe as the denominator,
 - liquidity ratio/months from Core must not be recomputed from a filtered asset subset and then presented under the same KPI ID.
 
-## 29. Filter-scope labelling
+## 26. Filter-scope labelling
 
 When local Wealth filters are active, every affected KPI/visual must declare one of:
 
@@ -363,7 +328,7 @@ The UI must show this scope in methodology/tooltip text.
 
 Do not silently mix filtered and unfiltered values in one comparison.
 
-## 30. Asset hierarchy contract
+## 27. Asset hierarchy contract
 
 The canonical display hierarchy is:
 
@@ -393,7 +358,7 @@ Every node carries:
 
 Parent values must reconcile to the sum of displayed children within tolerance.
 
-## 31. Liability treatment contract
+## 25. Liability treatment contract
 
 Negative-value assets/liabilities require explicit handling.
 
@@ -406,7 +371,7 @@ Preferred handling:
 
 If the underlying asset mart represents liabilities as negative balances inside asset groups, the phase must preserve sign in tables and exclude those rows from positive-area hierarchy calculations unless the visualization supports signed area faithfully.
 
-## 32. Currency exposure denominator
+## 26. Currency exposure denominator
 
 Currency exposure share uses positive eligible market asset value as denominator unless the existing semantic contract defines otherwise.
 
@@ -421,7 +386,7 @@ The implementation must test:
 
 Unknown-currency rows must remain visible as `Unclassified` rather than being silently treated as base currency.
 
-## 33. Asset-table drill contract
+## 27. Asset-table drill contract
 
 Clicking a row opens a Wealth asset detail view carrying:
 
@@ -442,7 +407,7 @@ The detail view loads:
 
 If the row maps to an investment instrument, provide an explicit navigation action to Investments rather than duplicating portfolio analytics.
 
-## 34. Completeness and unknown-state rules
+## 25. Completeness and unknown-state rules
 
 The following must remain distinct:
 
@@ -457,7 +422,7 @@ The following must remain distinct:
 
 Each state receives a typed presentation status.
 
-## 35. Visual preservation table requirement
+## 26. Visual preservation table requirement
 
 Before implementation, create a concrete table with these columns:
 
@@ -469,3 +434,56 @@ Before implementation, create a concrete table with these columns:
 - new information added.
 
 The phase is not complete until every allocation/liquidity-related legacy visual has an entry.
+
+## 33. Responsive layout
+
+Wide desktop:
+- KPI strip remains compact above analytical sections.
+- Asset-group market/book and hierarchy views may render side by side only when labels remain readable.
+- Liquidity/runway and debt/currency sections use paired layouts where both panels retain full axis labels.
+- Asset table uses full available width.
+
+Standard laptop:
+- two-column analytical rows remain only for standard-height charts with readable legends.
+- hierarchy and currency-exposure views stack when category labels would truncate.
+
+Narrow layout:
+- all major visuals stack vertically,
+- treemap receives a taller viewport,
+- currency and asset tables allow horizontal scroll,
+- no KPI, exposure bucket, liability section or asset row is removed merely to reduce width.
+
+## 34. Acceptance criteria
+
+- [ ] allocation/liquidity KPI set implemented;
+- [ ] market/book group chart implemented;
+- [ ] hierarchy implemented;
+- [ ] liquid/illiquid composition implemented;
+- [ ] runway implemented;
+- [ ] debt trend implemented;
+- [ ] currency exposure implemented;
+- [ ] asset vs FX P&L implemented;
+- [ ] asset table enriched;
+- [ ] liability sign semantics truthful;
+- [ ] unknown FX remains unknown;
+- [ ] current allocation/liquidity analytics preserved;
+- [ ] query budget passes;
+- [ ] visual regression passes;
+- [ ] full quality gate passes.
+
+## 35. Completion evidence
+
+Provide:
+
+- allocation/liquidity data-contract matrix,
+- liability treatment decision,
+- currency reconciliation tests,
+- old/new preservation map,
+- screenshots,
+- query-count report.
+
+## 36. Non-goals
+
+Do not perform portfolio target allocation here.
+
+This phase describes total household wealth composition, not investment portfolio optimization.
