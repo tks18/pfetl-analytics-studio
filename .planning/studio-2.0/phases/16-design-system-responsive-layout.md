@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 11-15**
+Depends on: **Phase 15**
 Primary code ownership: **presentation/design_system**
 Must preserve: **analytical density while improving consistency**
 
