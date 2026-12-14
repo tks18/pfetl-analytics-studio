@@ -348,7 +348,7 @@ Drill should help locate contributing transactions/activities.
 
 ## 26. Filters
 
-Cashflow-local filters may include:
+Cashflow-local filters are:
 
 - activity,
 - account,
