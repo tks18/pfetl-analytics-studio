@@ -399,7 +399,7 @@ Otherwise use paired trend panels.
 
 ## 34. Diagnostics
 
-Transparent factual signals may include:
+Transparent factual signals are limited to:
 
 - actual savings below required
 - FI gap increasing
