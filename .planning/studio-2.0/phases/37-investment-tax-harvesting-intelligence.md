@@ -327,7 +327,40 @@ Display compact methodology:
 
 Do not overuse disclaimer copy on every card; place it at workspace/section level.
 
-## 27. Acceptance criteria
+## 27. Performance and query orchestration
+
+The tax/harvest workspace reuses Phase-36 lot summary data wherever possible.
+
+Allowed additional queries:
+- authoritative tax-completeness aggregation when not present in the lot snapshot,
+- selected candidate/lot detail on demand.
+
+Do not:
+- query tax-if-sold separately per chart,
+- recalculate tax rates in Studio,
+- load full historical lot evidence for the initial tab.
+
+A query-count test must prove that KPI totals, tax ranking, harvest distribution and completeness views reuse shared typed data.
+
+## 28. Responsive layout
+
+Wide desktop:
+- tax-if-sold and harvest-priority views may pair,
+- maturity and segment exposure sections use balanced two-column rows,
+- candidate table spans full width.
+
+Standard laptop:
+- priority quadrant receives sufficient width for labels,
+- completeness matrix stacks when needed.
+
+Narrow layout:
+- all visuals stack,
+- maturity ladder/priority quadrant use taller heights,
+- candidate table scrolls horizontally,
+- methodology/disclaimer remains visible,
+- no completeness warning is hidden.
+
+## 29. Acceptance criteria
 
 - [ ] investment-tax KPI set implemented;
 - [ ] tax-if-sold ranking implemented;
@@ -346,7 +379,7 @@ Do not overuse disclaimer copy on every card; place it at workspace/section leve
 - [ ] visual regression passes;
 - [ ] full quality gate passes.
 
-## 28. Completion evidence
+## 30. Completion evidence
 
 Provide:
 
@@ -357,7 +390,7 @@ Provide:
 - historical-rules test,
 - screenshots.
 
-## 29. Non-goals
+## 31. Non-goals
 
 Do not estimate alternative future statutory tax scenarios unless Core already provides them.
 
