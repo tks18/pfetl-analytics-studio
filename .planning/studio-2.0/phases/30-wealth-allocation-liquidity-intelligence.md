@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phase 28; consumes Phase 29 state contracts**
+Depends on: **Phase 29**
 Primary analytical question: **What is wealth made of, how liquid is it, and where are currency/debt exposures concentrated?**
 Primary sources: **gold.wealth_asset_breakdown, gold.core_monthly_fact, relevant Silver asset dimensions**
 
