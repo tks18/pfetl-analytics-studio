@@ -670,11 +670,13 @@ Formal cross-programme QA reports are stored under:
 .planning/studio-2.0/qa/
 ```
 
-Current checkpoint:
+Recorded checkpoints:
 
 - `phase-38-programme-qa.md` - full README + Phase 01-38 coherence, rigor, visual-grammar and execution-flow review completed before Batch 5.
+- `batch-5-review.md` - Phase 39-47 specialist-workbench review against the Phase-38 baseline.
+- `final-programme-qa.md` - fresh README + Phase 01-48 programme QA completed after Phase 48 authoring; this is the authoritative documentation-lock checkpoint.
 
-A fresh full-programme QA must be created after Phases 39-48 are authored. That final QA must re-evaluate the whole corpus rather than assuming this checkpoint remains valid.
+The final programme QA certifies documentation coherence and implementation readiness. It does not claim that Gate A/B/C/D have operationally passed before the specified code, test, performance, visual-regression and export checks are actually executed.
 
 ---
 
