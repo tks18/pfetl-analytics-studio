@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 12-13**
+Depends on: **Phase 13**
 Primary code ownership: **visualization/primitives**
 Must preserve: **semantic visual behaviour while enabling reuse**
 
