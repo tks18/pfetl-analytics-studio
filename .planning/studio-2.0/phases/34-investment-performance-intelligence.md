@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 32-33**
+Depends on: **Phase 33**
 Primary analytical question: **How is the portfolio performing relative to benchmark, and what portion of return comes from assets versus FX?**
 Primary sources: **gold.investment_by_portfolio, gold.investment_by_isin, segment marts, authoritative benchmark/FX fields**
 
