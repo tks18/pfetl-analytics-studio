@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 01-12**
+Depends on: **Phase 12**
 Primary code ownership: **visualization/plotly**
 Must preserve: **existing rendered analytical meaning and report export compatibility**
 
