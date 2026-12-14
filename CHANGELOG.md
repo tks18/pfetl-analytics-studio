@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.3.5](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.4...1.3.5) (2026-12-14)
+
+
+### Code Refactoring 🖌
+
+* **semantic:** decompose datasets into domain subpackage ([fc9be5a](https://github.com/tks18/pfetl-analytics-studio/commit/fc9be5add22db4aceead822e5b1ac1ffa5c7946b))
+* **semantic:** decompose filters and update package exports ([5c99d6a](https://github.com/tks18/pfetl-analytics-studio/commit/5c99d6afd4b68afb7b3e1bac089f7b4458d5dc55))
+* **semantic:** decompose metrics and absorb guided metrics ([202a6df](https://github.com/tks18/pfetl-analytics-studio/commit/202a6df9aa286d5c422da241efe1dfc0d384fb69))
+* **semantic:** decompose periods into modular subpackage ([dc993f5](https://github.com/tks18/pfetl-analytics-studio/commit/dc993f5727f951c03ef9a100c95704b910ae9761))
+
+
+### Tests 🧪
+
+* **semantic:** add golden snapshot and subpackage unit tests ([a83709b](https://github.com/tks18/pfetl-analytics-studio/commit/a83709bdffe1146d1d769396c11956ac749c4f29))
+
+
+### Others 🔧
+
+* **planning:** update typing baseline and phase 07 checklist ([9496c71](https://github.com/tks18/pfetl-analytics-studio/commit/9496c71e2de7ea968f95338a7956216f99d0592b))
+
 ### [1.3.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.3...1.3.4) (2026-12-14)
 
 

@@ -5,7 +5,7 @@ Owns
 - Presentation metadata for periods, filters, metrics, and dataset schemas.
 
 Does not own
--------------
+------------
 - Core financial methodology computation or direct external database I/O.
 """
 
@@ -30,6 +30,7 @@ from pfetl_analytics_studio.semantic.filters import (
 )
 from pfetl_analytics_studio.semantic.metrics import (
     DEFAULT_METRICS,
+    ENRICHMENT_METRICS,
     FOUNDATIONAL_METRICS,
     MetricAggregation,
     MetricFormat,
@@ -55,6 +56,7 @@ from pfetl_analytics_studio.semantic.periods import (
 __all__ = [
     "DEFAULT_DATASETS",
     "DEFAULT_METRICS",
+    "ENRICHMENT_METRICS",
     "FOUNDATIONAL_DATASETS",
     "FOUNDATIONAL_METRICS",
     "PRESET_LABELS",
