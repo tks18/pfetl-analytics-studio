@@ -105,6 +105,8 @@ For every removed/replaced KPI, chart or drill path, the implementing phase must
 
 ## 4. Engineering standards
 
+> **Authoritative repository constitution:** [engineering-standards.md](engineering-standards.md) (established in Phase 01). All phases 02–48 must follow that document without inventing competing standards.
+
 ### 4.1 Design principles
 
 Apply SOLID, SRP, DRY, KISS and YAGNI pragmatically.
