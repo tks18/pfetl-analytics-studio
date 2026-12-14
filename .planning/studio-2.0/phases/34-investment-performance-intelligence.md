@@ -312,7 +312,24 @@ Instrument history lazy.
 - local/base labels,
 - instrument-history lazy query.
 
-## 29. Acceptance criteria
+## 29. Responsive layout
+
+Wide desktop:
+- portfolio-vs-benchmark and active-alpha views form the primary paired row,
+- P&L decomposition and segment ranking may pair,
+- instrument performance table spans full width.
+
+Standard laptop:
+- multi-series trends retain full legend and axis labels,
+- bubble/ranking views stack when point labels would collide.
+
+Narrow layout:
+- all analytical visuals stack,
+- trend charts use taller mobile-safe heights,
+- segment tables scroll horizontally,
+- no benchmark, alpha, FX or period-close context is removed.
+
+## 30. Acceptance criteria
 
 - [ ] performance KPI set implemented;
 - [ ] portfolio-vs-benchmark trend implemented;
@@ -332,7 +349,7 @@ Instrument history lazy.
 - [ ] visual regression passes;
 - [ ] full quality gate passes.
 
-## 30. Completion evidence
+## 31. Completion evidence
 
 Provide:
 
@@ -343,7 +360,7 @@ Provide:
 - null tests,
 - query-count report.
 
-## 31. Non-goals
+## 32. Non-goals
 
 Do not calculate a new return engine.
 
