@@ -295,3 +295,150 @@ Provide:
 Do not add new KPIs or redesign charts.
 
 This phase gives later analytical phases a clean home for new intelligence.
+
+## 26. Exact baseline-to-target domain mapping
+
+The migration must explicitly map the current 1.2.4 analytics files into domain packages.
+
+At minimum:
+
+| Current file/family | Target |
+|---|---|
+| `analytics/overview.py`, `overview_models.py`, `overview_queries.py` | `analytics/overview/` |
+| `analytics/household.py`, `household_models.py`, `household_queries.py` | `analytics/household/` core service/models |
+| `household_expense_queries.py` | `analytics/household/expense/queries.py` |
+| `household_budget_cashflow_queries.py` | split between `budget/` and `cashflow/` |
+| `household_transaction_queries.py` | `analytics/household/transactions/queries.py` |
+| `analytics/wealth.py`, `wealth_models.py`, `wealth_queries.py` | `analytics/wealth/` |
+| `analytics/investments.py`, `investments_models.py`, `investments_queries.py` | `analytics/investments/` plus subdomains |
+| `investments_evidence_queries.py` | `analytics/investments/evidence/queries.py` |
+| `analytics/tax.py`, `tax_models.py`, `tax_queries.py` | `analytics/tax/` |
+| `analytics/fire.py`, `fire_models.py`, `fire_queries.py` | `analytics/fire/` |
+| `analytics/operations.py`, `operations_models.py`, `operations_queries.py` | `analytics/operations/` plus subdomains |
+| `analytics/explorer.py`, `explorer_models.py`, `explorer_queries.py` | `analytics/explorer/` |
+
+The implementation must refine this table down to every current source file before moves begin.
+
+## 27. Domain service contract pattern
+
+Each top-level service should expose stable, task-oriented methods rather than raw query forwarding.
+
+Good:
+
+~~~python
+class InvestmentAnalytics:
+    def get_portfolio_snapshot(...) -> InvestmentPortfolioSnapshot: ...
+    def get_performance_snapshot(...) -> InvestmentPerformanceSnapshot: ...
+    def get_lot_page(...) -> LotPageSnapshot: ...
+~~~
+
+Avoid:
+
+~~~python
+def run_query_1(...)
+def run_query_2(...)
+~~~
+
+Service methods should correspond to analytical capabilities that a page/report can consume.
+
+## 28. Query-module boundaries
+
+A query module may contain:
+
+- SQL strings/builders,
+- row-to-DTO mappers,
+- query execution functions.
+
+It must not contain:
+
+- NiceGUI imports,
+- Plotly construction,
+- page labels,
+- UI formatting decisions.
+
+Where one query feeds several capabilities, place it in the lowest common owning domain rather than duplicating it.
+
+## 29. DTO ownership matrix
+
+DTO location follows the capability that owns the data.
+
+Examples:
+
+- `IncomeMonthlyPoint` -> Household Income,
+- `ExpenseCategoryRow` -> Household Expense,
+- `BudgetMonthlyPoint` -> Household Budget,
+- `CashflowActivityPoint` -> Household Cashflow,
+- `LotSummaryRow` -> Investments Lots,
+- `ForensicEvent` -> Operations Forensics.
+
+Cross-domain DTOs should be rare. If two domains need the same shape, prefer a small shared protocol over relocating the DTO to a vague common module.
+
+## 30. Analytics-to-semantic relationship
+
+Analytics services may consume:
+
+- metric registry,
+- dataset registry,
+- period context,
+- filter set.
+
+Analytics services may not redefine:
+
+- metric aggregation,
+- fiscal-period semantics,
+- filter SQL meaning.
+
+If a query needs a new semantic rule, that rule belongs in semantic contracts first.
+
+## 31. Report compatibility
+
+Reports currently call analytics services directly.
+
+During migration:
+
+- keep service method semantics stable,
+- update imports to new package locations,
+- do not fork report-only analytical logic.
+
+A report may consume a domain snapshot and render it differently, but the underlying analytical contract remains shared.
+
+## 32. Public API compatibility
+
+Where external/internal imports rely on old root names, use temporary re-exports only when necessary.
+
+Every temporary re-export must include a removal owner.
+
+The final root `analytics/__init__.py` should be intentionally small, ideally exposing only major services and truly cross-domain public models.
+
+## 33. Query naming standard
+
+Query functions should name the analytical projection:
+
+- `query_portfolio_history`,
+- `query_tax_fy_summary`,
+- `query_expense_breakdown`.
+
+Avoid names that encode implementation sequence:
+
+- `get_data_1`,
+- `run_main_query`,
+- `fetch_misc`.
+
+## 34. Test migration matrix
+
+Each migrated capability must retain at least one parity test comparing pre-refactor expected values.
+
+High-priority parity coverage:
+
+- Overview headline KPIs,
+- Household monthly income/expense,
+- Budget variance,
+- Net worth attribution,
+- Portfolio XIRR/benchmark values,
+- Tax FY totals,
+- FIRE probability/coverage,
+- Operations run counts.
+
+## 35. Completion rule
+
+This phase is not complete while any legacy mega-query module remains the primary owner of multiple independently evolving subdomains merely because migration is inconvenient.
