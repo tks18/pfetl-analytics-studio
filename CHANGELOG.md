@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.3.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.3...1.3.4) (2026-12-14)
+
+
+### Code Refactoring 🖌
+
+* **catalog:** add facade, package api, and remove catalog.py ([73a3fce](https://github.com/tks18/pfetl-analytics-studio/commit/73a3fcebd5bf48ee7dfe2ee79681694eaf22f013))
+* **catalog:** extract discovery, compatibility, and provenance ([9031256](https://github.com/tks18/pfetl-analytics-studio/commit/903125665b1713762ec772d58da869fd3cac90d2))
+* **catalog:** extract models, atlas, and drift modules ([0ac2548](https://github.com/tks18/pfetl-analytics-studio/commit/0ac2548894e39345497330c69aa21fe84305e602))
+
+
+### Others 🔧
+
+* **quality:** refresh typing-debt baseline after catalog split ([b664cc4](https://github.com/tks18/pfetl-analytics-studio/commit/b664cc41664f7d2e67bcfee30128f110bc24a237))
+
+
+### Tests 🧪
+
+* **catalog:** add responsibility-split tests for catalog modules ([d6cb2f6](https://github.com/tks18/pfetl-analytics-studio/commit/d6cb2f62343fc9a35214491e278edb97fdac1e23))
+
+
+### Docs 📃
+
+* **studio-2.0:** check off phase 06 acceptance criteria ([2e4a932](https://github.com/tks18/pfetl-analytics-studio/commit/2e4a93217ee320af51f4a7013ff1f433c810d020))
+
 ### [1.3.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.2...1.3.3) (2026-12-14)
 
 
