@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **3 - Overview and Household**
-Depends on: **Phase 22**
+Depends on: **Phase 25**
 Primary analytical question: **How did cash move through the household, what was retained or deployed, and does it reconcile?**
 Primary sources: **gold.cashflow_activity_summary, gold.cashflow_efficiency_analytics, gold.core_monthly_fact, Silver transfer/transaction drill sources**
 
