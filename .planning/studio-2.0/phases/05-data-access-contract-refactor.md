@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**  
 Batch: **1 - Engineering foundations**  
-Depends on: **Phases 01-04**  
+Depends on: **Phase 04**  
 Primary code ownership: **data layer**  
 Must preserve: **read-only semantics, lock safety, current query behaviour**
 
