@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 01-10**
+Depends on: **Phase 10**
 Primary code ownership: **presentation layer**
 Must preserve: **current route/page behaviour**
 
