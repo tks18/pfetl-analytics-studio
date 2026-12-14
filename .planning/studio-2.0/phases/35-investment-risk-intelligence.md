@@ -310,3 +310,133 @@ Provide:
 Do not issue buy/sell recommendations.
 
 This phase provides transparent risk diagnostics only.
+
+## 31. Risk-metric source-of-truth matrix
+
+The phase must document every risk measure as one of:
+
+- **Core authoritative**,
+- **Studio transparent derivation**,
+- **Unavailable**.
+
+Examples:
+
+| Metric | Classification |
+|---|---|
+| Portfolio HHI | Core authoritative where provided |
+| Effective holdings | Core authoritative where provided |
+| Top-5 weight | Studio transparent derivation from holding weights |
+| Target drift | Core/config target plus current weight |
+| Drawdown | Core authoritative only when provided |
+| Risk-return quadrant | Studio visualization over authoritative weight/return |
+| FX exposure | Core authoritative aggregation |
+
+No metric may silently move from one classification to another.
+
+## 32. Concentration reconciliation
+
+Holding weights used in concentration visuals must reconcile to the selected portfolio scope.
+
+Tests:
+
+- total weight near 100% where the mart defines complete portfolio scope,
+- excluded/unpriced holdings explicitly accounted for if weights do not sum to 100%,
+- top-N cumulative share never exceeds total scope due to duplicate rows.
+
+## 33. Effective-holdings semantics
+
+If Core supplies effective holdings, display it directly.
+
+If only HHI exists and Studio derives:
+
+~~~text
+Effective Holdings = 1 / HHI
+~~~
+
+the semantic layer must explicitly define this presentation derivation and HHI scale must be verified.
+
+Do not derive from an HHI expressed on a different scale without normalization.
+
+## 34. Risk-return basis
+
+All risk-return visuals must declare the return basis:
+
+- base-currency XIRR,
+- local-currency XIRR,
+- active return.
+
+Default:
+
+- base-currency XIRR for portfolio-level comparison.
+
+A local-return view is a separate explicit mode.
+
+## 35. Loss vs drawdown distinction
+
+The implementation must use separate labels:
+
+- `Unrealized Loss %`,
+- `Drawdown from Peak %`.
+
+A holding may have a gain versus cost basis while still being in drawdown from a prior peak.
+
+Never use these interchangeably.
+
+## 36. FX-risk interpretation
+
+FX exposure section must distinguish:
+
+- foreign market value exposure,
+- FX P&L contribution,
+- currency concentration.
+
+A large foreign exposure is not automatically negative. Use neutral exposure language unless a configured risk threshold exists.
+
+## 37. Risk-matrix sorting/filtering
+
+Default sort:
+
+- descending portfolio weight.
+
+User-selectable sorts:
+
+- worst XIRR,
+- worst alpha,
+- largest unrealized loss,
+- largest target drift,
+- largest FX exposure where applicable.
+
+Filters:
+
+- class,
+- currency,
+- gain/loss sign,
+- target-drift status.
+
+## 38. Diagnostic wording rules
+
+Allowed:
+
+- "Largest concentration",
+- "Below benchmark",
+- "Largest negative return",
+- "Over target by 4.2 pp".
+
+Not allowed without authoritative rule:
+
+- "Too concentrated",
+- "Unsafe",
+- "Bad investment",
+- "Sell",
+- "High risk" based on an invented threshold.
+
+## 39. Preservation evidence
+
+Create a current-to-target table covering every risk-related builder/function from 1.2.4 and confirming:
+
+- analytical question retained,
+- exact replacement,
+- data fields retained,
+- any improved encoding.
+
+This table is mandatory completion evidence.
