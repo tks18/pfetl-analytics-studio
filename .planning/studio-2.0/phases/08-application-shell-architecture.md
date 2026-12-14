@@ -1,82 +1,81 @@
-# Phase 08 — Application Shell Architecture
+# Phase 08 - Application Shell Architecture
 
-## Objective
+Status: **Implementation specification**
+Batch: **1 - Engineering foundations**
+Depends on: **Phases 01-07**
+Primary code ownership: **application + presentation shell + runtime boundary adaptation**
+Must preserve: **routes, profile/session behaviour, context semantics**
 
-Decompose the current application shell into clear application and presentation responsibilities while preserving routing, profile selection, session/context behaviour and server lifecycle.
+## 1. Objective
 
-## Dependencies
+Split the current application shell into clear application orchestration and presentation-shell responsibilities while preserving Studio's existing routes, profile workflow, session context, compatibility state, and runtime startup behaviour.
 
-Phases 01–07.
+After this phase, app.py must become composition/bootstrap rather than a broad owner of routing, dialogs, profile logic, toolbar logic, navigation, and context transitions.
 
-## Current-state baseline
+## 2. Baseline
 
-`app.py` is approximately 1,200 lines and currently combines several concerns, including:
+Current app.py is approximately 50 KB / 1,200 lines.
 
-- application creation,
+It currently participates in:
+
+- app creation,
 - route registration,
-- navigation drawer,
-- top-level header/toolbar,
-- profile opening and persistence,
-- recent-profile UI,
-- profile browser dialog,
-- diagnostics UI,
+- navigation shell,
+- top bar,
+- profile selection/opening,
+- recent profiles,
+- profile browser,
+- diagnostics,
 - analytical toolbar,
-- context refresh coordination.
+- context refresh,
+- page mounting,
+- shell-level state.
 
-`context.py` already provides a strong immutable `AppContext` and session manager.
+context.py already provides a strong immutable context/session foundation and should be preserved conceptually.
 
-## Target architecture
+## 3. Target responsibilities
 
-### Application layer
-
-Owns:
-
-- session/context orchestration,
-- navigation metadata,
-- route resolution,
-- profile-open workflows,
-- refresh transitions,
-- application-level commands.
-
-It must not render NiceGUI widgets.
-
-### Presentation shell
+### 3.1 Application package
 
 Owns:
 
-- app shell,
+- application context,
+- session transitions,
+- commands,
+- route metadata,
+- navigation model,
+- profile-open orchestration,
+- refresh orchestration.
+
+Must not import NiceGUI.
+
+### 3.2 Presentation shell
+
+Owns:
+
+- NiceGUI shell layout,
 - header,
-- navigation,
-- analytical toolbar,
+- navigation drawer/sidebar,
+- toolbar,
 - profile picker/browser UI,
-- diagnostics panels,
-- route/page mounting.
+- diagnostics UI,
+- route mounting glue.
 
-### Runtime boundary
+### 3.3 Runtime
 
-Server/tray/CLI lifecycle remains outside analytical/application-domain logic.
+Owns:
 
-## Context preservation
+- server process,
+- health endpoint,
+- tray host,
+- CLI bootstrap,
+- runtime metadata.
 
-Retain the existing immutable context concepts:
+Runtime invokes application bootstrap but does not contain financial/domain logic.
 
-- active profile,
-- run mode,
-- selected/analytical run,
-- provenance,
-- compatibility,
-- drift,
-- period context/options,
-- filters/options,
-- active tabs,
-- sidebar state,
-- refresh token.
+## 4. Route contract
 
-Do not make page modules mutate global state directly.
-
-## Routing
-
-Retain the nine top-level workspaces:
+Retain the nine stable top-level workspaces:
 
 - Overview,
 - Household,
@@ -88,50 +87,413 @@ Retain the nine top-level workspaces:
 - Explorer,
 - Reports.
 
-Route IDs/URLs remain stable unless the phase explicitly provides redirects/migration support.
+Use actual route IDs/paths from baseline code.
 
-## Typed contracts
+No user-facing route break is allowed in this phase.
 
-Application commands/events should use explicit typed models or protocols.
+## 5. Navigation metadata
 
-Avoid untyped callback payloads except at the NiceGUI boundary, where they must be narrowed immediately.
+Move route metadata into an application-level typed contract.
 
-## UI/UX preservation
+A route model contains only application/navigation metadata such as:
 
-This phase is structural. The current shell should remain functionally equivalent.
+- ID,
+- path,
+- label,
+- icon token,
+- description,
+- whether warehouse is required.
 
-Minor cleanup required to support decomposition is allowed, but full design-system changes belong to Phase 16.
+It must not contain NiceGUI component instances.
 
-## Testing
+## 6. AppContext preservation
 
-- route registration,
-- route metadata,
-- profile-open flow,
-- session/context transitions,
-- recent-profile integration,
-- refresh behaviour,
-- compatibility/lock routing behaviour,
-- server startup smoke,
-- page shell smoke.
+Preserve existing conceptual fields:
 
-## Migration strategy
+- profile,
+- run mode,
+- selected run,
+- analytical run,
+- provenance,
+- compatibility,
+- drift result,
+- catalog snapshot,
+- period request,
+- period context,
+- period options,
+- filters,
+- filter options,
+- active tabs,
+- sidebar state,
+- refresh token.
 
-1. extract application commands/session orchestration,
-2. extract shell components,
-3. reduce `app.py` to application composition/bootstrap,
-4. retain compatibility imports only where needed,
-5. remove temporary compatibility shims before phase close where practical.
+If exact field names differ, retain current API compatibility or provide explicit migration.
 
-## Acceptance criteria
+## 7. Context immutability
 
-- application orchestration no longer depends on NiceGUI,
-- shell widgets live in presentation,
-- `app.py` is substantially reduced and composition-focused,
-- route behaviour is preserved,
-- profile/session/context behaviour is preserved,
-- no analytics or Core semantics change,
-- no new `Any`/suppression debt.
+AppContext remains immutable/frozen.
 
-## Non-goals
+State transitions create a new context rather than mutating shared state in place.
 
-Do not redesign page-level analytical content, chart layouts or the final visual theme in this phase.
+This prevents hidden cross-page state changes.
+
+## 8. Session manager
+
+The application session manager owns:
+
+- active context,
+- transition orchestration,
+- cache invalidation when profile/run changes,
+- refresh token progression,
+- selected period/filter state transitions.
+
+Do not put UI widget references into the session manager.
+
+## 9. Application commands
+
+Define typed operations for actions such as:
+
+- open profile,
+- switch profile,
+- select analytical run,
+- change period,
+- apply filters,
+- refresh context.
+
+They may remain methods rather than command objects if that is simpler.
+
+The requirement is typed orchestration, not command-pattern ceremony.
+
+## 10. Profile workflow
+
+Separate profile selection/orchestration from profile picker UI.
+
+Application logic decides:
+
+- which profile is active,
+- how it is validated,
+- how recent-profile persistence is invoked,
+- what context transition occurs.
+
+Presentation decides:
+
+- dialog,
+- buttons,
+- labels,
+- visual feedback.
+
+## 11. Recent profiles
+
+Persistence interaction must happen through the persistence/state facade available at this phase.
+
+Because Phase 09 will fully decompose state, use a temporary typed facade where necessary and avoid entangling new UI with the legacy store.
+
+Document the handoff to Phase 09.
+
+## 12. Navigation shell
+
+The shell should be decomposed into explicit components:
+
+~~~text
+presentation/shell/
+  header.py
+  navigation.py
+  toolbar.py
+  profile_picker.py
+  diagnostics.py
+~~~
+
+Exact names follow Phase 02.
+
+Each component has one visual responsibility.
+
+## 13. Toolbar responsibilities
+
+The analytical toolbar may expose:
+
+- period selection,
+- filters,
+- run/profile context,
+- refresh action.
+
+It must not execute domain analytical queries.
+
+It emits typed application events/commands.
+
+## 14. Diagnostics UI
+
+Diagnostics presentation may display:
+
+- compatibility,
+- drift,
+- profile/run state,
+- warehouse state.
+
+It consumes typed models.
+
+It must not call catalog internals directly if application context already provides the result.
+
+## 15. Page mounting
+
+A route/page registry maps route ID to page renderer.
+
+Avoid a giant conditional switch if a typed mapping is clearer.
+
+Do not introduce dynamic plugin discovery for nine stable routes.
+
+## 16. NiceGUI boundary
+
+NiceGUI imports are allowed only in presentation/runtime shell code.
+
+Application modules must be importable in a non-GUI test environment.
+
+Add architecture tests for this.
+
+## 17. Async behaviour
+
+Preserve current asynchronous loading/event semantics.
+
+Shell callbacks should:
+
+1. validate/narrow framework event payload,
+2. call typed application command,
+3. update UI from resulting context/state.
+
+Do not pass raw framework event objects through application services.
+
+## 18. Error handling
+
+Shell-level actions may use a broad top-level exception barrier only to prevent UI crash.
+
+Known failures should be typed before reaching this level.
+
+Profile-open failure must produce explicit user feedback.
+
+## 19. Lock/incompatibility behaviour
+
+Preserve route workspace behaviour:
+
+- profile absent -> profile guidance state,
+- warehouse locked -> warehouse-dependent pages paused,
+- incompatible schema -> analytical page blocked,
+- Operations remains available where applicable.
+
+This phase must not weaken those safety rules.
+
+## 20. Files expected to move/split
+
+Current candidates:
+
+~~~text
+app.py
+context.py
+profile.py
+pages/__init__.py
+server.py
+tray.py
+~~~
+
+Target ownership:
+
+~~~text
+application/context.py
+application/session.py
+application/navigation.py
+application/routing.py
+application/commands.py
+
+presentation/shell/*
+presentation/pages/*
+
+runtime/*
+~~~
+
+Do not structurally migrate every domain page here.
+
+## 21. app.py end state
+
+If a root app.py remains for compatibility, it should primarily:
+
+- create application dependencies,
+- create/mount shell,
+- register routes,
+- expose bootstrap function.
+
+It should not contain large UI component implementations.
+
+Target size is materially smaller than baseline. Do not chase an arbitrary line number, but a 1,000+ line app.py is not acceptable after this phase.
+
+## 22. Compatibility strategy
+
+Maintain current entrypoints:
+
+- pfetl-studio,
+- pfetl-studio-server,
+- pfetl-studio-tray.
+
+If import paths change internally, entrypoints remain stable.
+
+## 23. Route state model
+
+Page-level active-tab information remains part of application/session context where cross-render persistence is required.
+
+Purely ephemeral component state stays in presentation.
+
+Do not promote every widget state into global context.
+
+## 24. Dependency injection
+
+Application bootstrap should explicitly construct:
+
+- persistence facade,
+- data/catalog services,
+- cache/session manager,
+- page registry.
+
+Avoid global hidden singletons except where framework constraints genuinely require them.
+
+## 25. Profile validation
+
+Profile-open flow must continue to validate:
+
+- Settings/Rules pair,
+- expected store paths,
+- compatibility state where applicable,
+- active/run context.
+
+Do not weaken validation for convenience.
+
+## 26. Refresh semantics
+
+Define what refresh means:
+
+- re-read active profile context,
+- update selected analytical run/provenance as current rules require,
+- invalidate profile/run-sensitive caches,
+- rebuild period/filter options where necessary,
+- increment refresh token.
+
+The UI button must not invent a separate refresh path.
+
+## 27. Page shell states
+
+All pages continue to receive standardized shell-level guards for:
+
+- no profile,
+- lock,
+- incompatibility.
+
+Later presentation phases may redesign these states visually, but their functional conditions remain.
+
+## 28. Testing matrix
+
+### Application
+
+- context immutable,
+- profile transition,
+- run transition,
+- period transition,
+- filter transition,
+- refresh/cache invalidation.
+
+### Routing
+
+- all nine routes registered,
+- paths stable,
+- route metadata valid,
+- warehouse-required flags preserved.
+
+### Shell
+
+- profile picker renders,
+- navigation renders,
+- toolbar renders,
+- diagnostics state renders,
+- route page mount smoke.
+
+### Failure states
+
+- no profile,
+- locked warehouse,
+- incompatible catalog,
+- invalid profile,
+- refresh failure.
+
+### Architecture
+
+- application contains no NiceGUI import,
+- presentation contains no direct DB reader import.
+
+## 29. Performance
+
+Shell refactor must not introduce:
+
+- repeated catalog discovery on every widget event,
+- duplicate context rebuilds,
+- repeated profile reads,
+- unnecessary page reloads.
+
+Context refresh frequency should remain equivalent or improve.
+
+## 30. Documentation
+
+Every application/shell package documents ownership.
+
+Public context/session commands document:
+
+- input,
+- state transition,
+- cache implications,
+- exceptions.
+
+## 31. Migration sequence
+
+1. characterize current route/profile/session behaviour,
+2. extract navigation/route metadata,
+3. extract application commands/session orchestration,
+4. extract shell components,
+5. reduce root app composition,
+6. adapt runtime entrypoints,
+7. run route/profile smoke tests,
+8. remove obsolete helpers/imports.
+
+## 32. Acceptance criteria
+
+- [ ] application package has no NiceGUI dependency;
+- [ ] shell components are separated by responsibility;
+- [ ] app root is composition-focused;
+- [ ] all nine routes preserved;
+- [ ] route paths stable;
+- [ ] AppContext remains immutable;
+- [ ] profile switching behaviour preserved;
+- [ ] period/filter transitions preserved;
+- [ ] cache invalidation semantics preserved;
+- [ ] lock/incompatibility behaviour preserved;
+- [ ] CLI/server/tray entrypoints still work;
+- [ ] no direct DB access introduced in presentation;
+- [ ] no new Any/internal suppression debt;
+- [ ] full quality gate passes.
+
+## 33. Completion evidence
+
+Provide:
+
+- before/after app dependency diagram,
+- resulting application/shell tree,
+- route registry snapshot,
+- profile/session transition tests,
+- architecture audit output,
+- line/responsibility reduction summary for app.py.
+
+## 34. Non-goals
+
+Do not:
+
+- redesign visual theme,
+- redesign domain page content,
+- add new KPIs,
+- change chart layouts,
+- restructure all page modules,
+- rewrite runtime process management beyond needed import/bootstrap adaptation.
+
+This phase creates a clean cockpit frame before the workbench interior is rebuilt.
