@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **3 - Overview and Household**
-Depends on: **Phases 19-20**
+Depends on: **Phase 20**
 Change type: **analytical + visualization + interaction enrichment**
 Primary question: **Why did my financial position change, and what deserves attention?**
 
