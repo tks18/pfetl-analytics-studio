@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **3 - Overview and Household**
-Depends on: **Phases 22-26**
+Depends on: **Phase 26**
 Primary analytical question: **Which underlying records support the household analytics, and can I trace/export them safely?**
 Primary sources: **Silver household transaction surfaces, transfer surfaces, source/evidence metadata**
 Change type: **detail, evidence, lineage and drill enrichment**
