@@ -346,7 +346,7 @@ If the source semantics do not define such an identity, do not imply one in char
 
 The visual can still show the components side by side.
 
-## 22. Drawdown semantics
+## 25. Drawdown semantics
 
 Use the exact source field `drawdown_from_peak` or equivalent.
 
@@ -359,7 +359,7 @@ The tooltip must show:
 - drawdown percent,
 - observation date.
 
-## 23. Asset-history view specification
+## 26. Asset-history view specification
 
 The selected asset history should render:
 
@@ -371,7 +371,7 @@ The selected asset history should render:
 
 The detail view must not query history for all assets.
 
-## 24. Wealth-risk matrix field contract
+## 27. Wealth-risk matrix field contract
 
 The diagnostic matrix should use typed columns:
 
@@ -391,7 +391,7 @@ Rows sort by an explicit selected metric; default sort is largest market value.
 
 No opaque composite score column.
 
-## 22. Information-preservation table
+## 28. Information-preservation table
 
 Every legacy Wealth risk/growth visual must be listed with:
 
@@ -404,7 +404,7 @@ Every legacy Wealth risk/growth visual must be listed with:
 
 This is required evidence, not optional design notes.
 
-## 23. Cross-domain drill rules
+## 29. Cross-domain drill rules
 
 - investment asset -> Investments Performance/Risk,
 - cash/liquid asset -> Wealth detail only,
