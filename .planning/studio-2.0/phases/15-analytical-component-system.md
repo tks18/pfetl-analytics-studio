@@ -426,7 +426,7 @@ should preserve container layout as much as possible to reduce page jump.
 
 ## 33. Visual action menu
 
-Where chart actions are supported, standard actions may include:
+Where chart actions are supported, the standard action vocabulary is:
 
 - expand,
 - export image,
