@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **3 - Overview and Household**
-Depends on: **Phase 22**
+Depends on: **Phase 24**
 Primary analytical question: **Am I operating within my household plan, and where are the largest target deviations?**
 Primary sources: **gold.forecast_budget_variance, gold.cashflow_efficiency_analytics, authoritative supporting Gold marts**
 
