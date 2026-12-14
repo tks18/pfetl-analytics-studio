@@ -156,7 +156,7 @@ Required metadata per tooltip field:
 
 ## 11. Tooltip analytical layers
 
-A tooltip may include:
+A tooltip uses the following fields when the underlying analytical contract provides them:
 
 ### Primary
 
