@@ -332,3 +332,140 @@ Provide:
 Do not perform portfolio target allocation here.
 
 This phase describes total household wealth composition, not investment portfolio optimization.
+
+## 28. Source-grain contract
+
+The implementation must document the exact source grain for each displayed value.
+
+Required distinctions:
+
+- `gold.core_monthly_fact`: household-level monthly stock/ratio state,
+- `gold.wealth_asset_breakdown`: asset/subcategory monthly state,
+- Silver asset dimensions: classification metadata only.
+
+Do not combine fields at mismatched grain without explicit aggregation.
+
+Examples:
+
+- total liabilities from monthly fact must not be reconstructed from a filtered asset subset unless the mart explicitly represents all liabilities,
+- currency shares derived from asset rows must use the same filtered asset universe as the denominator,
+- liquidity ratio/months from Core must not be recomputed from a filtered asset subset and then presented under the same KPI ID.
+
+## 29. Filter-scope labelling
+
+When local Wealth filters are active, every affected KPI/visual must declare one of:
+
+- **Filtered scope**: value recomputed from filtered asset rows,
+- **Whole household**: value remains global because the authoritative metric is household-level,
+- **Unavailable under filter**: metric cannot be legally recomputed for the selected subset.
+
+The UI must show this scope in methodology/tooltip text.
+
+Do not silently mix filtered and unfiltered values in one comparison.
+
+## 30. Asset hierarchy contract
+
+The canonical display hierarchy is:
+
+~~~text
+Asset Group
+  -> Asset Subcategory / Asset
+~~~
+
+If a separate category dimension exists and is stable:
+
+~~~text
+Asset Group
+  -> Category
+  -> Asset/Subcategory
+~~~
+
+Only populated levels are rendered.
+
+Every node carries:
+
+- stable identifier,
+- display label,
+- market value,
+- book value where available,
+- liquid flag at leaf level,
+- currency at leaf level.
+
+Parent values must reconcile to the sum of displayed children within tolerance.
+
+## 31. Liability treatment contract
+
+Negative-value assets/liabilities require explicit handling.
+
+Treemap/hierarchy visuals must not encode negative values as positive area.
+
+Preferred handling:
+
+- positive assets in the hierarchy,
+- liabilities in a dedicated liability card/bar section.
+
+If the underlying asset mart represents liabilities as negative balances inside asset groups, the phase must preserve sign in tables and exclude those rows from positive-area hierarchy calculations unless the visualization supports signed area faithfully.
+
+## 32. Currency exposure denominator
+
+Currency exposure share uses positive eligible market asset value as denominator unless the existing semantic contract defines otherwise.
+
+The implementation must test:
+
+- base currency,
+- one foreign currency,
+- multiple foreign currencies,
+- negative/zero market values,
+- unknown currency,
+- all-zero denominator.
+
+Unknown-currency rows must remain visible as `Unclassified` rather than being silently treated as base currency.
+
+## 33. Asset-table drill contract
+
+Clicking a row opens a Wealth asset detail view carrying:
+
+- asset ID,
+- selected period,
+- active Wealth filters.
+
+The detail view loads:
+
+- asset history,
+- opening anchor,
+- current book/market value,
+- drawdown,
+- organic yield,
+- asset P&L,
+- FX P&L,
+- liquidity/cash-pool flags.
+
+If the row maps to an investment instrument, provide an explicit navigation action to Investments rather than duplicating portfolio analytics.
+
+## 34. Completeness and unknown-state rules
+
+The following must remain distinct:
+
+- zero liabilities,
+- liabilities unavailable,
+- zero FX P&L,
+- FX P&L unavailable,
+- zero foreign exposure,
+- foreign exposure unavailable,
+- no asset rows under filter,
+- source surface unavailable.
+
+Each state receives a typed presentation status.
+
+## 35. Visual preservation table requirement
+
+Before implementation, create a concrete table with these columns:
+
+- current Wealth chart/function,
+- analytical question,
+- source,
+- Phase-30 replacement,
+- information preserved,
+- new information added.
+
+The phase is not complete until every allocation/liquidity-related legacy visual has an entry.
