@@ -322,7 +322,27 @@ No separate query per segmentation visual if Gold segment marts can be queried i
 - currency allocation,
 - local cross-filter.
 
-## 29. Acceptance criteria
+## 29. Responsive layout
+
+Wide desktop:
+- hierarchy and target-drift views may render side by side when both remain legible,
+- dimension ranking and concentration context may pair,
+- holdings table spans full width.
+
+Standard laptop:
+- hierarchy receives a wider share than compact diagnostics,
+- sector/industry and geography views stack when labels become dense.
+
+Narrow layout:
+- all allocation visuals stack,
+- treemap/sunburst height increases,
+- long category labels remain fully readable,
+- holdings table scrolls horizontally,
+- dimension selector remains visible and usable.
+
+No allocation dimension or target-drift information is dropped for width.
+
+## 30. Acceptance criteria
 
 - [ ] allocation KPI set implemented;
 - [ ] hierarchy treemap implemented;
@@ -342,7 +362,7 @@ No separate query per segmentation visual if Gold segment marts can be queried i
 - [ ] visual regression passes;
 - [ ] full quality gate passes.
 
-## 30. Completion evidence
+## 31. Completion evidence
 
 Provide:
 
@@ -353,7 +373,7 @@ Provide:
 - screenshots,
 - query-count report.
 
-## 31. Non-goals
+## 32. Non-goals
 
 Do not recommend target allocations or rebalance trades.
 
