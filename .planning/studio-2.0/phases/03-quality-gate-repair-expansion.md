@@ -1,104 +1,417 @@
-# Phase 03 — Quality Gate Repair & Expansion
+# Phase 03 - Quality Gate Repair & Expansion
 
-## Objective
+Status: **Implementation specification**  
+Batch: **1 - Engineering foundations**  
+Depends on: **Phases 01-02**  
+Produces enforcement consumed by: **Phases 04-48**
 
-Repair current quality-tooling defects and establish enforceable Studio 2.0 quality gates before large-scale refactoring.
+## 1. Objective
 
-## Dependencies
+Turn the current quality tooling into a complete, Studio-specific enforcement system that detects not only syntax and type errors, but also documentation failures, architecture violations, checker-gaming, and new structural debt.
 
-Phases 01–02.
+This phase must make it materially harder to accidentally reintroduce the problems identified during archaeology.
 
-## Current-state baseline
+## 2. Baseline
 
-Studio already uses:
+Studio already has:
 
-- Ruff,
-- Ruff format,
-- Mypy strict,
-- Pyright strict,
-- Pylint,
-- Pytest,
-- an AST documentation auditor.
+- `ruff.toml`,
+- `mypy.ini`,
+- `pyrightconfig.json`,
+- `.pylintrc`,
+- `pytest`,
+- `scripts/quality_gate.py`,
+- `scripts/audit_documentation.py`.
 
-However:
+Known baseline defects:
 
-- the documentation auditor currently targets `src/personal_finance_etl` instead of `src/pfetl_analytics_studio`,
-- structural Pylint suppressions exist in oversized modules,
-- no architecture dependency gate exists,
-- no typing-debt gate exists,
-- no visual-regression gate exists,
-- no explicit performance/query-budget gate exists.
+1. `scripts/audit_documentation.py` targets `src/personal_finance_etl` rather than `src/pfetl_analytics_studio`.
+2. There is no architecture dependency audit.
+3. There is no typing-debt audit.
+4. Structural Pylint suppressions are used in oversized modules.
+5. Quality success can coexist with broad `Any`, `cast()`, and suppressions.
+6. Visual regression and performance regression are not represented in the quality model.
+7. There is no machine-readable inventory of approved suppressions.
 
-## Target state
+## 3. Target quality gate model
 
-The repository must have a coherent quality pipeline that detects both syntax/type defects and architectural degradation.
+The quality system must expose two tiers:
 
-## Required implementation
+### 3.1 Fast tier
 
-### Documentation auditor repair
-
-Correct the source root to `src/pfetl_analytics_studio`.
-
-Retain NumPy-style public documentation checks and package ownership checks. Ensure the command fails deterministically when violations exist.
-
-### Quality gate integration
-
-The unified quality gate must include, at minimum:
+Intended for pre-commit/local iteration:
 
 1. Ruff check
 2. Ruff format check
 3. Mypy
-4. Pyright
-5. Pylint
-6. Pytest
-7. documentation audit
-8. architecture-boundary audit
-9. typing-debt audit
+4. documentation audit in public-interface mode
+5. architecture import audit
+6. typing-debt incremental audit
 
-Visual/performance gates may initially be placeholders/interfaces here and become fully active in later owning phases.
+### 3.2 Full tier
 
-### Architecture audit
+Intended for pre-push/CI:
 
-Introduce an AST/import-graph test or lightweight dependency checker that can enforce Phase 01 rules.
+1. all fast checks
+2. Pyright strict
+3. Pylint
+4. Pytest
+5. documentation strict mode where configured
+6. architecture audit
+7. typing-debt audit
+8. visual regression gate once Phase 16/17 activates it
+9. performance/query-budget gate once Phase 18 activates it
 
-The mechanism must be local-first and deterministic.
+The full gate must fail if any mandatory engine fails.
 
-### Typing-debt audit
+## 4. Documentation auditor repair
 
-Add a static audit capable of identifying at minimum:
+### 4.1 Correct source root
 
-- `Any`,
-- `type: ignore`,
-- `pyright: ignore`,
-- `pylint: disable`,
-- `noqa`,
-- `cast()`.
+Change:
 
-The audit must support allowlisting justified third-party boundary locations. It must distinguish approved boundary exceptions from internal debt.
+```python
+SRC_ROOT = ... / "src" / "personal_finance_etl"
+```
 
-Initially it may establish a baseline rather than fail on every legacy occurrence, but it must fail on unapproved new debt.
+to:
 
-### Structural lint policy
+```python
+SRC_ROOT = ... / "src" / "pfetl_analytics_studio"
+```
 
-Do not globally weaken Pylint limits merely to make existing files pass. Existing exceptions may remain temporarily only when tracked to a later migration phase.
+### 4.2 Correct user-facing text
 
-## Tests
+All help text and report headers must refer to Studio, not Core.
 
-- test documentation audit against known good/bad fixture,
-- test architecture audit with allowed and forbidden imports,
-- test typing-debt audit classification,
-- test quality-gate orchestration failure propagation.
+### 4.3 Required checks
 
-## Acceptance criteria
+The auditor must continue to detect:
 
-- documentation auditor points to Studio,
-- full quality gate invokes documentation audit,
-- architecture gate exists,
-- typing-debt gate exists,
-- new unapproved type/suppression debt is blocked,
-- existing debt is baselined and attributable to future phases,
-- no production analytics/UI behaviour changes.
+- missing module docstrings,
+- missing package ownership contracts,
+- missing public class docstrings,
+- missing public function/method docstrings,
+- missing property docs where required.
 
-## Non-goals
+### 4.4 Strict mode
 
-Do not attempt repository-wide suppression removal here. This phase builds the enforcement machinery; domain migrations remove the debt they touch.
+Strict mode may additionally inspect private helpers.
+
+Do not require verbose documentation for trivial private helpers solely to satisfy a counter. The implementation should support a pragmatic strict policy.
+
+## 5. Architecture dependency audit
+
+### 5.1 Required implementation style
+
+Use either:
+
+- a small AST/import graph implementation under `scripts/`, or
+- a lightweight dependency library if it introduces minimal dependency cost.
+
+Prefer the local AST approach unless a library provides clear value.
+
+### 5.2 Required rules
+
+At minimum enforce:
+
+```text
+data !-> presentation
+data !-> analytics service layer
+data !-> NiceGUI
+
+semantic !-> presentation
+semantic !-> NiceGUI
+semantic !-> runtime
+
+analytics !-> presentation
+analytics !-> NiceGUI
+analytics !-> runtime UI
+
+visualization !-> data concrete readers
+visualization !-> persistence
+visualization !-> NiceGUI
+
+persistence !-> presentation
+persistence !-> visualization
+
+presentation !-> data concrete readers
+```
+
+### 5.3 Allowed imports
+
+The audit must support explicit allowed lower-level shared contracts.
+
+Do not create false positives for:
+
+- standard library,
+- third-party libraries,
+- `typing`,
+- shared type aliases.
+
+### 5.4 Test fixtures
+
+Create miniature good/bad package fixtures or AST snippets so the audit itself is unit tested.
+
+## 6. Typing-debt audit
+
+### 6.1 Debt tokens to detect
+
+The audit must detect:
+
+- `typing.Any`,
+- imported `Any`,
+- annotations containing `Any`,
+- `cast(...)`,
+- `# type: ignore`,
+- `# pyright: ignore`,
+- `# pylint: disable`,
+- `# noqa`.
+
+### 6.2 Classification
+
+Each finding must be classified as:
+
+- approved external boundary,
+- approved framework boundary,
+- legacy debt,
+- prohibited new debt.
+
+### 6.3 Baseline strategy
+
+Do not fail the first run simply because 1.2.4 has existing debt.
+
+Create a baseline manifest containing:
+
+- file,
+- line or stable fingerprint,
+- debt kind,
+- checker code where relevant,
+- category,
+- owner/removal phase,
+- justification.
+
+Example:
+
+```text
+reports/exporters.py
+type-ignore[import-untyped]
+Category A
+Reason: reportlab lacks usable typing
+Removal: none until upstream typing exists
+```
+
+Example prohibited:
+
+```text
+pages/household.py
+type-ignore[arg-type]
+Category C
+Removal owner: Household structural migration
+```
+
+### 6.4 Incremental enforcement
+
+After baseline creation:
+
+- existing approved debt may remain,
+- existing legacy debt may remain until its owner phase,
+- any new unapproved debt fails the gate,
+- a moved legacy finding must not silently reset its status.
+
+## 7. Pylint policy
+
+### 7.1 Do not weaken global thresholds
+
+Do not increase:
+
+- max-module-lines,
+- max-statements,
+- max-branches,
+- max-locals,
+
+simply to make current modules pass.
+
+### 7.2 Structural suppressions
+
+Track current suppressions such as:
+
+- `too-many-lines`,
+- `too-many-statements`.
+
+Assign each to a future structural migration phase.
+
+### 7.3 Third-party/intentional suppressions
+
+Keep only when the behaviour is intentional and documented.
+
+## 8. Ruff policy
+
+Retain:
+
+- E,
+- F,
+- I,
+- UP,
+- B,
+- D,
+- D417.
+
+Do not weaken docstring enforcement.
+
+Tests may remain exempt from docstrings where names are sufficiently descriptive.
+
+## 9. Mypy policy
+
+Retain strict mode.
+
+Required:
+
+- `warn_return_any = True`,
+- `disallow_untyped_defs = True`,
+- strict optional behaviour,
+- src + tests coverage.
+
+Do not solve failures by broad `ignore_missing_imports = True`.
+
+Third-party import limitations must be localized.
+
+## 10. Pyright policy
+
+Retain strict mode.
+
+No broad package ignore should be introduced for Studio source.
+
+If a third-party framework is difficult to type, isolate it behind an adapter rather than exclude an entire Studio package.
+
+## 11. Quality gate output
+
+`scripts/quality_gate.py` must produce:
+
+- engine name,
+- tier,
+- duration,
+- status,
+- issue count,
+- normalized issues where possible.
+
+Add architecture and typing-debt results to the same summary.
+
+JSON/CSV export should include the added engines.
+
+## 12. Exit-code semantics
+
+- zero only if all mandatory checks pass,
+- non-zero if any mandatory check fails,
+- optional future visual/performance checks may be marked "not activated" before their owning phase, never falsely marked "pass".
+
+## 13. CI integration
+
+If GitHub Actions exists, ensure full gate is invoked there.
+
+If CI calls individual tools instead of `quality_gate.py`, update CI to avoid divergent local/CI behaviour.
+
+The local full gate and CI must represent the same policy.
+
+## 14. Tests to add
+
+### Documentation audit tests
+
+- correct Studio source root,
+- detects missing module docstring,
+- detects missing package ownership contract,
+- accepts compliant module.
+
+### Architecture audit tests
+
+- allowed import passes,
+- forbidden data -> presentation fails,
+- forbidden analytics -> NiceGUI fails,
+- presentation -> analytics passes,
+- reports -> visualization passes.
+
+### Typing-debt audit tests
+
+- detects `Any`,
+- detects `type: ignore`,
+- detects Pyright ignore,
+- detects Pylint disable,
+- detects noqa,
+- recognizes approved boundary entry,
+- fails on new unapproved entry.
+
+### Quality gate orchestration tests
+
+- mandatory engine failure propagates non-zero,
+- JSON output includes new engines,
+- disabled future engine is reported as inactive rather than passing.
+
+## 15. File plan
+
+Expected modifications/additions:
+
+```text
+scripts/audit_documentation.py
+scripts/quality_gate.py
+scripts/audit_architecture.py
+scripts/audit_typing_debt.py
+.planning/studio-2.0/typing-debt-baseline.*
+tests/quality/
+pyproject.toml               # only if task wiring/deps required
+poe_tasks.toml or equivalent # if repository uses it
+.github/workflows/*          # if CI needs alignment
+```
+
+Use actual repository task-file naming discovered at implementation time.
+
+## 16. Migration safety
+
+This phase must not alter application runtime behaviour.
+
+Only quality tooling, tests, and configuration may change.
+
+If quality tools reveal pre-existing failures, classify them rather than opportunistically refactoring unrelated production code.
+
+## 17. Performance
+
+Audits must remain fast enough for regular local use.
+
+Targets:
+
+- architecture audit: seconds, not minutes,
+- typing-debt audit: seconds,
+- fast gate remains suitable for pre-commit workflow.
+
+## 18. Acceptance criteria
+
+- [ ] documentation auditor targets Studio source;
+- [ ] documentation auditor user-facing text references Studio;
+- [ ] architecture audit exists;
+- [ ] architecture audit has tests;
+- [ ] typing-debt audit exists;
+- [ ] typing debt is classified, not merely counted;
+- [ ] baseline manifest exists;
+- [ ] new unapproved debt fails;
+- [ ] current structural suppressions have removal owners;
+- [ ] Mypy remains strict;
+- [ ] Pyright remains strict;
+- [ ] Pylint thresholds are not weakened;
+- [ ] full quality gate includes new audits;
+- [ ] local and CI policy are aligned;
+- [ ] no production behaviour changed.
+
+## 19. Completion evidence
+
+The phase PR must include:
+
+- sample quality-gate output,
+- sample architecture violation caught,
+- sample typing-debt violation caught,
+- baseline debt summary by category,
+- confirmation that the documentation auditor scans `src/pfetl_analytics_studio`.
+
+## 20. Non-goals
+
+Do not eliminate all legacy debt in this phase.
+
+This phase builds the guard rails. Later phases drive through them.
