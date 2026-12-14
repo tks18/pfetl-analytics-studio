@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**  
 Batch: **1 - Engineering foundations**  
-Depends on: **Phases 02, 04, 05**  
+Depends on: **Phase 05**  
 Primary code ownership: **data/catalog**  
 Must preserve: **82-surface atlas and compatibility semantics**
 
