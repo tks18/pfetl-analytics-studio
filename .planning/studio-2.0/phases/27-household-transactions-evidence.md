@@ -472,7 +472,27 @@ Preserve all current:
 
 Improve structure but do not reduce forensic depth.
 
-## 34. Acceptance criteria
+## 34. Responsive layout
+
+Wide desktop:
+- filter/search controls remain on one or two compact rows,
+- activity visuals can pair when both retain readable axes,
+- the main transaction table spans the full workspace width.
+
+Standard laptop:
+- activity visuals stack when table/filter width would be compromised,
+- table remains the primary full-width element.
+
+Narrow layout:
+- summary KPIs wrap to one or two columns,
+- filters collapse into a compact drawer/stack,
+- activity visuals stack,
+- the transaction table scrolls horizontally,
+- detail/evidence opens as a full-height drawer/dialog.
+
+No canonical transaction field, evidence state, or active drill breadcrumb is removed for narrow screens.
+
+## 35. Acceptance criteria
 
 - [ ] typed transaction query model exists;
 - [ ] bounded pagination implemented;
@@ -494,7 +514,7 @@ Improve structure but do not reduce forensic depth.
 - [ ] visual regression passes;
 - [ ] full quality gate passes.
 
-## 35. Completion evidence
+## 36. Completion evidence
 
 Provide:
 
@@ -506,7 +526,7 @@ Provide:
 - old/new capability preservation matrix,
 - screenshots.
 
-## 36. Non-goals
+## 37. Non-goals
 
 Do not turn Studio into a transaction-entry or editing application.
 
