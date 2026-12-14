@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.3.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.2...1.3.3) (2026-12-14)
+
+
+### Others 🔧
+
+* **git:** unignore src/**/logs for data logs package ([6cbfe91](https://github.com/tks18/pfetl-analytics-studio/commit/6cbfe918c44bc803474ce15baa6deb134d0bdd13))
+
+
+### Code Refactoring 🖌
+
+* **data:** wire barrel, catalog, and compatibility shims ([0fe8645](https://github.com/tks18/pfetl-analytics-studio/commit/0fe864573eda15d7490bad9c4db226f60ed09326))
+
+
+### Features 🔥
+
+* **data:** add coercion helpers and duckdb query ports/adapters ([4b370f3](https://github.com/tks18/pfetl-analytics-studio/commit/4b370f3a48bcac5debb6c8542e5cac0df24a2165))
+* **data:** add control_plane, logs, exports, and cache subpackages ([794731d](https://github.com/tks18/pfetl-analytics-studio/commit/794731d3f29f860251929c255d13a4e492a19568))
+* **quality:** enforce data !-> semantic and refresh baseline ([a0b5bb6](https://github.com/tks18/pfetl-analytics-studio/commit/a0b5bb6d7178dcc897bb0a8c9cd383092a70e887))
+
+
+### Tests 🧪
+
+* **data:** add data contract, coercion, and boundary tests ([6a90bd0](https://github.com/tks18/pfetl-analytics-studio/commit/6a90bd09223166c700ad136f91fedac6bad98ad6))
+
+
+### Docs 📃
+
+* **contracts:** remove programme labels from docstrings and tests ([88b41d5](https://github.com/tks18/pfetl-analytics-studio/commit/88b41d5d19eeaec04bb00b7d032793fc1746bcb1))
+* **studio-2.0:** codify semantic-wording rule and check off phase 05 ([03969b8](https://github.com/tks18/pfetl-analytics-studio/commit/03969b89ec0b48df76fd5ef6c3dff69644a93cdb))
+
 ### [1.3.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.1...1.3.2) (2026-12-14)
 
 
