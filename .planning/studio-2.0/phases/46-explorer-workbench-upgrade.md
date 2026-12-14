@@ -162,6 +162,10 @@ Avoid Any for normal cell values.
 
 Use object + narrowing when a driver returns an unknown type not yet normalized.
 
+### Dynamic null semantics
+
+A null cell remains null and renders as unavailable/blank according to column semantics. Explorer must not coerce unknown numeric cells to 0, unknown booleans to False, or unknown text to an invented category. Generic visualization builders must exclude or gap null observations according to chart type rather than silently manufacturing values.
+
 ## 9. Catalog workstream
 
 ### KPI EXPL-CAT-01: Expected Surfaces
