@@ -356,3 +356,145 @@ Provide:
 Do not change portfolio financial methodology or add new analytics.
 
 This phase creates durable ownership before enrichment.
+
+## 26. Existing-function ownership matrix
+
+The implementation must produce a complete matrix for every current public/private function in:
+
+- `analytics/investments.py`,
+- `analytics/investments_queries.py`,
+- `analytics/investments_evidence_queries.py`,
+- `pages/investments.py`,
+- `pages/investments_evidence.py`,
+- `ui/charts_investments.py`,
+- `ui/charts_investments_evidence.py`.
+
+Each row records:
+
+- current function,
+- current module,
+- target package,
+- target module,
+- public/private status,
+- compatibility shim required,
+- removal phase if deferred.
+
+No function may remain unowned.
+
+## 27. Model ownership matrix
+
+Assign current models explicitly:
+
+| Current model family | Target owner |
+|---|---|
+| InvestmentPortfolioSnapshot / HoldingRow | portfolio |
+| AllocationRow / AllocationSnapshot / AllocationDimension | allocation |
+| PerformanceHistoryPoint / InvestmentPerformanceSnapshot | performance |
+| ConcentrationSummary / FxExposureRow | risk or performance according to field semantics |
+| Lot* | lots |
+| RealizedEvent* / Reconciliation* | realized |
+| TradeLineageTrace / Market/Benchmark/FxObservationPoint / MarketEvidenceSnapshot | evidence |
+
+If a model contains fields serving multiple owners, split it rather than letting one subdomain become a dumping ground.
+
+## 28. Cross-subdomain dependency rules
+
+Allowed:
+
+~~~text
+risk -> allocation models
+risk -> performance models
+tax/harvest -> lots models
+evidence -> shared instrument identifiers
+realized -> evidence identifiers
+~~~
+
+Avoid:
+
+~~~text
+allocation -> risk
+performance -> page
+lots -> realized presentation
+evidence -> tax logic
+~~~
+
+Circular domain imports are prohibited.
+
+## 29. Snapshot boundaries
+
+Define separate snapshots:
+
+- PortfolioOverviewSnapshot,
+- AllocationSnapshot,
+- PerformanceSnapshot,
+- RiskSnapshot,
+- LotPageSnapshot,
+- RealizedReconciliationSnapshot,
+- MarketEvidenceSnapshot.
+
+Do not create one giant InvestmentWorkspaceSnapshot containing all tabs.
+
+This is required for lazy loading and query isolation.
+
+## 30. Instrument identifier contract
+
+ISIN remains the primary global instrument key where Core uses it.
+
+Where non-ISIN instruments exist:
+
+- use the authoritative Core instrument identifier,
+- do not synthesize fake ISINs,
+- support a typed `InstrumentKey`/equivalent if required.
+
+All drill links must use stable identifiers, not display names.
+
+## 31. Current page action migration
+
+Inventory actions such as:
+
+- allocation dimension switch,
+- instrument drill,
+- lot filters,
+- lot export,
+- realized filters,
+- evidence open,
+- benchmark/evidence drill.
+
+Each action must be mapped to the new typed event/interaction architecture.
+
+## 32. Report/template dependency migration
+
+Existing report templates importing old investment models/builders must be mapped to:
+
+- new analytics snapshot,
+- new visualization FigureSpec,
+- new exporter path.
+
+No report may continue importing a deleted compatibility chart module after Phase 38.
+
+## 33. Legacy-module retirement rule
+
+At Phase 32 completion:
+
+- old modules may remain only as explicit compatibility shims,
+- no new code imports old implementation modules,
+- shim removal owners are Phase 33-38 or Phase 47 where report-only.
+
+The migration report must list every surviving shim.
+
+## 34. Structural parity evidence
+
+For a fixed portfolio fixture, capture pre/post values for:
+
+- portfolio market value,
+- book value,
+- holding count,
+- allocation weights,
+- XIRR,
+- benchmark,
+- HHI,
+- FX exposure,
+- lot counts,
+- realized totals.
+
+All must match within existing numeric tolerances before analytical enrichment starts.
