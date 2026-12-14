@@ -277,41 +277,7 @@ No duplicate holdings/history query per visual.
 - FX null,
 - rank sorting.
 
-## 28. Acceptance criteria
-
-- [ ] risk KPI set implemented;
-- [ ] concentration Pareto implemented;
-- [ ] historical concentration only if authoritative;
-- [ ] risk-return quadrant implemented;
-- [ ] drawdown/laggard ranking implemented;
-- [ ] gainers/losers implemented;
-- [ ] FX exposure risk implemented;
-- [ ] target drift risk implemented;
-- [ ] holding risk matrix implemented;
-- [ ] no opaque risk score introduced;
-- [ ] risk/allocation/lots boundaries preserved;
-- [ ] current risk analytics preserved;
-- [ ] query reuse proven;
-- [ ] visual regression passes;
-- [ ] full quality gate passes.
-
-## 29. Completion evidence
-
-Provide:
-
-- risk metric source matrix,
-- diagnostic threshold/rank rules,
-- old/new preservation map,
-- snapshot-reuse/query report,
-- screenshots.
-
-## 30. Non-goals
-
-Do not issue buy/sell recommendations.
-
-This phase provides transparent risk diagnostics only.
-
-## 31. Risk-metric source-of-truth matrix
+## 28. Risk-metric source-of-truth matrix
 
 The phase must document every risk measure as one of:
 
@@ -333,7 +299,7 @@ Examples:
 
 No metric may silently move from one classification to another.
 
-## 32. Concentration reconciliation
+## 29. Concentration reconciliation
 
 Holding weights used in concentration visuals must reconcile to the selected portfolio scope.
 
@@ -343,7 +309,7 @@ Tests:
 - excluded/unpriced holdings explicitly accounted for if weights do not sum to 100%,
 - top-N cumulative share never exceeds total scope due to duplicate rows.
 
-## 33. Effective-holdings semantics
+## 30. Effective-holdings semantics
 
 If Core supplies effective holdings, display it directly.
 
@@ -357,7 +323,7 @@ the semantic layer must explicitly define this presentation derivation and HHI s
 
 Do not derive from an HHI expressed on a different scale without normalization.
 
-## 34. Risk-return basis
+## 28. Risk-return basis
 
 All risk-return visuals must declare the return basis:
 
@@ -371,7 +337,7 @@ Default:
 
 A local-return view is a separate explicit mode.
 
-## 35. Loss vs drawdown distinction
+## 29. Loss vs drawdown distinction
 
 The implementation must use separate labels:
 
@@ -382,7 +348,7 @@ A holding may have a gain versus cost basis while still being in drawdown from a
 
 Never use these interchangeably.
 
-## 36. FX-risk interpretation
+## 30. FX-risk interpretation
 
 FX exposure section must distinguish:
 
@@ -392,7 +358,7 @@ FX exposure section must distinguish:
 
 A large foreign exposure is not automatically negative. Use neutral exposure language unless a configured risk threshold exists.
 
-## 37. Risk-matrix sorting/filtering
+## 28. Risk-matrix sorting/filtering
 
 Default sort:
 
@@ -413,7 +379,7 @@ Filters:
 - gain/loss sign,
 - target-drift status.
 
-## 38. Diagnostic wording rules
+## 29. Diagnostic wording rules
 
 Allowed:
 
@@ -430,7 +396,7 @@ Not allowed without authoritative rule:
 - "Sell",
 - "High risk" based on an invented threshold.
 
-## 39. Preservation evidence
+## 30. Preservation evidence
 
 Create a current-to-target table covering every risk-related builder/function from 1.2.4 and confirming:
 
@@ -440,3 +406,54 @@ Create a current-to-target table covering every risk-related builder/function fr
 - any improved encoding.
 
 This table is mandatory completion evidence.
+
+## 37. Responsive layout
+
+Wide desktop:
+- concentration and risk-return panels render as a paired analytical row,
+- FX and target-drift diagnostics may pair when both are available,
+- holding risk matrix spans full width.
+
+Standard laptop:
+- quadrants retain sufficient width for labels and reference lines,
+- paired views stack when legends or labels become cramped.
+
+Narrow layout:
+- all analytical charts stack,
+- Pareto/quadrant heights increase as needed,
+- the risk matrix scrolls horizontally,
+- no risk dimension is removed.
+
+## 38. Acceptance criteria
+
+- [ ] risk KPI set implemented;
+- [ ] concentration Pareto implemented;
+- [ ] historical concentration only if authoritative;
+- [ ] risk-return quadrant implemented;
+- [ ] drawdown/laggard ranking implemented;
+- [ ] gainers/losers implemented;
+- [ ] FX exposure risk implemented;
+- [ ] target drift risk implemented;
+- [ ] holding risk matrix implemented;
+- [ ] no opaque risk score introduced;
+- [ ] risk/allocation/lots boundaries preserved;
+- [ ] current risk analytics preserved;
+- [ ] query reuse proven;
+- [ ] visual regression passes;
+- [ ] full quality gate passes.
+
+## 39. Completion evidence
+
+Provide:
+
+- risk metric source matrix,
+- diagnostic threshold/rank rules,
+- old/new preservation map,
+- snapshot-reuse/query report,
+- screenshots.
+
+## 40. Non-goals
+
+Do not issue buy/sell recommendations.
+
+This phase provides transparent risk diagnostics only.
