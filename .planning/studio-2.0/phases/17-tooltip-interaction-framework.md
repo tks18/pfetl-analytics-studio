@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 11-16**
+Depends on: **Phase 16**
 Primary code ownership: **visualization contracts + presentation interaction layer**
 Must preserve: **deterministic page behaviour and analytical semantics**
 
