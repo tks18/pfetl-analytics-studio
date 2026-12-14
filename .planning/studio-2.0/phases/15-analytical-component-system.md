@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 11-14**
+Depends on: **Phase 14**
 Primary code ownership: **presentation/components**
 Must preserve: **current analytical information while standardizing rendering**
 
