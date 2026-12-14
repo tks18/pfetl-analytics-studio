@@ -231,7 +231,7 @@ Approved visualization families include:
 - lifecycle/maturity,
 - provenance/lineage.
 
-Concrete patterns may include lines, areas, bars, lollipops, dot plots, slopegraphs, bullets, gauges, waterfalls, Sankeys, sunbursts, treemaps, heatmaps, calendar heatmaps, scatter/bubble/quadrant views, fan bands, range charts, histograms, box/violin plots, Pareto views, maturity ladders and small multiples.
+The approved visualization capability vocabulary includes lines, areas, bars, lollipops, dot plots, slopegraphs, bullets, gauges, waterfalls, Sankeys, sunbursts, treemaps, heatmaps, calendar heatmaps, scatter/bubble/quadrant views, fan bands, range charts, histograms, box/violin plots, Pareto views, maturity ladders and small multiples.
 
 Uncommon charts are used only when they communicate the underlying structure better than a conventional alternative.
 
@@ -776,7 +776,7 @@ A visual must not disappear merely because the redesigned page appears cleaner w
 
 Completion evidence is part of implementation, not optional documentation.
 
-Depending on phase ownership, evidence may include:
+Completion evidence is selected from the following categories according to phase ownership:
 
 - test output,
 - Mypy/Pyright output,
