@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.3.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.0...1.3.1) (2026-12-14)
+
+
+### Others 🔧
+
+* **git:** merge master into dev keeping studio-2.0 docs ([9b9631c](https://github.com/tks18/pfetl-analytics-studio/commit/9b9631c4137d4a203530e6f6e962b00a02ff47e5))
+
+
+### Bug Fixes 🛠
+
+* **quality:** point doc auditor to studio src and add pkg contracts ([3149f5b](https://github.com/tks18/pfetl-analytics-studio/commit/3149f5b634380fa0ad29c68b6d284fa9c20110f8))
+
+
+### Features 🔥
+
+* **quality:** add ast architecture import boundary auditor ([6111342](https://github.com/tks18/pfetl-analytics-studio/commit/6111342007dec9f89b5baf9027a1c4f7c52acd76))
+* **quality:** add typing-debt auditor and baseline manifest ([0a3bfef](https://github.com/tks18/pfetl-analytics-studio/commit/0a3bfefcf4210a797f3ac65fa6a9bcd343818096))
+* **quality:** integrate doc, arch, and typing audits into gate ([603056c](https://github.com/tks18/pfetl-analytics-studio/commit/603056c8e8fc1bd3004033bc79f5da8156d81991))
+
+
+### CI 🛠
+
+* **github:** align quality_gate workflow with audit-full ([bb248ef](https://github.com/tks18/pfetl-analytics-studio/commit/bb248ef637d4413463b4f084e53dae9ed389721b))
+
+
+### Tests 🧪
+
+* **quality:** add unit tests for doc, arch, typing, and gate ([7adb5d7](https://github.com/tks18/pfetl-analytics-studio/commit/7adb5d7971637e963104714452522a3f04b2b682))
+
+
+### Docs 📃
+
+* **studio-2.0:** check off phase 01-03 acceptance criteria ([113fb37](https://github.com/tks18/pfetl-analytics-studio/commit/113fb37942a875c10ebc31cb78a8e9413f309afc))
+
 ## [1.3.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.2.4...1.3.0) (2026-12-14)
 
 
