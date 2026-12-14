@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**  
 Batch: **1 - Engineering foundations**  
-Depends on: **Phases 01-03**  
+Depends on: **Phase 03**  
 Produces contracts consumed by: **Phases 05-48**
 
 ## 1. Objective
