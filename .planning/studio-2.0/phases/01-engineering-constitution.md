@@ -521,31 +521,77 @@ Do not swallow errors and leave empty UI.
 
 ## 12. Documentation standards
 
-### 12.1 Package docstrings
+### 12.1 Documentation convention
 
-Every package `__init__.py` must define:
+Studio must mirror PFETL Core's documentation convention.
+
+The convention is **NumPy-style docstrings**, not Google-style docstrings.
+
+Ruff/pydocstyle enforces the NumPy convention. The AST documentation auditor enforces documentation presence and architectural ownership contracts.
+
+### 12.2 Package ownership docstrings
+
+Every package `__init__.py` must use the Core ownership block exactly:
 
 ```text
+"""<One-line package purpose>.
+
 Owns
 ----
-...
+- ...
 
 Does not own
-------------
-...
+-------------
+- ...
+"""
 ```
 
-### 12.2 Module docstrings
+Both headings are mandatory.
 
-Every non-trivial module documents:
+The wording under each heading must describe architectural responsibility, not restate filenames.
 
-- purpose,
-- ownership,
-- exclusions where boundary-sensitive.
+### 12.3 Architecture-significant module docstrings
 
-### 12.3 Public API docstrings
+Modules that define a meaningful architectural boundary should use the same ownership block when useful, matching Core patterns such as `contracts/studio.py` and `application/studio.py`.
 
-NumPy style.
+Example:
+
+```text
+"""<One-line module purpose>.
+
+Owns
+----
+- ...
+
+Does not own
+-------------
+- ...
+"""
+```
+
+Simple leaf modules may use a concise NumPy-style module docstring when ownership is already obvious from the package contract.
+
+### 12.4 Public API docstrings
+
+Public classes, functions, methods, protocols and properties use NumPy style.
+
+Where parameters/returns require explanation, use NumPy sections such as:
+
+```text
+Parameters
+----------
+name : type
+    Description.
+
+Returns
+-------
+type
+    Description.
+```
+
+Ruff's NumPy pydocstyle configuration and D417 remain authoritative.
+
+### 12.5 Internal documentation
 
 Required for:
 
