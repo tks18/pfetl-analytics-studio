@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 01-18; may use established patterns from Phases 19-27**
+Depends on: **Phase 27**
 Primary code ownership: **analytics/wealth + visualization/domains/wealth + presentation/pages/wealth**
 Change type: **behaviour-preserving structural migration**
 Must preserve: **all useful Wealth 1.2.4 analytics, filters, drill and report behaviour**
