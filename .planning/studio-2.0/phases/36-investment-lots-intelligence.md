@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 32-35**
+Depends on: **Phase 35**
 Primary analytical question: **Which open lots drive current tax/maturity exposure, and how do holding period, alpha and after-tax economics differ across lots?**
 Primary sources: **authoritative PFETL lot-level Gold/Silver outputs exposed by current investment lot queries**
 Must preserve: **FIFO/lot truth from Core; Studio must not recalculate lot depletion**
