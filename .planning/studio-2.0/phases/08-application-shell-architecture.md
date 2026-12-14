@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **1 - Engineering foundations**
-Depends on: **Phases 01-07**
+Depends on: **Phase 07**
 Primary code ownership: **application + presentation shell + runtime boundary adaptation**
 Must preserve: **routes, profile/session behaviour, context semantics**
 
