@@ -84,7 +84,18 @@ SRC_ROOT = ... / "src" / "pfetl_analytics_studio"
 
 All help text and report headers must refer to Studio, not Core.
 
-### 4.3 Required checks
+### 4.3 Documentation convention split
+
+Documentation enforcement must mirror PFETL Core:
+
+- Ruff/pydocstyle enforces **NumPy-style docstring convention**.
+- D417 enforces documented parameters where applicable.
+- The AST documentation auditor enforces presence of module/class/function/method/property documentation.
+- The AST documentation auditor enforces the package ownership contract by requiring both `Owns` and `Does not own` in package `__init__.py` docstrings.
+
+Do not describe or configure Studio as Google-style documentation.
+
+### 4.4 Required AST checks
 
 The auditor must continue to detect:
 
@@ -94,7 +105,19 @@ The auditor must continue to detect:
 - missing public function/method docstrings,
 - missing property docs where required.
 
-### 4.4 Strict mode
+For package ownership, the accepted form is the same Core convention:
+
+```text
+Owns
+----
+...
+
+Does not own
+-------------
+...
+```
+
+### 4.5 Strict mode
 
 Strict mode may additionally inspect private helpers.
 
