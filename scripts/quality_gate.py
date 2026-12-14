@@ -20,7 +20,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from rich.console import Console
 from rich.panel import Panel
@@ -67,6 +67,7 @@ class EngineResult:
     duration_seconds: float
     exit_code: int
     passed: bool
+    status: str = "PASS"
     issues: list[DiagnosticIssue] = field(default_factory=_empty_issues)
     raw_output: str = ""
 
@@ -183,6 +184,85 @@ def _parse_generic_failures(output: str, engine_name: str = "Generic") -> list[D
     return issues
 
 
+def _parse_json_issues(
+    output: str,
+    *,
+    engine_name: str,
+    code_key: str,
+    default_code: str,
+    message_key: str,
+    wrapper_key: str | None = None,
+) -> list[DiagnosticIssue]:
+    """Parse JSON-formatted auditor output into normalized DiagnosticIssue items."""
+    issues: list[DiagnosticIssue] = []
+    try:
+        raw_obj: object = json.loads(output)
+    except json.JSONDecodeError:
+        return _parse_generic_failures(output, engine_name=engine_name)
+
+    items_obj: object = raw_obj
+    if wrapper_key is not None:
+        if not isinstance(raw_obj, dict):
+            return issues
+        typed_root = cast("dict[object, object]", raw_obj)
+        items_obj = typed_root.get(wrapper_key, [])
+
+    if not isinstance(items_obj, list):
+        return issues
+
+    for raw_item in cast("list[object]", items_obj):
+        if not isinstance(raw_item, dict):
+            continue
+        item: dict[str, object] = {
+            str(k): v for k, v in cast("dict[object, object]", raw_item).items()
+        }
+        raw_line = item.get("line", 1)
+        line_num = raw_line if isinstance(raw_line, int) else 1
+        issues.append(
+            DiagnosticIssue(
+                engine=engine_name,
+                file=str(item.get("file", "")),
+                line=line_num,
+                column=0,
+                code=str(item.get(code_key, default_code)),
+                severity="Error",
+                message=str(item.get(message_key, "")),
+            )
+        )
+    return issues
+
+
+def _parse_doc_audit_output(output: str) -> list[DiagnosticIssue]:
+    return _parse_json_issues(
+        output,
+        engine_name="Doc Audit",
+        code_key="rule",
+        default_code="DOC",
+        message_key="message",
+    )
+
+
+def _parse_arch_audit_output(output: str) -> list[DiagnosticIssue]:
+    return _parse_json_issues(
+        output,
+        engine_name="Architecture Audit",
+        code_key="rule",
+        default_code="ARCH",
+        message_key="message",
+    )
+
+
+def _parse_typing_debt_output(output: str) -> list[DiagnosticIssue]:
+    return _parse_json_issues(
+        output,
+        engine_name="Typing Debt Audit",
+        code_key="debt_kind",
+        default_code="DEBT",
+        message_key="justification",
+        wrapper_key="violations",
+    )
+
+
 # -----------------------------------------------------------------------------
 # Engine Execution Runner
 # -----------------------------------------------------------------------------
@@ -244,6 +324,7 @@ def _run_engine(
         duration_seconds=duration,
         exit_code=returncode,
         passed=passed,
+        status="PASS" if passed else "FAIL",
         issues=issues,
         raw_output=raw,
     )
@@ -277,8 +358,8 @@ def run_quality_gate(
         subprocess.run(["uv", "run", "ruff", "format", "src/"], cwd=ROOT_DIR, check=False)
 
     # Engine Catalog
-    # Tier 1 (Fast): Ruff Check, Ruff Format, Mypy
-    # Tier 2 (Full): Fast + Pyright, Pylint, Pytest
+    # Tier 1 (Fast): Ruff Check, Ruff Format, Mypy, Doc Audit, Architecture Audit, Typing Debt Audit
+    # Tier 2 (Full): Fast + Pyright, Pylint, Pytest (+ Inactive Future Gates)
     engine_specs: list[tuple[str, str, list[str], Any]] = [
         ("Ruff Check", "Fast", ["uv", "run", "ruff", "check", "."], _parse_ruff_output),
         (
@@ -288,6 +369,24 @@ def run_quality_gate(
             _parse_generic_failures,
         ),
         ("Mypy Typecheck", "Fast", ["uv", "run", "mypy"], _parse_mypy_output),
+        (
+            "Doc Audit",
+            "Fast",
+            ["uv", "run", "python", "scripts/audit_documentation.py", "--json"],
+            _parse_doc_audit_output,
+        ),
+        (
+            "Architecture Audit",
+            "Fast",
+            ["uv", "run", "python", "scripts/audit_architecture.py", "--json"],
+            _parse_arch_audit_output,
+        ),
+        (
+            "Typing Debt Audit",
+            "Fast",
+            ["uv", "run", "python", "scripts/audit_typing_debt.py", "--json"],
+            _parse_typing_debt_output,
+        ),
     ]
 
     if tier == "full":
@@ -333,6 +432,32 @@ def run_quality_gate(
             console.print(f"  {status_label} {name:<22} ({res.duration_seconds:.2f}s)")
 
     total_duration = time.perf_counter() - total_start
+    if tier == "full":
+        inactive_gates = [
+            EngineResult(
+                name="Visual Regression (Ph 16/17)",
+                tier="Full",
+                command=[],
+                duration_seconds=0.0,
+                exit_code=0,
+                passed=True,
+                status="INACTIVE",
+            ),
+            EngineResult(
+                name="Performance Budget (Ph 18)",
+                tier="Full",
+                command=[],
+                duration_seconds=0.0,
+                exit_code=0,
+                passed=True,
+                status="INACTIVE",
+            ),
+        ]
+        results.extend(inactive_gates)
+        if not quiet:
+            for gate in inactive_gates:
+                console.print(f"  [yellow]- INACTIVE[/yellow] {gate.name:<22} (scheduled)")
+
     all_passed = all(r.passed for r in results)
 
     # 1. Render CLI Table
@@ -349,8 +474,15 @@ def run_quality_gate(
     for r in results:
         total_issues += len(r.issues)
         all_issues_list.extend(r.issues)
-        status_str = "[bold green]PASS[/bold green]" if r.passed else "[bold red]FAIL[/bold red]"
-        issues_str = "[green]0[/green]" if len(r.issues) == 0 else f"[red]{len(r.issues)}[/red]"
+        if r.status == "INACTIVE":
+            status_str = "[bold yellow]INACTIVE[/bold yellow]"
+            issues_str = "[dim]-[/dim]"
+        elif r.passed:
+            status_str = "[bold green]PASS[/bold green]"
+            issues_str = "[green]0[/green]" if len(r.issues) == 0 else f"[red]{len(r.issues)}[/red]"
+        else:
+            status_str = "[bold red]FAIL[/bold red]"
+            issues_str = "[green]0[/green]" if len(r.issues) == 0 else f"[red]{len(r.issues)}[/red]"
         table.add_row(r.name, r.tier, f"{r.duration_seconds:.2f}s", issues_str, status_str)
 
     console.print(table)
@@ -449,6 +581,7 @@ def run_quality_gate(
                 {
                     "name": r.name,
                     "tier": r.tier,
+                    "status": r.status,
                     "passed": r.passed,
                     "duration_seconds": round(r.duration_seconds, 2),
                     "exit_code": r.exit_code,
