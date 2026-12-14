@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 32-34**
+Depends on: **Phase 34**
 Primary analytical question: **Where is portfolio risk concentrated, which holdings are lagging, and how exposed is the portfolio to concentration, drawdown and FX?**
 
 ## 1. Objective
