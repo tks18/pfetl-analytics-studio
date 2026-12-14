@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   quality_gate:
-    name: Fast Quality Gate (Ruff & Mypy)
+    name: Full Quality Gate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -36,8 +36,8 @@ jobs:
       - name: Install Dependencies
         run: uv sync --all-groups
 
-      - name: Run Fast Audit (Ruff & Mypy)
-        run: uv run poe audit-fast
+      - name: Run Full Audit
+        run: uv run poe audit-full
 
   pypi_publish:
     name: Publish to PyPI via OIDC Trusted Publisher
