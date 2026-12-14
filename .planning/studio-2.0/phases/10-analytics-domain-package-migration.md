@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 01-09**
+Depends on: **Phase 09**
 Primary code ownership: **analytics architecture**
 Must preserve: **existing analytical outputs and service behaviour**
 
