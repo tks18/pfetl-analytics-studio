@@ -120,6 +120,8 @@ def _classify_source_layer(rel_posix: str) -> str:
             return "runtime"
         if stem == "state":
             return "persistence"
+        if stem == "app":
+            return "presentation"
         return "application"
     return top
 
@@ -191,6 +193,13 @@ def _check_target_import(
             return _viol(
                 "ARCH_PRESENTATION_DATA_BOUNDARY",
                 f"Presentation/pages must not import concrete data reader '{raw_target}'.",
+            )
+
+    if source_layer == "application":
+        if is_nicegui or _matches_prefix(target, (*_UI_LAYERS, "runtime")):
+            return _viol(
+                "ARCH_APPLICATION_BOUNDARY",
+                f"Application layer must remain NiceGUI/runtime-free; forbidden '{raw_target}'.",
             )
 
     return None

@@ -460,20 +460,20 @@ Public context/session commands document:
 
 ## 32. Acceptance criteria
 
-- [ ] application package has no NiceGUI dependency;
-- [ ] shell components are separated by responsibility;
-- [ ] app root is composition-focused;
-- [ ] all nine routes preserved;
-- [ ] route paths stable;
-- [ ] AppContext remains immutable;
-- [ ] profile switching behaviour preserved;
-- [ ] period/filter transitions preserved;
-- [ ] cache invalidation semantics preserved;
-- [ ] lock/incompatibility behaviour preserved;
-- [ ] CLI/server/tray entrypoints still work;
-- [ ] no direct DB access introduced in presentation;
-- [ ] no new Any/internal suppression debt;
-- [ ] full quality gate passes.
+- [x] application package has no NiceGUI dependency;
+- [x] shell components are separated by responsibility;
+- [x] app root is composition-focused;
+- [x] all nine routes preserved;
+- [x] route paths stable;
+- [x] AppContext remains immutable;
+- [x] profile switching behaviour preserved;
+- [x] period/filter transitions preserved;
+- [x] cache invalidation semantics preserved;
+- [x] lock/incompatibility behaviour preserved;
+- [x] CLI/server/tray entrypoints still work;
+- [x] no direct DB access introduced in presentation;
+- [x] no new Any/internal suppression debt;
+- [x] full quality gate passes.
 
 ## 33. Completion evidence
 

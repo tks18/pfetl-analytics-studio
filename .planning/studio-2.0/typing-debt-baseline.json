@@ -2,15 +2,15 @@
   "schema_version": 1,
   "scope": "src/pfetl_analytics_studio",
   "summary": {
-    "total_findings": 1028,
+    "total_findings": 1022,
     "by_category": {
       "approved_external_boundary": 12,
       "approved_framework_boundary": 1,
-      "legacy_debt": 1015
+      "legacy_debt": 1009
     },
     "by_kind": {
-      "any": 881,
-      "cast": 49,
+      "any": 877,
+      "cast": 47,
       "noqa": 66,
       "pylint_disable": 14,
       "pyright_ignore": 3,
@@ -1587,26 +1587,6 @@
       "owner_phase": "Phase 28-31",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 28-31.",
       "fingerprint": "42f5361d67a89ace"
-    },
-    {
-      "file": "app.py",
-      "line": 372,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "51414d957c13b40a"
-    },
-    {
-      "file": "app.py",
-      "line": 985,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "4636c5b9e1c04a37"
     },
     {
       "file": "data/cache/query_cache.py",
@@ -4849,46 +4829,6 @@
       "fingerprint": "f82cc8bf848f79f0"
     },
     {
-      "file": "profile.py",
-      "line": 183,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "0821ce74cbad8b48"
-    },
-    {
-      "file": "profile.py",
-      "line": 225,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "17223cbb396f260d"
-    },
-    {
-      "file": "profile.py",
-      "line": 135,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "2118e94fe8d68740"
-    },
-    {
-      "file": "profile.py",
-      "line": 155,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "b03da7109e50916a"
-    },
-    {
       "file": "reports/comparison.py",
       "line": 107,
       "debt_kind": "any",
@@ -6189,154 +6129,424 @@
       "fingerprint": "ebef7790ae09b3aa"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 241,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "ebf20fda247cbb91"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 10-48.",
+      "fingerprint": "c2400221a657c36d"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 42,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "71f268f855c9c210"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "dc8b808d4c2011e7"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 110,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "ac0ce98a64165beb"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "14fa0c3954981c8b"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 142,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "9e71ea594bbcd04d"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "a498a1900da3445b"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 175,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "c4cda066e54f4e21"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "a5a7c67814d178cb"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 129,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "cf360e557b140d33"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "4c4bd9245d203083"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 146,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "a21939ffe99d459a"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "69c5280ecb944793"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 170,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "f4c1e7bacc06ab54"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "965dbee399d1a3a4"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 227,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "5884e3d8dee66d6e"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "77a6150dfb4773b8"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 176,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "204708900c59e164"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 10-48.",
+      "fingerprint": "54c0e8f9c541beaf"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 244,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "8a055a6596dd1f94"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "837e956ac145bf83"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 176,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "9d9f7339c67841b0"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "7e715731b8df85e4"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 233,
       "debt_kind": "noqa",
       "code": "S310",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 08.",
-      "fingerprint": "eb3e6488ef1a12e0"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
+      "fingerprint": "b944460e559ed1c6"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 293,
       "debt_kind": "noqa",
       "code": "BLE001",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 08.",
-      "fingerprint": "c5c8e29fae3c3c03"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
+      "fingerprint": "68ab7acd783a0da2"
     },
     {
-      "file": "server.py",
+      "file": "runtime/server.py",
       "line": 317,
       "debt_kind": "pyright_ignore",
       "code": "reportUnknownMemberType",
       "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 pyright_ignore debt assigned to Phase 08.",
-      "fingerprint": "427326d86c71fe00"
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 pyright_ignore debt assigned to Phase 10-48.",
+      "fingerprint": "9151756e6a19e578"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 116,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "d47c19b08c08d20e"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 344,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "7047f25b74c129c9"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 432,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 10-48.",
+      "fingerprint": "d2726d11b30a0489"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 346,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 10-48.",
+      "fingerprint": "a757c162855a5436"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 333,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "20d0ba57836ff9f2"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 395,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "6a95bedd16f7a3c7"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 402,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "995051ceb70d9218"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 441,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "e78041612a78d332"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 348,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "97885ec712dd1539"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 353,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "e19395807d4653d1"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 356,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "6477de6bb03be864"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 58,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 10-48.",
+      "fingerprint": "2f3e405a3cb6d8a3"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 59,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 10-48.",
+      "fingerprint": "8fea8b8a8ef39fc9"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 360,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "58c72a1abb5967b8"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 360,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "d880e65d446b3c6c"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 359,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "81da6c02698fe49d"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 359,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "5c3712ef5a9d2a40"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 359,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 10-48.",
+      "fingerprint": "fb41febe72001ab5"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 18,
+      "debt_kind": "type_ignore",
+      "code": "import-untyped",
+      "category": "approved_external_boundary",
+      "owner_phase": "none",
+      "justification": "Category A: missing third-party library typing at external boundary.",
+      "fingerprint": "8ea14c7a1835f86e"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 76,
+      "debt_kind": "noqa",
+      "code": "S606",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
+      "fingerprint": "91bb30527f07ca94"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 223,
+      "debt_kind": "pylint_disable",
+      "code": "consider-using-with",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 pylint_disable debt assigned to Phase 10-48.",
+      "fingerprint": "74519b90fdcc1382"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 223,
+      "debt_kind": "noqa",
+      "code": "SIM117",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
+      "fingerprint": "c70a22b19fa8f173"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 341,
+      "debt_kind": "noqa",
+      "code": "BLE001",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
+      "fingerprint": "2eee1172acef3530"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 386,
+      "debt_kind": "pyright_ignore",
+      "code": "reportUnknownLambdaType",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 pyright_ignore debt assigned to Phase 10-48.",
+      "fingerprint": "13ce782f0c47c146"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 391,
+      "debt_kind": "pyright_ignore",
+      "code": "reportUnknownLambdaType",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 pyright_ignore debt assigned to Phase 10-48.",
+      "fingerprint": "c856961a93e8d505"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 399,
+      "debt_kind": "noqa",
+      "code": "BLE001",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
+      "fingerprint": "781c8fe69ff337fd"
+    },
+    {
+      "file": "runtime/tray.py",
+      "line": 416,
+      "debt_kind": "noqa",
+      "code": "BLE001",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 10-48",
+      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
+      "fingerprint": "a0dc5ee85fd58857"
     },
     {
       "file": "state.py",
@@ -6427,276 +6637,6 @@
       "owner_phase": "Phase 09",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
       "fingerprint": "477c3680dc4c9992"
-    },
-    {
-      "file": "tray.py",
-      "line": 116,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "fdc0d00c3809d76e"
-    },
-    {
-      "file": "tray.py",
-      "line": 344,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "8999531871b54333"
-    },
-    {
-      "file": "tray.py",
-      "line": 432,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "134bc895fb523145"
-    },
-    {
-      "file": "tray.py",
-      "line": 346,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "a81292da32d56516"
-    },
-    {
-      "file": "tray.py",
-      "line": 333,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "92075b0483b647e6"
-    },
-    {
-      "file": "tray.py",
-      "line": 395,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "8d5e97a65bd9b1ca"
-    },
-    {
-      "file": "tray.py",
-      "line": 402,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "6047eb8ebf82ed26"
-    },
-    {
-      "file": "tray.py",
-      "line": 441,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "a48ec04a11ef4ce4"
-    },
-    {
-      "file": "tray.py",
-      "line": 348,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "51462870da3e143b"
-    },
-    {
-      "file": "tray.py",
-      "line": 353,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "ac2d07bbfbed7d11"
-    },
-    {
-      "file": "tray.py",
-      "line": 356,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "24c68de00c56aff2"
-    },
-    {
-      "file": "tray.py",
-      "line": 58,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "84f0cf8e64c9d8e6"
-    },
-    {
-      "file": "tray.py",
-      "line": 59,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 08.",
-      "fingerprint": "f7e31b4e995f767b"
-    },
-    {
-      "file": "tray.py",
-      "line": 360,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "180e41498b4f9e40"
-    },
-    {
-      "file": "tray.py",
-      "line": 360,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "97059bad25c48352"
-    },
-    {
-      "file": "tray.py",
-      "line": 359,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "4700d6be2e91d238"
-    },
-    {
-      "file": "tray.py",
-      "line": 359,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "17028aee3f4ac723"
-    },
-    {
-      "file": "tray.py",
-      "line": 359,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 08.",
-      "fingerprint": "8a347585e46683b8"
-    },
-    {
-      "file": "tray.py",
-      "line": 18,
-      "debt_kind": "type_ignore",
-      "code": "import-untyped",
-      "category": "approved_external_boundary",
-      "owner_phase": "none",
-      "justification": "Category A: missing third-party library typing at external boundary.",
-      "fingerprint": "70c70ec2ffd2c645"
-    },
-    {
-      "file": "tray.py",
-      "line": 76,
-      "debt_kind": "noqa",
-      "code": "S606",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 08.",
-      "fingerprint": "43aff0c6bee73027"
-    },
-    {
-      "file": "tray.py",
-      "line": 223,
-      "debt_kind": "pylint_disable",
-      "code": "consider-using-with",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 pylint_disable debt assigned to Phase 08.",
-      "fingerprint": "02dfa779b1a22cb8"
-    },
-    {
-      "file": "tray.py",
-      "line": 223,
-      "debt_kind": "noqa",
-      "code": "SIM117",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 08.",
-      "fingerprint": "7d2f723005d4c263"
-    },
-    {
-      "file": "tray.py",
-      "line": 341,
-      "debt_kind": "noqa",
-      "code": "BLE001",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 08.",
-      "fingerprint": "c34a39800af98666"
-    },
-    {
-      "file": "tray.py",
-      "line": 386,
-      "debt_kind": "pyright_ignore",
-      "code": "reportUnknownLambdaType",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 pyright_ignore debt assigned to Phase 08.",
-      "fingerprint": "205e35bfc2aad26d"
-    },
-    {
-      "file": "tray.py",
-      "line": 391,
-      "debt_kind": "pyright_ignore",
-      "code": "reportUnknownLambdaType",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 pyright_ignore debt assigned to Phase 08.",
-      "fingerprint": "c3364b8f3c639f41"
-    },
-    {
-      "file": "tray.py",
-      "line": 399,
-      "debt_kind": "noqa",
-      "code": "BLE001",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 08.",
-      "fingerprint": "689dfb439027f7cb"
-    },
-    {
-      "file": "tray.py",
-      "line": 416,
-      "debt_kind": "noqa",
-      "code": "BLE001",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 08",
-      "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 08.",
-      "fingerprint": "02e43e0ac44ad883"
     },
     {
       "file": "ui/charts.py",
