@@ -283,7 +283,9 @@ Return the typed FigureSpec contract.
 
 ## 18. Presentation migration
 
-The Tax page becomes composition-focused:
+The Tax page becomes composition-focused and must preserve the shared Phase-16 responsive shell and Phase-17 typed interaction boundary during migration. Structural migration must not retain page-local breakpoint rules or raw framework event payloads.
+
+The route-level composition becomes:
 
 ~~~text
 render_tax_header_and_disclaimer
