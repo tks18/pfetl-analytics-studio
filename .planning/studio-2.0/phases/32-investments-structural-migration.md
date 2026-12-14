@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **4 - Wealth and Investments**
-Depends on: **Phases 01-18; may use Wealth/Household reference patterns**
+Depends on: **Phase 31**
 Primary code ownership: **analytics/investments + visualization/domains/investments + presentation/pages/investments**
 Change type: **behaviour-preserving structural migration**
 Must preserve: **allocation, performance, risk, lots, realized/reconciliation and evidence capability**
