@@ -309,3 +309,140 @@ Provide:
 Do not produce investment recommendations.
 
 This phase explains household-wealth growth and risk using observed PFETL outputs.
+
+## 25. Eligibility contracts for derived diagnostics
+
+Every derived diagnostic must define its eligible population.
+
+Examples:
+
+### Growth breadth
+
+Eligible assets:
+
+- valid current market value,
+- valid YoY growth,
+- not excluded by active filter.
+
+Numerator:
+
+- eligible assets with YoY growth > 0.
+
+Denominator:
+
+- eligible assets only.
+
+### Worst drawdown
+
+Eligible assets:
+
+- valid drawdown,
+- valid market value.
+
+Do not treat null drawdown as 0%.
+
+### Organic yield ranking
+
+Eligible assets:
+
+- valid organic yield,
+- semantically comparable yield definition.
+
+If yield is not meaningful for a class of assets, those assets remain unavailable rather than being assigned zero.
+
+## 26. Risk diagnostic severity
+
+Risk diagnostics use one of two explicit mechanisms:
+
+1. **Configured/semantic threshold**  
+   Use the authoritative threshold and cite it in tooltip/methodology.
+
+2. **Relative ranking**  
+   Use labels such as:
+   - largest drawdown,
+   - highest FX contribution,
+   - lowest YoY growth,
+   - largest negative organic growth.
+
+Do not invent red/amber/green thresholds inside page code.
+
+## 27. Asset P&L vs FX reconciliation
+
+Where both components exist, the implementation must test whether:
+
+~~~text
+Asset P&L + FX P&L ≈ total market P&L / change
+~~~
+
+for the relevant source grain.
+
+If the source semantics do not define such an identity, do not imply one in chart titles or tooltips.
+
+The visual can still show the components side by side.
+
+## 28. Drawdown semantics
+
+Use the exact source field `drawdown_from_peak` or equivalent.
+
+Do not compute drawdown from sparse monthly current values unless the selected source explicitly has sufficient historical peak context.
+
+The tooltip must show:
+
+- current value,
+- all-time/high-water value where available,
+- drawdown percent,
+- observation date.
+
+## 29. Asset-history view specification
+
+The selected asset history should render:
+
+1. Market vs Book Value trend
+2. Drawdown trend
+3. Asset vs FX P&L trend
+4. Organic growth/yield context
+5. Opening anchor marker
+
+The detail view must not query history for all assets.
+
+## 30. Wealth-risk matrix field contract
+
+The diagnostic matrix should use typed columns:
+
+- asset label,
+- group,
+- market value,
+- drawdown,
+- YoY growth,
+- organic yield,
+- asset P&L,
+- FX P&L,
+- liquid flag,
+- currency,
+- risk-rank annotations.
+
+Rows sort by an explicit selected metric; default sort is largest market value.
+
+No opaque composite score column.
+
+## 31. Information-preservation table
+
+Every legacy Wealth risk/growth visual must be listed with:
+
+- current builder,
+- current question,
+- Phase-31 destination,
+- retained fields,
+- changed representation,
+- rationale.
+
+This is required evidence, not optional design notes.
+
+## 32. Cross-domain drill rules
+
+- investment asset -> Investments Performance/Risk,
+- cash/liquid asset -> Wealth detail only,
+- FX-heavy investment -> Investments Performance/Evidence,
+- illiquid/non-investment asset -> Wealth detail.
+
+The drill target is determined by typed asset classification, not string matching in the page.
