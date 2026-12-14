@@ -1,4 +1,4 @@
-"""Runtime and boundary tests for Phase 04 typed contract foundation."""
+"""Runtime and boundary tests for shared typed contract foundation."""
 
 from __future__ import annotations
 
