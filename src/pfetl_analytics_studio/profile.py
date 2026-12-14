@@ -1,7 +1,7 @@
 """PFETL Settings and FinancialRules profile management and drift verification.
 
 Owns path resolution and run snapshot comparison. Does not execute finance algorithms.
-Never writes to PFETL DuckDB, Control Plane SQLite, Settings TOML or FinancialRules TOML.
+Never writes to PFETL DuckDB, Control Plane SQLite, Settings TOML, or FinancialRules TOML.
 """
 
 from __future__ import annotations
@@ -10,9 +10,14 @@ import hashlib
 import tomllib
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, cast
+from typing import TypeGuard
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+def _is_toml_table(value: object) -> TypeGuard[dict[str, object]]:
+    """Narrow a parsed TOML value to a string-keyed section dictionary."""
+    return isinstance(value, dict)
 
 
 class ProfileDriftStatus(StrEnum):
@@ -93,7 +98,7 @@ class PFETLProfile(BaseModel):
         rules_path: Path | str,
         label: str | None = None,
     ) -> ProfileLoadResult:
-        """Load and resolve a PFETLProfile from Settings and Rules TOML files.
+        """Load and resolve a ``PFETLProfile`` from Settings and Rules TOML files.
 
         Parameters
         ----------
@@ -132,7 +137,7 @@ class PFETLProfile(BaseModel):
 
         try:
             settings_content = s_path.read_text(encoding="utf-8")
-            settings_data: dict[str, Any] = tomllib.loads(settings_content)
+            settings_data: dict[str, object] = tomllib.loads(settings_content)
         except tomllib.TOMLDecodeError as exc:
             return ProfileLoadResult(
                 error=ProfileLoadError(
@@ -152,7 +157,7 @@ class PFETLProfile(BaseModel):
 
         try:
             rules_content = r_path.read_text(encoding="utf-8")
-            _rules_data: dict[str, Any] = tomllib.loads(rules_content)
+            _rules_data: dict[str, object] = tomllib.loads(rules_content)
         except tomllib.TOMLDecodeError as exc:
             return ProfileLoadResult(
                 error=ProfileLoadError(
@@ -171,7 +176,7 @@ class PFETLProfile(BaseModel):
             )
 
         db_raw = settings_data.get("database")
-        if not isinstance(db_raw, dict):
+        if not _is_toml_table(db_raw):
             return ProfileLoadResult(
                 error=ProfileLoadError(
                     code=ProfileLoadErrorCode.MISSING_DATABASE_SETTINGS,
@@ -180,8 +185,7 @@ class PFETLProfile(BaseModel):
                 )
             )
 
-        db_section = cast("dict[str, Any]", db_raw)
-        target_base_raw = db_section.get("target_db_base_path")
+        target_base_raw = db_raw.get("target_db_base_path")
         if not isinstance(target_base_raw, str) or not target_base_raw.strip():
             return ProfileLoadResult(
                 error=ProfileLoadError(
@@ -192,21 +196,20 @@ class PFETLProfile(BaseModel):
             )
 
         target_base_str: str = target_base_raw.strip()
-        db_name_val = db_section.get("target_db_name")
+        db_name_val = db_raw.get("target_db_name")
         target_db_name: str = (
-            str(db_name_val).strip()
+            db_name_val.strip()
             if isinstance(db_name_val, str) and db_name_val.strip()
             else "Personal_Finance_DB.duckdb"
         )
 
-        raw_doc_val = db_section.get("raw_document_store_name")
+        raw_doc_val = db_raw.get("raw_document_store_name")
         raw_doc_name: str = (
-            str(raw_doc_val).strip()
+            raw_doc_val.strip()
             if isinstance(raw_doc_val, str) and raw_doc_val.strip()
             else "Personal_Finance_DB_Raw_Store.sqlite"
         )
 
-        # Resolve paths against settings file directory if relative
         settings_dir = s_path.resolve().parent
         target_base_path = Path(target_base_str)
         if not target_base_path.is_absolute():
@@ -218,12 +221,10 @@ class PFETLProfile(BaseModel):
         control_plane_path = (resolved_target_base / raw_doc_name).resolve()
         lock_path = (resolved_target_base / "pipeline.lock").resolve()
 
-        # Observability logs directory resolution
         obs_raw = settings_data.get("observability")
         logs_path: Path | None = None
-        if isinstance(obs_raw, dict):
-            obs_dict = cast("dict[str, Any]", obs_raw)
-            logs_dir_val = obs_dict.get("logs_directory")
+        if _is_toml_table(obs_raw):
+            logs_dir_val = obs_raw.get("logs_directory")
             if isinstance(logs_dir_val, str) and logs_dir_val.strip():
                 p_logs = Path(logs_dir_val.strip())
                 if p_logs.is_absolute():
@@ -254,7 +255,7 @@ class PFETLProfile(BaseModel):
 
 
 class ProfileLoadResult(BaseModel):
-    """Result wrapper for profile loading operations."""
+    """Outcome wrapper for ``PFETLProfile.load()``."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -263,5 +264,14 @@ class ProfileLoadResult(BaseModel):
 
     @property
     def is_ok(self) -> bool:
-        """Evaluate if profile loading succeeded cleanly."""
+        """Return True when profile loading succeeded without error."""
         return self.profile is not None and self.error is None
+
+
+__all__ = [
+    "PFETLProfile",
+    "ProfileDriftStatus",
+    "ProfileLoadError",
+    "ProfileLoadErrorCode",
+    "ProfileLoadResult",
+]
