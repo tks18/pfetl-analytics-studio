@@ -1,113 +1,426 @@
-# Phase 04 — Typed Contract Foundation
+# Phase 04 - Typed Contract Foundation
 
-## Objective
+Status: **Implementation specification**  
+Batch: **1 - Engineering foundations**  
+Depends on: **Phases 01-03**  
+Produces contracts consumed by: **Phases 05-48**
 
-Create the common type vocabulary used by all later refactors so domain migrations do not reinvent contracts or propagate `Any`.
+## 1. Objective
 
-## Dependencies
+Create the shared typed contract vocabulary used across data, semantic, analytics, visualization, reports, persistence and presentation.
 
-Phases 01–03.
+This phase must make it possible for later migrations to remove `Any` rather than simply moving it around.
 
-## Current-state baseline
+## 2. Baseline typing debt
 
-Dynamic typing currently appears in:
+Current Studio contains legitimate dynamic boundaries and avoidable internal dynamic typing.
 
-- raw DuckDB/SQLite rows,
-- JSON/provenance payloads,
-- Plotly figure dictionaries,
-- NiceGUI/pystray callbacks,
-- chart inputs such as `Sequence[Any]`,
-- report table rows and figure specs,
-- analytics intermediate dictionaries.
+Examples include:
 
-Some uses are legitimate boundaries; others are internal typing debt.
+- chart functions accepting `summary: Any`,
+- `Sequence[Any]` for operations/wealth/tax chart inputs,
+- `dict[str, Any]` for report figure dictionaries,
+- `dict[str, Any]` for parsed payloads,
+- raw DB result dictionaries flowing through analytics,
+- internal `type: ignore[arg-type]`,
+- framework Pyright ignores.
 
-## Target state
+The goal is not "zero dynamic data". The goal is to model dynamic data accurately and quarantine uncertainty.
 
-Introduce a minimal, reusable set of typed foundations.
+## 3. Required foundation package
 
-## Required contracts
+Create a small typed foundation in the location locked by Phase 02.
 
-### JSON
+Recommended logical structure:
 
-Define recursive JSON-safe aliases, for example:
-
-```python
-JsonScalar = str | int | float | bool | None
-JsonValue = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
-JsonObject = dict[str, JsonValue]
+```text
+contracts/
+or
+application/contracts/
+or
+shared/types/
 ```
 
-Use these for parsed forensic/config/provenance payloads where values are genuinely dynamic JSON.
+Phase 02 decides the exact path.
 
-### Scalar/tabular cells
+Do not create a generic dumping ground.
 
-Define a bounded table-cell union appropriate for DuckDB/SQLite/UI display. Do not use `Any` merely because a column is dynamic.
+The foundation may contain only genuinely cross-cutting primitives.
 
-### Identifiers
+## 4. JSON contract
 
-Evaluate and introduce strongly typed aliases/NewTypes for identifiers where accidental interchange would be harmful, including candidates such as:
+Define recursive JSON types.
 
-- ProfileId,
-- RunId,
-- MetricId,
-- DatasetId,
-- SurfaceId,
-- ReportId,
-- BlockId.
+Required semantics:
 
-Do not introduce NewTypes where they add ceremony without safety value.
+```python
+type JsonScalar = str | int | float | bool | None
+type JsonValue = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
+type JsonObject = dict[str, JsonValue]
+```
 
-### Query parameters
+If Python/tooling limitations make recursive type aliases awkward, use the cleanest supported equivalent.
 
-Define a supported bound-parameter type union compatible with DuckDB/SQLite query adapters.
+### Usage
 
-### Protocol conventions
+Use for:
 
-Document and implement a standard pattern for structural view contracts used by charts and generic components.
+- parsed forensic payloads,
+- canonical snapshot payloads,
+- external metadata that is semantically JSON,
+- persisted JSON blobs after validation.
 
-### Result models
+Do not use for arbitrary Python objects.
 
-Establish rules for immutable dataclass vs Pydantic use.
+## 5. Tabular cell contract
 
-Pydantic is required when runtime validation/serialization is part of the boundary. Frozen dataclasses are preferred for internal immutable projections.
+Explorer and generic tables need dynamic but bounded cells.
 
-## Any policy enforcement
+Define a cell type including only supported values.
 
-After this phase:
+Candidate:
 
-- new semantic contracts may not use `Any`,
-- new analytics DTOs may not use `Any` except an explicitly documented raw payload field,
-- new visualization contracts may not use `Any`,
-- page view models may not use `Any`,
-- raw integration adapters must narrow/validate before returning into internal layers.
+```python
+type TabularScalar = (
+    str
+    | int
+    | float
+    | bool
+    | date
+    | datetime
+    | Decimal
+    | None
+)
+```
 
-## Suppression policy
+Adjust to actual DuckDB/SQLite values used by Studio.
 
-Create a small documented allowlist mechanism for third-party limitations. Every allowlisted suppression must include:
+Generic table rows may use:
 
-- owning adapter/module,
-- exact checker/code,
+```python
+type TabularRow = Mapping[str, TabularScalar]
+```
+
+Do not use `dict[str, Any]` merely because column names are dynamic.
+
+## 6. Query parameter contract
+
+Define the exact bound-parameter values accepted by Studio readers.
+
+Candidate:
+
+```python
+type QueryScalar = str | int | float | bool | date | datetime | Decimal | None
+type QueryParams = Sequence[QueryScalar]
+```
+
+Validate against DuckDB and SQLite APIs actually used.
+
+## 7. Identifier policy
+
+Evaluate each candidate identifier and create `NewType` only where semantic interchange is a real risk.
+
+Required review list:
+
+- `ProfileId`,
+- `RunId`,
+- `MetricId`,
+- `DatasetId`,
+- `SurfaceId`,
+- `ReportId`,
+- `BlockId`,
+- `SavedViewId`.
+
+### NewType decision rule
+
+Use `NewType` if:
+
+- multiple IDs share the same runtime primitive,
+- accidental cross-passing is plausible,
+- the ID crosses multiple module boundaries.
+
+Use a plain alias if the identifier is local and unambiguous.
+
+Document the decision for each candidate.
+
+## 8. Money/currency typing
+
+Do not introduce a competing money domain model if Core already outputs normalized numbers.
+
+However, distinguish:
+
+- currency identifier,
+- monetary numeric value,
+- percentage,
+- ratio,
+
+through semantic contracts where this improves safety.
+
+Do not wrap every float in a class merely for aesthetics.
+
+## 9. Result/DTO model selection rules
+
+### 9.1 Pydantic
+
+Use when:
+
+- parsing/validating external or persistence boundary input,
+- serialization is part of the contract,
+- validation constraints matter.
+
+### 9.2 Frozen dataclass
+
+Use when:
+
+- object is internal,
+- immutable,
+- already trusted after query mapping,
+- no runtime validation is needed.
+
+### 9.3 Protocol
+
+Use when:
+
+- a consumer needs only a structural subset,
+- multiple DTO types can satisfy the same visual/component contract,
+- runtime inheritance is unnecessary.
+
+### 9.4 TypedDict
+
+Use when:
+
+- a dictionary shape is required by an external API,
+- keys are stable and finite,
+- creating a class would add no value.
+
+### 9.5 Mapping
+
+Use for read-only dynamic-key collections.
+
+## 10. Protocol rules
+
+Protocols must be consumer-driven.
+
+Bad:
+
+```python
+class InvestmentSnapshotLike(Protocol):
+    # 40 fields copied from a DTO
+```
+
+Good:
+
+```python
+class BenchmarkReturnPoint(Protocol):
+    date: date
+    portfolio_xirr: float | None
+    benchmark_xirr: float | None
+```
+
+The latter tells the chart exactly what it needs.
+
+## 11. Raw DB row policy
+
+Raw DB rows are allowed only at query adapter boundaries.
+
+Required flow:
+
+```text
+driver result
+   ->
+RawRow / Mapping[str, TabularScalar]
+   ->
+row mapper
+   ->
+typed domain DTO
+   ->
+analytics service
+```
+
+A service should not generally expose raw dictionaries.
+
+Exception:
+
+Explorer intentionally exposes arbitrary classified surfaces through generic tabular contracts.
+
+## 12. Nullability policy
+
+Never replace nullable types with non-null types just to simplify UI code.
+
+Examples that must remain nullable where Core permits null:
+
+- XIRR,
+- benchmark XIRR,
+- tax estimates,
+- tax-if-sold,
+- foreign exposure,
+- incomplete provenance values.
+
+Typed DTOs must preserve these distinctions.
+
+## 13. Unknown vs missing
+
+Where semantically important, differentiate:
+
+- field absent from dynamic payload,
+- field present with null,
+- field present with zero.
+
+For structured DTOs, use explicit optionality and validation.
+
+## 14. Figure typing strategy boundary
+
+Do not solve Plotly typing completely here. That belongs to Phase 13.
+
+Phase 04 must only provide foundation types used by that work.
+
+Do not introduce a half-baked `FigureSpec` that Phase 13 must replace.
+
+## 15. Framework callback types
+
+Define named callback type aliases only when reused.
+
+Example:
+
+```python
+type AsyncVoidHandler = Callable[[], Awaitable[None]]
+```
+
+Avoid aliases that simply rename obvious one-off callable signatures.
+
+## 16. Error/result typing
+
+Do not introduce generic Result/Either abstractions across the entire codebase unless a demonstrated need exists.
+
+Existing typed exceptions remain the preferred error mechanism for data/runtime failures.
+
+UI state types may be introduced later in presentation phases.
+
+## 17. Suppression allowlist contract
+
+Create a structured allowlist model.
+
+Each entry must contain:
+
+- path,
+- checker,
+- code,
+- category A/B,
 - reason,
-- removal condition where known.
+- owner,
+- removal condition,
+- optional upstream issue reference.
 
-## Tests
+Category C is never allowlisted.
 
-- type-check all foundation aliases/contracts,
-- JSON recursion tests,
-- identifier incompatibility/static tests where practical,
-- runtime validation tests for any Pydantic boundary model,
-- typing-debt audit verifies foundation packages remain clean.
+## 18. Any budgets by layer
 
-## Acceptance criteria
+The constitution becomes enforceable through these target budgets.
 
-- reusable type foundation exists,
-- JSON no longer requires `dict[str, Any]` in new code,
-- query parameters have a bounded type,
-- identifier policy is explicit,
-- Protocol/dataclass/Pydantic selection rules are explicit,
-- new internal `Any` is prohibited by policy and tooling.
+| Layer | Target |
+|---|---|
+| semantic contracts | 0 `Any` |
+| analytics models | 0, except explicitly raw payload field |
+| analytics service public API | 0 |
+| visualization contracts | 0 |
+| presentation view models | 0 |
+| persistence records | 0 |
+| report domain models | 0 |
+| low-level third-party adapters | minimal, approved |
+| Explorer arbitrary table content | typed dynamic scalar, not `Any` |
 
-## Non-goals
+## 19. Cast policy
 
-This phase does not retrofit every existing module. Later migrations must adopt these contracts as they touch code.
+A cast requires:
+
+1. local runtime guarantee,
+2. no practical type guard alternative,
+3. target type narrow and explicit.
+
+If a cast bridges unvalidated external input, replace it with parser/validation logic.
+
+## 20. TypeGuard / narrowing policy
+
+Where repeated runtime narrowing is needed, use typed helper functions or `TypeGuard`/modern narrowing constructs.
+
+Do not repeat unsafe `isinstance` ladders across modules if the domain rule is shared.
+
+## 21. Tests
+
+### Static/type tests
+
+- Mypy passes,
+- Pyright passes,
+- prohibited `Any` does not appear in new foundation modules,
+- identifier misuse examples fail in type-test fixtures where practical.
+
+### Runtime tests
+
+- JSON aliases accept representative nested payloads,
+- Pydantic boundary models reject invalid shapes,
+- tabular scalar conversion handles supported DB values,
+- query parameter serialization preserves expected values.
+
+## 22. Files expected
+
+Exact path follows Phase 02.
+
+Likely artifacts include:
+
+```text
+.../contracts/json.py
+.../contracts/identifiers.py
+.../contracts/tabular.py
+.../contracts/query.py
+.../contracts/callbacks.py       # only if genuinely shared
+.../contracts/__init__.py
+.planning/studio-2.0/typing-suppression-allowlist.*
+```
+
+Do not centralize domain-specific models here.
+
+## 23. Documentation requirements
+
+Each foundation type must document:
+
+- what it represents,
+- where it may be used,
+- where it must not be used.
+
+Example: `JsonObject` is not a general escape hatch for arbitrary mappings.
+
+## 24. Acceptance criteria
+
+- [ ] recursive JSON type exists;
+- [ ] bounded tabular scalar/row type exists;
+- [ ] bounded query-parameter type exists;
+- [ ] identifier policy is documented;
+- [ ] selected semantic IDs use stronger types where justified;
+- [ ] DTO model-selection rules are documented;
+- [ ] protocol rules are documented;
+- [ ] raw DB row policy is documented;
+- [ ] nullability policy is documented;
+- [ ] suppression allowlist schema exists;
+- [ ] Any budgets by layer are defined;
+- [ ] new foundation modules contain no unapproved Any;
+- [ ] Mypy strict passes;
+- [ ] Pyright strict passes;
+- [ ] typing-debt audit recognizes approved entries;
+- [ ] no runtime analytical behaviour changes.
+
+## 25. Completion evidence
+
+Provide:
+
+- type inventory,
+- identifier decision table,
+- sample raw-row -> DTO mapping pattern,
+- sample Protocol consumption pattern,
+- suppression allowlist example,
+- proof that the foundation passes strict checkers.
+
+## 26. Non-goals
+
+Do not retrofit the whole repository in this phase.
+
+The purpose is to ensure every later migration has strong primitives available from day one.
