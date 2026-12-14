@@ -342,12 +342,12 @@ Modules that define a meaningful architectural boundary must use the same `Owns`
 
 All public classes, functions, methods, protocols, and properties require meaningful NumPy-style docstrings with `Parameters` and `Returns` sections where applicable. Complex internal logic requires documentation when financial meaning, null semantics, architectural constraints, or non-obvious trade-offs are not evident from code.
 
-### 9.4 Comments
+### 9.4 Comments and Semantic Wording
 
-Comments must explain **why**, not syntax:
-
-- **Good**: `# XIRR is non-additive. Preserve the latest valid observation rather than averaging monthly percentages.`
-- **Bad**: `# Loop over rows.`
+- Comments must explain **why**, not syntax:
+  - **Good**: `# XIRR is non-additive. Preserve the latest valid observation rather than averaging monthly percentages.`
+  - **Bad**: `# Loop over rows.`
+- **No programme vocabulary in production code, tests, or scripts**: Never reference `Phase XX`, `Studio 2.0`, or migration batch numbers inside `src/`, `tests/`, or `scripts/` docstrings, comments, or identifiers. Describe the **domain or architectural responsibility** semantically instead.
 
 ---
 
