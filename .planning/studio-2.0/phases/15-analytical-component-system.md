@@ -277,3 +277,192 @@ Provide:
 Do not finalize colors, typography or responsive breakpoints here.
 
 Phase 16 owns the design system.
+
+## 22. Component ownership matrix
+
+| Component | Owns | Does not own |
+|---|---|---|
+| KPI card | rendering one metric state | metric calculation |
+| KPI strip | KPI layout | query orchestration |
+| chart panel | title/state/actions/figure host | figure building |
+| table panel | table shell/actions | domain row calculation |
+| methodology disclosure | definition/source/caveat display | semantic definition creation |
+| provenance strip | compact provenance display | provenance resolution |
+| state panel | loading/empty/error rendering | exception classification logic |
+
+## 23. KPI view model specification
+
+A KPI presentation model should include at least:
+
+- `kpi_id`,
+- label,
+- raw/typed value or formatted display value according to chosen component boundary,
+- format semantic,
+- comparison model,
+- status/completeness,
+- tooltip/methodology metadata,
+- optional drill action.
+
+The implementation must decide whether formatting occurs before or inside the component and keep that rule consistent.
+
+## 24. Comparison model
+
+Comparison should explicitly represent:
+
+- current,
+- reference,
+- delta absolute,
+- delta percent if valid,
+- comparison label,
+- favorable direction,
+- unavailable reason.
+
+Do not encode all of this into one preformatted string.
+
+## 25. Insight item model
+
+An insight/diagnostic item should contain:
+
+- stable ID,
+- severity/tone,
+- headline,
+- concise explanation,
+- optional action,
+- optional source/metric reference.
+
+Do not let pages pass arbitrary HTML strings.
+
+## 26. ChartPanelModel
+
+Should support:
+
+- visual ID,
+- title,
+- subtitle,
+- figure,
+- methodology info,
+- source metadata,
+- state,
+- actions,
+- desired height class,
+- optional drill hint.
+
+Height uses design-system roles, not raw pixels.
+
+## 27. Methodology information model
+
+Methodology disclosure should be able to show:
+
+- metric/visual definition,
+- source tables,
+- selected period,
+- comparison basis,
+- known completeness caveat,
+- whether value is indicative.
+
+This is especially important for tax and FIRE.
+
+## 28. Provenance summary model
+
+At minimum:
+
+- run ID,
+- Core version,
+- Studio version where appropriate,
+- compatibility state,
+- profile drift state,
+- selected analytical run date/time.
+
+Do not overload the compact strip with full diagnostics.
+
+## 29. Table column model
+
+Standardize:
+
+- key,
+- label,
+- alignment,
+- numeric flag,
+- format semantic,
+- sortable,
+- optional tooltip,
+- optional width hint.
+
+Pages should not hand-author raw Quasar column dictionaries after migration.
+
+## 30. Component variants
+
+Variants must be semantic, not page-specific.
+
+Allowed examples:
+
+- KPI compact/standard,
+- state warning/error,
+- chart compact/standard/hero.
+
+Avoid:
+
+- investment_blue_card,
+- tax_special_card,
+- household_card_v2.
+
+## 31. Component composition rule
+
+Domain pages may compose generic components into richer sections.
+
+Do not add financial-domain logic into generic components merely to reduce page code.
+
+## 32. State transition behaviour
+
+A component transitioning:
+
+~~~text
+loading -> data
+loading -> empty
+loading -> error
+~~~
+
+should preserve container layout as much as possible to reduce page jump.
+
+## 33. Visual action menu
+
+Where chart actions are supported, standard actions may include:
+
+- expand,
+- export image,
+- methodology,
+- drill.
+
+Do not expose actions that the visual cannot meaningfully support.
+
+## 34. Test rendering strategy
+
+Component tests should assert:
+
+- correct labels,
+- state class/tone,
+- callbacks registered,
+- null/comparison handling.
+
+Use screenshots selectively for visual system regression rather than brittle full-DOM snapshots for every component.
+
+## 35. Migration inventory
+
+The implementation must inventory and classify current reusable UI helpers from:
+
+- `ui/cards.py`,
+- `ui/tables.py`,
+- `ui/filters.py`,
+- `ui/charts.py`,
+- page-local `_render_*card*` helpers.
+
+Each current helper is:
+
+- migrated,
+- merged,
+- superseded,
+- removed.
+
+## 36. Acceptance refinement
+
+No redesigned page after this phase should need to create its own generic KPI card or chart-shell component.
