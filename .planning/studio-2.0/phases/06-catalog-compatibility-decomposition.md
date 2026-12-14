@@ -427,22 +427,22 @@ Exact test split may adapt to repository conventions.
 
 ## 25. Acceptance criteria
 
-- [ ] 82-surface atlas unchanged;
-- [ ] layer counts unchanged;
-- [ ] catalog models separated from discovery;
-- [ ] compatibility logic separated from discovery;
-- [ ] provenance separated;
-- [ ] drift separated;
-- [ ] public payloads use typed JSON contracts;
-- [ ] compatibility diagnostics are structured or remain safely typed;
-- [ ] lock state is not treated as incompatibility;
-- [ ] additive-column tolerance preserved;
-- [ ] unexpected Gold/CP policy preserved;
-- [ ] current callers migrated or supported by thin facade;
-- [ ] no public `Any`;
-- [ ] catalog tests expanded by responsibility;
-- [ ] performance does not regress materially;
-- [ ] no Core schema changes.
+- [x] 82-surface atlas unchanged;
+- [x] layer counts unchanged;
+- [x] catalog models separated from discovery;
+- [x] compatibility logic separated from discovery;
+- [x] provenance separated;
+- [x] drift separated;
+- [x] public payloads use typed JSON contracts;
+- [x] compatibility diagnostics are structured or remain safely typed;
+- [x] lock state is not treated as incompatibility;
+- [x] additive-column tolerance preserved;
+- [x] unexpected Gold/CP policy preserved;
+- [x] current callers migrated or supported by thin facade;
+- [x] no public `Any`;
+- [x] catalog tests expanded by responsibility;
+- [x] performance does not regress materially;
+- [x] no Core schema changes.
 
 ## 26. Completion evidence
 
