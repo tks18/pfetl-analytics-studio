@@ -156,7 +156,7 @@ Studio must follow PFETL Core's documentation convention exactly:
 - Public classes/functions/methods require meaningful NumPy-style docstrings.
 - Complex internal logic requires documentation when behaviour, financial meaning, null semantics, architectural constraints or non-obvious trade-offs are not evident from code.
 
-This is deliberately aligned with PFETL Core. It is not Google-style docstring formatting.
+This is deliberately aligned with PFETL Core's existing Ruff and documentation-auditor configuration.
 
 Comments explain **why**, not syntax.
 
