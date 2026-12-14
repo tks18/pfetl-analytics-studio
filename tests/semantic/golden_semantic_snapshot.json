@@ -1,0 +1,4972 @@
+{
+  "foundational_dataset_ids": [
+    "cashflow_activity_summary",
+    "cashflow_efficiency_analytics",
+    "cashflow_expense_breakdown",
+    "cashflow_income_breakdown",
+    "core_monthly_fact",
+    "forecast_budget_variance",
+    "investment_by_class",
+    "investment_by_country",
+    "investment_by_currency",
+    "investment_by_geo",
+    "investment_by_industry",
+    "investment_by_instrument_type",
+    "investment_by_isin",
+    "investment_by_portfolio",
+    "investment_by_sector",
+    "investment_by_subtype",
+    "investment_portfolio_summary",
+    "silver_fact_expense_transactions",
+    "silver_fact_income_transactions",
+    "silver_fact_opening_balances",
+    "silver_fact_transfer_transactions",
+    "tax_financial_year_summary",
+    "wealth_asset_breakdown",
+    "wealth_fire_analytics"
+  ],
+  "datasets": [
+    {
+      "id": "cashflow_activity_summary",
+      "physical_table": "gold.cashflow_activity_summary",
+      "label": "Cashflow Activity Statement",
+      "domain": "Household",
+      "grain": "Month",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "allowed_filters": [],
+      "description": "Monthly opening/closing cash balances, operating/investing/financing/internal transfer flows, and unreconciled difference."
+    },
+    {
+      "id": "cashflow_efficiency_analytics",
+      "physical_table": "gold.cashflow_efficiency_analytics",
+      "label": "Cashflow Efficiency Analytics",
+      "domain": "Overview / Household",
+      "grain": "Month",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "YEAR_MONTH"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "allowed_filters": [],
+      "description": "Monthly savings/investment rates, passive coverage, and active dependency."
+    },
+    {
+      "id": "cashflow_expense_breakdown",
+      "physical_table": "gold.cashflow_expense_breakdown",
+      "label": "Expense Category Breakdown",
+      "domain": "Household",
+      "grain": "Month-ExpenseCategory",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "YEAR_MONTH",
+        "CATEGORY_NAME"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_ID",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Spend_Type",
+        "Is_Core_Expense",
+        "Is_Investment",
+        "Is_Discretionary"
+      ],
+      "allowed_filters": [
+        "expense_category",
+        "expense_group",
+        "is_core_expense"
+      ],
+      "description": "Monthly expense composition with core, discretionary, and investment splits."
+    },
+    {
+      "id": "cashflow_income_breakdown",
+      "physical_table": "gold.cashflow_income_breakdown",
+      "label": "Income Category Breakdown",
+      "domain": "Household",
+      "grain": "Month-IncomeCategory",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "YEAR_MONTH",
+        "CATEGORY_NAME"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_ID",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Is_Active_Income",
+        "Is_Passive_Income",
+        "Is_Dividend_Income",
+        "Is_Interest_Income",
+        "Is_Non_Cash_Income"
+      ],
+      "allowed_filters": [
+        "income_category",
+        "income_group",
+        "is_active_income",
+        "is_passive_income"
+      ],
+      "description": "Monthly income composition across categories, groups, and active/passive flags."
+    },
+    {
+      "id": "core_monthly_fact",
+      "physical_table": "gold.core_monthly_fact",
+      "label": "Monthly Financial Cockpit",
+      "domain": "Overview / Wealth",
+      "grain": "Month",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "allowed_filters": [],
+      "description": "Canonical monthly household cashflow, assets, net worth, and attribution."
+    },
+    {
+      "id": "forecast_budget_variance",
+      "physical_table": "gold.forecast_budget_variance",
+      "label": "Budget Variance & Runway",
+      "domain": "Household",
+      "grain": "Month",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "allowed_filters": [],
+      "description": "Monthly budget targets vs actuals, overspend/underfunded flags, rule allocation percentages, and emergency runway."
+    },
+    {
+      "id": "investment_by_class",
+      "physical_table": "gold.investment_by_class",
+      "label": "Investment by Asset Class",
+      "domain": "Investments",
+      "grain": "Date-Class",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "allowed_filters": [
+        "instrument_class"
+      ],
+      "description": "Allocation and performance by instrument asset class."
+    },
+    {
+      "id": "investment_by_country",
+      "physical_table": "gold.investment_by_country",
+      "label": "Investment by Country",
+      "domain": "Investments",
+      "grain": "Date-Country",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "allowed_filters": [
+        "country"
+      ],
+      "description": "Allocation and performance by country with FX decomposition."
+    },
+    {
+      "id": "investment_by_currency",
+      "physical_table": "gold.investment_by_currency",
+      "label": "Investment by Currency",
+      "domain": "Investments",
+      "grain": "Date-Currency",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "allowed_filters": [
+        "currency_id"
+      ],
+      "description": "Allocation and performance by investment currency."
+    },
+    {
+      "id": "investment_by_geo",
+      "physical_table": "gold.investment_by_geo",
+      "label": "Investment by Geography",
+      "domain": "Investments",
+      "grain": "Date-Geo",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "allowed_filters": [
+        "geo"
+      ],
+      "description": "Allocation and performance by geographic region."
+    },
+    {
+      "id": "investment_by_industry",
+      "physical_table": "gold.investment_by_industry",
+      "label": "Investment by Industry",
+      "domain": "Investments",
+      "grain": "Date-Industry",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "allowed_filters": [],
+      "description": "Allocation and performance by industry."
+    },
+    {
+      "id": "investment_by_instrument_type",
+      "physical_table": "gold.investment_by_instrument_type",
+      "label": "Investment by Instrument Type",
+      "domain": "Investments",
+      "grain": "Date-Type",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "allowed_filters": [
+        "instrument_type"
+      ],
+      "description": "Allocation and performance by instrument type."
+    },
+    {
+      "id": "investment_by_isin",
+      "physical_table": "gold.investment_by_isin",
+      "label": "Investment by ISIN",
+      "domain": "Investments",
+      "grain": "Date-ISIN",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "ISIN"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR",
+        "COUNTRY",
+        "GEO"
+      ],
+      "allowed_filters": [
+        "isin",
+        "currency_id",
+        "instrument_class",
+        "instrument_type",
+        "instrument_subtype",
+        "sector"
+      ],
+      "description": "Deep ISIN performance, tax, benchmark, and FX metrics."
+    },
+    {
+      "id": "investment_by_portfolio",
+      "physical_table": "gold.investment_by_portfolio",
+      "label": "Portfolio Return & Concentration",
+      "domain": "Investments",
+      "grain": "Date",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "allowed_filters": [],
+      "description": "Portfolio-level value, XIRR, active return, concentration, and LTCG ladder."
+    },
+    {
+      "id": "investment_by_sector",
+      "physical_table": "gold.investment_by_sector",
+      "label": "Investment by Sector",
+      "domain": "Investments",
+      "grain": "Date-Sector",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "allowed_filters": [
+        "sector"
+      ],
+      "description": "Allocation and performance by equity/fund sector."
+    },
+    {
+      "id": "investment_by_subtype",
+      "physical_table": "gold.investment_by_subtype",
+      "label": "Investment by Subtype",
+      "domain": "Investments",
+      "grain": "Date-Subtype",
+      "date_field": "Closing_Date",
+      "default_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "allowed_filters": [
+        "instrument_class",
+        "instrument_subtype"
+      ],
+      "description": "Allocation and performance by instrument subtype."
+    },
+    {
+      "id": "investment_portfolio_summary",
+      "physical_table": "gold.investment_portfolio_summary",
+      "label": "Monthly Portfolio ISIN Summary",
+      "domain": "Investments",
+      "grain": "Month-ISIN",
+      "date_field": "Max_Closing_Date",
+      "default_dimensions": [
+        "MONTH_START_DATE",
+        "ISIN",
+        "INSTRUMENT_NAME"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "Max_Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR"
+      ],
+      "allowed_filters": [
+        "isin",
+        "instrument_class",
+        "instrument_type",
+        "instrument_subtype",
+        "sector",
+        "currency_id"
+      ],
+      "description": "Monthly ISIN-level market/book valuation, weights, drift, and harvest priority."
+    },
+    {
+      "id": "silver_fact_expense_transactions",
+      "physical_table": "silver.fact_expense_transactions",
+      "label": "Expense Transaction Ledger (Silver Drill)",
+      "domain": "Household",
+      "grain": "Transaction",
+      "date_field": "DATE",
+      "default_dimensions": [
+        "DATE",
+        "CATEGORY_ID",
+        "ASSET_ID"
+      ],
+      "allowed_dimensions": [
+        "DATE",
+        "TIME",
+        "CATEGORY_ID",
+        "ASSET_ID",
+        "CURRENCY_ID",
+        "TRANSFER_UID",
+        "PAID",
+        "DESCRIPTION",
+        "Is_Core_Expense"
+      ],
+      "allowed_filters": [
+        "expense_group",
+        "expense_category",
+        "expense_subcategory",
+        "is_core_expense",
+        "asset_id"
+      ],
+      "description": "Canonical Silver expense transactions used strictly for category/group drill."
+    },
+    {
+      "id": "silver_fact_income_transactions",
+      "physical_table": "silver.fact_income_transactions",
+      "label": "Income Transaction Ledger (Silver Drill)",
+      "domain": "Household",
+      "grain": "Transaction",
+      "date_field": "DATE",
+      "default_dimensions": [
+        "DATE",
+        "CATEGORY_ID",
+        "ASSET_ID"
+      ],
+      "allowed_dimensions": [
+        "DATE",
+        "TIME",
+        "CATEGORY_ID",
+        "ASSET_ID",
+        "CURRENCY_ID",
+        "TRANSFER_UID",
+        "PAID",
+        "DESCRIPTION",
+        "Is_Active_Income",
+        "Is_Dividend_Income",
+        "Is_Interest_Income",
+        "Is_Non_Cash_Income"
+      ],
+      "allowed_filters": [
+        "income_group",
+        "income_category",
+        "income_subcategory",
+        "is_active_income",
+        "is_passive_income",
+        "asset_id"
+      ],
+      "description": "Canonical Silver income transactions used strictly for category/group drill."
+    },
+    {
+      "id": "silver_fact_opening_balances",
+      "physical_table": "silver.fact_opening_balances",
+      "label": "Opening Account Balances (Silver Context)",
+      "domain": "Wealth",
+      "grain": "Balance",
+      "date_field": "ZTXDATESTR",
+      "default_dimensions": [
+        "ZASSETUID",
+        "ZTXDATESTR"
+      ],
+      "allowed_dimensions": [
+        "ZASSETUID",
+        "ZTXDATESTR"
+      ],
+      "allowed_filters": [],
+      "description": "Opening account balances feeding wealth state context."
+    },
+    {
+      "id": "silver_fact_transfer_transactions",
+      "physical_table": "silver.fact_transfer_transactions",
+      "label": "Transfer Transaction Ledger (Silver Drill)",
+      "domain": "Household",
+      "grain": "Transaction",
+      "date_field": "ADJUSTED_DATE_FOR_ANALYSIS",
+      "default_dimensions": [
+        "ADJUSTED_DATE_FOR_ANALYSIS",
+        "TRANSFER_TYPE",
+        "ASSET_ID"
+      ],
+      "allowed_dimensions": [
+        "DATE",
+        "TIME",
+        "ADJUSTED_DATE_FOR_ANALYSIS",
+        "ASSET_ID",
+        "TO_ASSET_ID",
+        "TRANSFER_UID",
+        "TRANSFER_TYPE",
+        "TRANSACTION_TYPE",
+        "CURRENCY_ID",
+        "PAID",
+        "DESCRIPTION"
+      ],
+      "allowed_filters": [
+        "asset_id"
+      ],
+      "description": "Canonical Silver transfer transactions used strictly for cashflow activity drill."
+    },
+    {
+      "id": "tax_financial_year_summary",
+      "physical_table": "gold.tax_financial_year_summary",
+      "label": "Tax Financial Year Summary",
+      "domain": "Tax",
+      "grain": "FY",
+      "date_field": "FY",
+      "default_dimensions": [
+        "FY"
+      ],
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "allowed_filters": [
+        "fy"
+      ],
+      "description": "Annual tax cockpit combining ledger income, investment gains, and exposure."
+    },
+    {
+      "id": "wealth_asset_breakdown",
+      "physical_table": "gold.wealth_asset_breakdown",
+      "label": "Monthly Asset & Wealth Breakdown",
+      "domain": "Wealth",
+      "grain": "Month-Asset",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "ASSET_SUBCATEGORY_ID",
+        "ASSET_NAME",
+        "ASSET_GROUP",
+        "CURRENCY_ID",
+        "Is_Liquid"
+      ],
+      "allowed_filters": [
+        "asset_id",
+        "asset_group",
+        "is_liquid",
+        "is_cash_pool"
+      ],
+      "description": "Asset-level monthly balances, liquidity, drawdown, flows, and runway."
+    },
+    {
+      "id": "wealth_fire_analytics",
+      "physical_table": "gold.wealth_fire_analytics",
+      "label": "FIRE & Trajectory Analytics",
+      "domain": "FIRE",
+      "grain": "Month",
+      "date_field": "MONTH_END_DATE",
+      "default_dimensions": [
+        "YEAR_MONTH"
+      ],
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "allowed_filters": [],
+      "description": "Financial independence targets, coverage, P50 date, and Monte Carlo success."
+    }
+  ],
+  "foundational_metric_ids": [
+    "active_income_dependency_pct",
+    "actual_core_expense",
+    "actual_investment",
+    "actual_non_core_expense",
+    "asset_closing_balance_market",
+    "asset_delta",
+    "asset_market_delta",
+    "attribution_residual",
+    "budget_core_expense",
+    "budget_investment",
+    "budget_non_core_expense",
+    "budget_surplus_buffer",
+    "calculated_net_cashflow",
+    "closing_asset_pnl",
+    "closing_cash_balance",
+    "closing_forex_pnl",
+    "closing_unrealized_pl",
+    "debt_to_asset_ratio_pct",
+    "emergency_fund_gap",
+    "emergency_fund_runway_months",
+    "expense_breakdown_amount",
+    "expense_cash_total",
+    "expense_core_share",
+    "expense_core_total",
+    "expense_cumulative_ytd",
+    "expense_inflation_adjusted_core",
+    "expense_non_cash_total",
+    "expense_non_core_share",
+    "expense_non_core_total",
+    "expense_real_core_growth",
+    "expense_to_nw",
+    "expense_trailing_3m_avg",
+    "fire_coast_today",
+    "fire_coverage_pct",
+    "fire_gap",
+    "fire_lean_today",
+    "fire_months_p50",
+    "fire_runway_p50",
+    "fire_success_probability",
+    "fire_target_today",
+    "foreign_currency_asset_pnl",
+    "foreign_currency_forex_pnl",
+    "foreign_currency_invested_value",
+    "foreign_currency_unrealized_pl",
+    "foreign_exposure_amount",
+    "foreign_exposure_of_investments_pct",
+    "foreign_exposure_pct",
+    "income_active_share",
+    "income_active_total",
+    "income_breakdown_amount",
+    "income_cash_total",
+    "income_cumulative_ytd",
+    "income_dividend_total",
+    "income_interest_total",
+    "income_non_cash_total",
+    "income_passive_share",
+    "income_passive_total",
+    "income_trailing_3m_avg",
+    "investment_rate_pct",
+    "isin_weight",
+    "isin_xirr",
+    "liquid_assets_book",
+    "liquid_assets_market",
+    "liquidity_ratio_months",
+    "market_return_flow",
+    "net_cashflow_month",
+    "net_financing_cashflow",
+    "net_internal_transfers",
+    "net_investing_cashflow",
+    "net_operating_cashflow",
+    "net_savings_flow",
+    "net_worth_book",
+    "net_worth_market",
+    "opening_cash_balance",
+    "passive_coverage_ratio",
+    "portfolio_active_return",
+    "portfolio_bm_xirr",
+    "portfolio_cagr",
+    "portfolio_current_value",
+    "portfolio_effective_holdings",
+    "portfolio_forex_contribution_pct",
+    "portfolio_hhi_score",
+    "portfolio_invested_value",
+    "portfolio_ltcg_tax_if_sold",
+    "portfolio_max_drawdown",
+    "portfolio_stcg_tax_if_sold",
+    "portfolio_top10_weight",
+    "portfolio_top1_weight",
+    "portfolio_top5_weight",
+    "portfolio_total_tax_if_sold",
+    "portfolio_unrealized_pl",
+    "portfolio_xirr",
+    "savings_rate_pct",
+    "tax_indicative_net_exposure",
+    "total_assets_book",
+    "total_assets_market",
+    "total_core_expense",
+    "total_current_value",
+    "total_expense",
+    "total_income",
+    "total_invested_value",
+    "total_liabilities",
+    "unreconciled_difference",
+    "yoy_nw_growth_pct",
+    "yoy_nw_growth_real_pct"
+  ],
+  "metrics": [
+    {
+      "id": "active_income_dependency_pct",
+      "label": "Active Income Dependency",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Active_Income_Dependency_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Share of household income derived from active sources (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "actual_core_expense",
+      "label": "Actual Core Expense",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Actual_Core_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Canonical actual Core essential expenses against budget.",
+      "origin": "core"
+    },
+    {
+      "id": "actual_investment",
+      "label": "Actual Investment",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Actual_Investment\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Canonical actual household investment funding against budget.",
+      "origin": "core"
+    },
+    {
+      "id": "actual_non_core_expense",
+      "label": "Actual Non-Core Expense",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Actual_NonCore_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Canonical actual Non-Core discretionary expenses against budget.",
+      "origin": "core"
+    },
+    {
+      "id": "asset_closing_balance_book",
+      "label": "Closing Balance (Book)",
+      "dataset": "wealth_asset_breakdown",
+      "expression": "\"Closing_Balance\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "additive": false,
+      "description": "Point-in-time asset book balance (non-additive across months).",
+      "origin": "core"
+    },
+    {
+      "id": "asset_closing_balance_market",
+      "label": "Asset Market Balance",
+      "dataset": "wealth_asset_breakdown",
+      "expression": "\"Closing_Balance_Market\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "additive": false,
+      "description": "Point-in-time market balance per asset subcategory at month end.",
+      "origin": "core"
+    },
+    {
+      "id": "asset_delta",
+      "label": "Book Asset Delta",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Asset_Delta\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Monthly change in book asset balance.",
+      "origin": "core"
+    },
+    {
+      "id": "asset_expense_outflow",
+      "label": "Asset Expense Outflow",
+      "dataset": "wealth_asset_breakdown",
+      "expression": "\"Expense_Outflow\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "additive": true,
+      "description": "Monthly expense outflow debited from the asset.",
+      "origin": "core"
+    },
+    {
+      "id": "asset_income_inflow",
+      "label": "Asset Income Inflow",
+      "dataset": "wealth_asset_breakdown",
+      "expression": "\"Income_Inflow\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "additive": true,
+      "description": "Monthly income inflow credited to the asset.",
+      "origin": "core"
+    },
+    {
+      "id": "asset_liquid_market",
+      "label": "Liquid Assets (Market)",
+      "dataset": "wealth_asset_breakdown",
+      "expression": "\"Liquid_Assets_Market\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "additive": false,
+      "description": "Point-in-time liquid asset market balance (non-additive across months).",
+      "origin": "core"
+    },
+    {
+      "id": "asset_market_delta",
+      "label": "Market Asset Delta",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Asset_Market_Delta\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Monthly change in mark-to-market asset balance.",
+      "origin": "core"
+    },
+    {
+      "id": "asset_net_cashflow_month",
+      "label": "Asset Net Cashflow",
+      "dataset": "wealth_asset_breakdown",
+      "expression": "\"Net_Cashflow_Month\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "additive": true,
+      "description": "Monthly net cashflow for the asset.",
+      "origin": "core"
+    },
+    {
+      "id": "asset_organic_growth",
+      "label": "Asset Organic Growth",
+      "dataset": "wealth_asset_breakdown",
+      "expression": "\"Organic_Growth_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "ASSET_SUBCATEGORY_ID"
+      ],
+      "additive": true,
+      "description": "Monthly organic balance growth excluding transfers.",
+      "origin": "core"
+    },
+    {
+      "id": "attribution_residual",
+      "label": "Net Worth Attribution Residual",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Attribution_Residual\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Unallocated residual reconciling Asset_Market_Delta = Net_Savings_Flow + Market_Return_Flow + Residual.",
+      "origin": "core"
+    },
+    {
+      "id": "budget_core_expense",
+      "label": "Budget Core Expense",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Budget_Core_Expense_Target\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Canonical monthly budget target for Core essential expenses.",
+      "origin": "core"
+    },
+    {
+      "id": "budget_investment",
+      "label": "Budget Investment",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Budget_Investment_Target\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Canonical monthly budget target for household investment funding.",
+      "origin": "core"
+    },
+    {
+      "id": "budget_non_core_expense",
+      "label": "Budget Non-Core Expense",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Budget_NonCore_Expense_Target\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Canonical monthly budget target for Non-Core discretionary expenses.",
+      "origin": "core"
+    },
+    {
+      "id": "budget_surplus_buffer",
+      "label": "Budget Surplus Buffer",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Budget_Surplus_Buffer\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Unallocated rule buffer available for discretionary spend or extra investment.",
+      "origin": "core"
+    },
+    {
+      "id": "calculated_net_cashflow",
+      "label": "Calculated Net Cashflow",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Calculated_Net_Cashflow\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Sum of operating, investing, financing, and transfer cashflows.",
+      "origin": "core"
+    },
+    {
+      "id": "closing_asset_pnl",
+      "label": "Closing Asset P&L",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Closing_Asset_PnL\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time price/asset P&L component (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "closing_cash_balance",
+      "label": "Closing Cash Balance",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Closing_Cash_Balance\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Closing liquid cash balance at end of month (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "closing_forex_pnl",
+      "label": "Closing Forex P&L",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Closing_Forex_PnL\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time FX translation P&L component (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "closing_unrealized_pl",
+      "label": "Closing Unrealized P&L",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Closing_Unrealized_PL\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time cumulative unrealized gain/loss across portfolio (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "debt_to_asset_ratio_pct",
+      "label": "Debt-to-Asset Ratio",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Debt_to_Asset_Ratio_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Household liabilities relative to total market assets (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "emergency_fund_gap",
+      "label": "Emergency Fund Gap",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Emergency_Fund_Gap\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Point-in-time shortfall/surplus vs emergency fund target (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "emergency_fund_runway_months",
+      "label": "Zero-Income Runway",
+      "dataset": "forecast_budget_variance",
+      "expression": "\"Zero_Income_Runway_Months\"",
+      "aggregation": "latest",
+      "format": "number",
+      "unit": "months",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Months of core expense coverage from liquid emergency funds (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "expense_bd_trailing_3m_avg",
+      "label": "Trailing 3M Avg Spend",
+      "dataset": "cashflow_expense_breakdown",
+      "expression": "\"Trailing_3M_Avg_Spend\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_ID",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Spend_Type",
+        "Is_Core_Expense",
+        "Is_Investment",
+        "Is_Discretionary"
+      ],
+      "additive": false,
+      "description": "Trailing 3-month rolling average spend (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "expense_breakdown_amount",
+      "label": "Category Spend",
+      "dataset": "cashflow_expense_breakdown",
+      "expression": "\"Total_Monthly_Spend\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Spend_Type",
+        "Is_Core_Expense"
+      ],
+      "additive": true,
+      "description": "Monthly expense flow grouped by category/group/core classification.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_cash_spend",
+      "label": "Cash Spend",
+      "dataset": "cashflow_expense_breakdown",
+      "expression": "\"Cash_Spend\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_ID",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Spend_Type",
+        "Is_Core_Expense",
+        "Is_Investment",
+        "Is_Discretionary"
+      ],
+      "additive": true,
+      "description": "Monthly cash-settled expense spend.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_cash_total",
+      "label": "Cash Expense",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Total_Cash_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Cash and card-settled household expenses summed across months.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_core_share",
+      "label": "Core Expense Share",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Core_Expense_Share_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Share of total expenses classified as Core essentials (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "expense_core_total",
+      "label": "Core Expense",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Core_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Essential core household expenses summed safely across months.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_cumulative_ytd",
+      "label": "Cumulative YTD Expense",
+      "dataset": "cashflow_expense_breakdown",
+      "expression": "\"Cumulative_YTD_Spend\"",
+      "aggregation": "none",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "YEAR_MONTH",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS"
+      ],
+      "additive": false,
+      "description": "Cumulative fiscal year-to-date expense at category grain (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "expense_inflation_adjusted_core",
+      "label": "Inflation-Adjusted Core Expense",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Inflation_Adjusted_Core_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Real inflation-adjusted core household expense from Gold core fact.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_non_cash_spend",
+      "label": "Non-Cash Spend",
+      "dataset": "cashflow_expense_breakdown",
+      "expression": "\"Non_Cash_Spend\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_ID",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Spend_Type",
+        "Is_Core_Expense",
+        "Is_Investment",
+        "Is_Discretionary"
+      ],
+      "additive": true,
+      "description": "Monthly non-cash expense spend.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_non_cash_total",
+      "label": "Non-Cash Expense",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Total_Non_Cash_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Non-cash amortizations and asset depreciations summed across months.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_non_core_share",
+      "label": "Non-Core Expense Share",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"NonCore_Expense_Share_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Share of total expenses classified as Non-Core lifestyle (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "expense_non_core_total",
+      "label": "Non-Core Expense",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"NonCore_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Discretionary and lifestyle expenses summed safely across months.",
+      "origin": "core"
+    },
+    {
+      "id": "expense_real_core_growth",
+      "label": "Real Core Expense Growth",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Real_Core_Expense_Growth_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Canonical real inflation-adjusted core expense growth rate (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "expense_to_nw",
+      "label": "Expense / Net Worth Ratio",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Expense_to_NW_Ratio\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Monthly expense relative to total market net worth (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "expense_trailing_3m_avg",
+      "label": "Trailing 3M Avg Expense",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Trailing_3M_Avg_Expense\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "3-month rolling average monthly household spend (non-additive across months).",
+      "origin": "core"
+    },
+    {
+      "id": "fire_coast_today",
+      "label": "Coast FI Corpus",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"Coast_FI_Today\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Coast FI corpus required today under active rules (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "fire_coverage_pct",
+      "label": "FI Coverage",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"Current_FI_Coverage_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Current wealth relative to Today's FI corpus target (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "fire_gap",
+      "label": "FI Corpus Gap",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"FI_Gap\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Remaining wealth gap between current net worth and Target FI Today.",
+      "origin": "core"
+    },
+    {
+      "id": "fire_lean_today",
+      "label": "Lean FI Corpus",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"Lean_FI_Today\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Lean FI corpus required today under active rules (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "fire_months_p50",
+      "label": "Months to FI (P50)",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"Months_To_FI_Base_P50\"",
+      "aggregation": "latest",
+      "format": "number",
+      "unit": "months",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Median Monte Carlo months remaining to reach FI (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "fire_runway_p50",
+      "label": "Runway Months (P50)",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"Runway_Months_Base_P50\"",
+      "aggregation": "latest",
+      "format": "number",
+      "unit": "months",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Median Monte Carlo portfolio runway in months (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "fire_success_probability",
+      "label": "Monte Carlo Success",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"Probability_Of_Success_Pct\"",
+      "aggregation": "none",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Simulated trajectory probability of success (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "fire_target_today",
+      "label": "Target FI Corpus",
+      "dataset": "wealth_fire_analytics",
+      "expression": "\"Target_FI_Today\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Financial independence corpus required today under active rules.",
+      "origin": "core"
+    },
+    {
+      "id": "foreign_currency_asset_pnl",
+      "label": "Foreign Asset Price P&L",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Foreign_Currency_Asset_PnL\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Pure local-asset price return contribution (INR) on foreign investments.",
+      "origin": "core"
+    },
+    {
+      "id": "foreign_currency_forex_pnl",
+      "label": "Foreign Currency FX P&L",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Foreign_Currency_Forex_PnL\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Pure FX rate impact (INR) on foreign-currency investments.",
+      "origin": "core"
+    },
+    {
+      "id": "foreign_currency_invested_value",
+      "label": "Foreign Portfolio Cost Basis",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Foreign_Currency_Invested_Value\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Total cost basis (INR) of non-INR investments at month end (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "foreign_currency_unrealized_pl",
+      "label": "Foreign Portfolio Unrealized P&L",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Foreign_Currency_Unrealized_PL\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Total unrealized P&L (INR) on foreign-currency investments (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "foreign_exposure_amount",
+      "label": "Foreign Currency Exposure",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Foreign_Currency_Exposure\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time assets denominated in non-base currencies (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "foreign_exposure_of_investments_pct",
+      "label": "Foreign Share of Investments",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Foreign_Exposure_of_Investments_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Foreign currency exposure divided by closing investment market value.",
+      "origin": "core"
+    },
+    {
+      "id": "foreign_exposure_pct",
+      "label": "Foreign Exposure Share",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Foreign_Exposure_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Share of gross wealth in foreign currencies (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "income_active_share",
+      "label": "Active Income Share",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Active_Income_Share_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Latest share of total income derived from active work (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "income_active_total",
+      "label": "Active Income",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Active_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Active salary and earned income summed safely across months.",
+      "origin": "core"
+    },
+    {
+      "id": "income_bd_trailing_3m_avg",
+      "label": "Trailing 3M Avg Income",
+      "dataset": "cashflow_income_breakdown",
+      "expression": "\"Trailing_3M_Avg_Income\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_ID",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Is_Active_Income",
+        "Is_Passive_Income",
+        "Is_Dividend_Income",
+        "Is_Interest_Income",
+        "Is_Non_Cash_Income"
+      ],
+      "additive": false,
+      "description": "Trailing 3-month rolling average income (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "income_breakdown_amount",
+      "label": "Category Income",
+      "dataset": "cashflow_income_breakdown",
+      "expression": "\"Total_Monthly_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS",
+        "Is_Active_Income",
+        "Is_Passive_Income"
+      ],
+      "additive": true,
+      "description": "Monthly income flow grouped by category/group/classification.",
+      "origin": "core"
+    },
+    {
+      "id": "income_cash_total",
+      "label": "Cash Income",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Total_Cash_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Cash-realized household income summed safely across months.",
+      "origin": "core"
+    },
+    {
+      "id": "income_cumulative_ytd",
+      "label": "Cumulative YTD Income",
+      "dataset": "cashflow_income_breakdown",
+      "expression": "\"Cumulative_YTD_Income\"",
+      "aggregation": "none",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "YEAR_MONTH",
+        "CATEGORY_NAME",
+        "CATEGORY_GROUPS"
+      ],
+      "additive": false,
+      "description": "Cumulative fiscal year-to-date income at category grain (non-additive across months).",
+      "origin": "core"
+    },
+    {
+      "id": "income_dividend_total",
+      "label": "Dividend Income",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Dividend_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Dividend income summed safely across months.",
+      "origin": "core"
+    },
+    {
+      "id": "income_interest_total",
+      "label": "Interest Income",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Interest_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Interest income summed safely across months.",
+      "origin": "core"
+    },
+    {
+      "id": "income_non_cash_total",
+      "label": "Non-Cash Income",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Total_Non_Cash_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Non-cash income (EPF contributions, accrued PF interest) summed across months.",
+      "origin": "core"
+    },
+    {
+      "id": "income_passive_share",
+      "label": "Passive Income Share",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Passive_Income_Share_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Latest share of total income derived from passive sources (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "income_passive_total",
+      "label": "Passive Income",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Passive_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Passive dividend and interest income summed safely across months.",
+      "origin": "core"
+    },
+    {
+      "id": "income_trailing_3m_avg",
+      "label": "Trailing 3M Avg Income",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Trailing_3M_Avg_Income\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "3-month rolling average monthly income (non-additive across months).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_class",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_class (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_class",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_class (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_class",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_class (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_class",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_class.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_class",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_class (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_class",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_class (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_class",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_class.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_class",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_class.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_class",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_class (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_class",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_class (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_class",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_class.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_class",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_class (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_class_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_class",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_class (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_country",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_country",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_country",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_country",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_country.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_country",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_country",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_country (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_country",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_country.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_fx_xirr_impact",
+      "label": "FX XIRR Impact",
+      "dataset": "investment_by_country",
+      "expression": "\"FX_XIRR_Impact\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "FX impact on annualized XIRR in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_country",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_country.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_country",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_country (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_country",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_country",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_country.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_country",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_country",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_country_xirr_local",
+      "label": "XIRR (Local)",
+      "dataset": "investment_by_country",
+      "expression": "\"XIRR_Local\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "COUNTRY"
+      ],
+      "additive": false,
+      "description": "Local-currency XIRR in investment_by_country (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_currency",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_currency",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_currency",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_currency",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_currency.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_currency",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_currency",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_currency (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_currency",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_currency.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_fx_xirr_impact",
+      "label": "FX XIRR Impact",
+      "dataset": "investment_by_currency",
+      "expression": "\"FX_XIRR_Impact\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "FX impact on annualized XIRR in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_currency",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_currency.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_currency",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_currency (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_currency",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_currency",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_currency.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_currency",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_currency",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_currency_xirr_local",
+      "label": "XIRR (Local)",
+      "dataset": "investment_by_currency",
+      "expression": "\"XIRR_Local\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Local-currency XIRR in investment_by_currency (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_geo",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_geo (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_geo",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_geo (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_geo",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_geo (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_geo",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_geo.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_geo",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_geo (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_geo",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_geo (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_geo",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_geo.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_geo",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_geo.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_geo",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_geo (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_geo",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_geo (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_geo",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_geo.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_geo",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_geo (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_geo_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_geo",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "GEO"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_geo (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_industry",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_industry (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_industry",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_industry (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_industry",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_industry (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_industry",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_industry.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_industry",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_industry (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_industry",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_industry (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_industry",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_industry.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_industry",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_industry.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_industry",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_industry (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_industry",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_industry (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_industry",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_industry.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_industry",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_industry (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_industry_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_industry",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INDUSTRY"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_industry (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_isin",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_isin",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_isin",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_isin",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_isin.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_isin",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_cagr",
+      "label": "CAGR",
+      "dataset": "investment_by_isin",
+      "expression": "\"CAGR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Compound annual growth rate in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_isin",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_isin (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_isin",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_isin.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_fx_xirr_impact",
+      "label": "FX XIRR Impact",
+      "dataset": "investment_by_isin",
+      "expression": "\"FX_XIRR_Impact\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "FX impact on annualized XIRR in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_isin",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_isin.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_isin",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_isin (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_isin",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_isin",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_isin.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_isin",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_isin",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_isin_xirr_local",
+      "label": "XIRR (Local)",
+      "dataset": "investment_by_isin",
+      "expression": "\"XIRR_Local\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "ISIN",
+        "CURRENCY_ID"
+      ],
+      "additive": false,
+      "description": "Local-currency XIRR in investment_by_isin (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_sector",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_sector (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_sector",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_sector (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_sector",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_sector (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_sector",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_sector.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_sector",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_sector (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_sector",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_sector (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_sector",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_sector.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_sector",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_sector.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_sector",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_sector (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_sector",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_sector (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_sector",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_sector.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_sector",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_sector (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_sector_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_sector",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_sector (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_subtype (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_subtype (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_subtype",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_subtype (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_subtype.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_subtype",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_subtype (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_subtype (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_subtype.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_subtype",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_subtype.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_subtype (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_subtype (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_subtype.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_subtype",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_subtype (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_subtype_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_subtype",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_SUBTYPE",
+        "INSTRUMENT_CLASS"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_subtype (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_absolute_return",
+      "label": "Absolute Return",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Absolute_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": false,
+      "description": "Cumulative return over cost basis in investment_by_instrument_type (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_active_return",
+      "label": "Active Return (Alpha)",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus Benchmark XIRR in investment_by_instrument_type (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_after_tax_xirr",
+      "label": "After-Tax XIRR",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"After_Tax_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": false,
+      "description": "After-tax annualized XIRR in investment_by_instrument_type (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_asset_pnl",
+      "label": "Asset P&L",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Asset_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": true,
+      "description": "Price-driven asset P&L excluding FX in investment_by_instrument_type.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": false,
+      "description": "Benchmark annualized XIRR in investment_by_instrument_type (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_current_value",
+      "label": "Current Value",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": true,
+      "description": "Market valuation in investment_by_instrument_type (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_forex_pnl",
+      "label": "Forex P&L",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Forex_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": true,
+      "description": "FX translation P&L contribution in investment_by_instrument_type.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_fy_realized_net_pnl",
+      "label": "FY Realized Net P&L",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"FY_Realized_Net_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": true,
+      "description": "Financial-year net realized P&L in investment_by_instrument_type.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_invested_value",
+      "label": "Invested Value",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": true,
+      "description": "Cost basis invested in investment_by_instrument_type (additive within a closing date).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_max_drawdown",
+      "label": "Max Drawdown",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": false,
+      "description": "Peak-to-trough drawdown in investment_by_instrument_type (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_unrealized_pl",
+      "label": "Unrealized P&L",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": true,
+      "description": "Total unrealized profit/loss in investment_by_instrument_type.",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_weight",
+      "label": "Portfolio Weight",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": false,
+      "description": "Share of total portfolio market value in investment_by_instrument_type (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "inv_type_xirr",
+      "label": "XIRR",
+      "dataset": "investment_by_instrument_type",
+      "expression": "\"XIRR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date",
+        "INSTRUMENT_TYPE"
+      ],
+      "additive": false,
+      "description": "Canonical annualized XIRR in investment_by_instrument_type (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "investment_rate_pct",
+      "label": "Investment Rate",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Investment_Rate_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Monthly capital deployment rate percentage (native/latest, non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "ips_active_return",
+      "label": "ISIN Active Return",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"ISIN_Active_Return\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "Max_Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "ISIN XIRR minus benchmark XIRR (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "ips_book_value",
+      "label": "ISIN Book Value",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"ISIN_Book_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "Max_Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Monthly ISIN cost basis / book value.",
+      "origin": "core"
+    },
+    {
+      "id": "ips_class_drift",
+      "label": "Class Allocation Drift",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"Class_Drift\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "Max_Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Asset class weight minus target allocation weight (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "ips_harvestable_loss",
+      "label": "Harvestable Loss",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"ISIN_Harvestable_Loss\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "Max_Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Tax-loss harvesting eligible unrealized loss.",
+      "origin": "core"
+    },
+    {
+      "id": "ips_market_value",
+      "label": "ISIN Market Value",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"ISIN_Market_Value\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "Max_Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Monthly ISIN market value (additive across ISINs within a month).",
+      "origin": "core"
+    },
+    {
+      "id": "ips_unrealized_pnl",
+      "label": "ISIN Unrealized P&L",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"ISIN_Unrealized_PnL\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "Max_Closing_Date",
+        "ISIN",
+        "CURRENCY_ID",
+        "INSTRUMENT_NAME",
+        "INSTRUMENT_CLASS",
+        "INSTRUMENT_TYPE",
+        "INSTRUMENT_SUBTYPE",
+        "SECTOR"
+      ],
+      "additive": true,
+      "description": "Monthly ISIN unrealized profit or loss.",
+      "origin": "core"
+    },
+    {
+      "id": "isin_weight",
+      "label": "ISIN Portfolio Weight",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"ISIN_Weight\"",
+      "aggregation": "none",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "ISIN",
+        "INSTRUMENT_CLASS",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Native weight of an ISIN inside portfolio at month close (non-summable).",
+      "origin": "core"
+    },
+    {
+      "id": "isin_xirr",
+      "label": "ISIN XIRR (Base INR)",
+      "dataset": "investment_portfolio_summary",
+      "expression": "\"ISIN_XIRR\"",
+      "aggregation": "none",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "ISIN",
+        "INSTRUMENT_CLASS",
+        "SECTOR"
+      ],
+      "additive": false,
+      "description": "Base-currency annualized XIRR for each ISIN (non-summable).",
+      "origin": "core"
+    },
+    {
+      "id": "liquid_assets_book",
+      "label": "Liquid Assets (Book)",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Liquid_Assets\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time liquid book wealth balance (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "liquid_assets_market",
+      "label": "Liquid Assets (Market)",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Liquid_Assets_Market\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time liquid market wealth balance (non-additive across months).",
+      "origin": "core"
+    },
+    {
+      "id": "liquidity_ratio_months",
+      "label": "Liquidity Runway (Months)",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Liquidity_Ratio_Months\"",
+      "aggregation": "latest",
+      "format": "number",
+      "unit": "months",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Liquid assets divided by trailing monthly core expenses (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "market_return_flow",
+      "label": "Market Return Attribution",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Market_Return_Flow\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Monthly net-worth change attributable to market price and FX movement.",
+      "origin": "core"
+    },
+    {
+      "id": "net_cashflow_month",
+      "label": "Net Cashflow",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Net_Cashflow_Month\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Monthly net household savings flow (income minus expenses).",
+      "origin": "core"
+    },
+    {
+      "id": "net_financing_cashflow",
+      "label": "Net Financing Cashflow",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Net_Cashflow_Financing\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Monthly net financing inflows/repayments.",
+      "origin": "core"
+    },
+    {
+      "id": "net_internal_transfers",
+      "label": "Net Internal Transfers",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Net_Internal_Transfers\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Net cash movement between internal cash-pool accounts (not income/expense).",
+      "origin": "core"
+    },
+    {
+      "id": "net_investing_cashflow",
+      "label": "Net Investing Cashflow",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Net_Cashflow_Investing\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Monthly net cash deployed into or redeemed from investments.",
+      "origin": "core"
+    },
+    {
+      "id": "net_operating_cashflow",
+      "label": "Net Operating Cashflow",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Net_Cashflow_Operating\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Monthly operating cash inflows minus outflows.",
+      "origin": "core"
+    },
+    {
+      "id": "net_savings_flow",
+      "label": "Net Savings Attribution",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Net_Savings_Flow\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Monthly net-worth change attributable to net household savings.",
+      "origin": "core"
+    },
+    {
+      "id": "net_worth_book",
+      "label": "Book Net Worth",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Net_Worth\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time book net worth at month end (non-additive across months).",
+      "origin": "core"
+    },
+    {
+      "id": "net_worth_market",
+      "label": "Market Net Worth",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Net_Worth_Market\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time mark-to-market net worth at month end (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "opening_cash_balance",
+      "label": "Opening Cash Balance",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Opening_Cash_Balance\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Opening liquid cash balance at start of month (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "passive_coverage_ratio",
+      "label": "Passive / Core Coverage",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Passive_Income_Core_Expense_Coverage_Ratio\"",
+      "aggregation": "latest",
+      "format": "ratio",
+      "unit": "ratio",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Ratio of passive income to core household expenses (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_active_return",
+      "label": "Active Return vs Benchmark",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Active_Return\"",
+      "aggregation": "none",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Portfolio XIRR minus benchmark XIRR (strictly non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_bm_xirr",
+      "label": "Benchmark XIRR",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"BM_XIRR\"",
+      "aggregation": "none",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Native money-weighted benchmark annualized return (strictly non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_cagr",
+      "label": "Portfolio CAGR",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"CAGR\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Canonical compound annual growth rate (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_current_value",
+      "label": "Portfolio Value",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Total portfolio mark-to-market value at closing date (non-additive across dates).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_effective_holdings",
+      "label": "Effective Holdings Count",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Effective_Holdings_Count\"",
+      "aggregation": "latest",
+      "format": "number",
+      "unit": "count",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Effective equal-weighted holdings equivalent derived from HHI (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_forex_contribution_pct",
+      "label": "Forex Contribution %",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Forex_Contribution_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Share of portfolio return attributable to FX translation (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_hhi_score",
+      "label": "Concentration (HHI)",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"HHI_Score\"",
+      "aggregation": "latest",
+      "format": "number",
+      "unit": "index",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Herfindahl-Hirschman portfolio concentration index (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_invested_value",
+      "label": "Portfolio Cost Basis",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Total open-lot cost basis at closing date (non-additive across dates).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_ltcg_tax_if_sold",
+      "label": "Portfolio LTCG Tax If Sold",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"LTCG_Tax_If_Sold\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Portfolio-wide estimated LTCG tax if liquidated (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_max_drawdown",
+      "label": "Portfolio Max Drawdown",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Max_Drawdown\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Maximum historical portfolio drawdown (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_stcg_tax_if_sold",
+      "label": "Portfolio STCG Tax If Sold",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"STCG_Tax_If_Sold\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Portfolio-wide estimated STCG tax if liquidated (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_top10_weight",
+      "label": "Top 10 Holdings Weight",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Top10_Holdings_Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Combined portfolio weight of top 10 holdings (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_top1_weight",
+      "label": "Top 1 Holding Weight",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Top1_Holdings_Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Portfolio weight of the largest single holding (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_top5_weight",
+      "label": "Top 5 Holdings Weight",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Top5_Holdings_Weight\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Combined portfolio weight of top 5 holdings (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_total_tax_if_sold",
+      "label": "Portfolio Total Tax If Sold",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Total_Tax_If_Sold\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Total estimated LTCG + STCG tax if liquidated (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_unrealized_pl",
+      "label": "Portfolio Unrealized P&L",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Unrealized_PL\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Point-in-time portfolio unrealized gain/loss (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "portfolio_xirr",
+      "label": "Portfolio XIRR",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"XIRR\"",
+      "aggregation": "none",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Native money-weighted annualized portfolio XIRR (strictly non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "savings_rate_pct",
+      "label": "Savings Rate",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"Savings_Rate_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Monthly canonical savings rate percentage (native/latest, non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "silver_expense_base_amount",
+      "label": "Expense Base Amount",
+      "dataset": "silver_fact_expense_transactions",
+      "expression": "\"BASE_AMOUNT\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "DATE",
+        "TIME",
+        "CATEGORY_ID",
+        "ASSET_ID",
+        "CURRENCY_ID",
+        "TRANSFER_UID",
+        "PAID",
+        "DESCRIPTION",
+        "Is_Core_Expense"
+      ],
+      "additive": true,
+      "description": "Canonical Silver expense transaction base amount.",
+      "origin": "core"
+    },
+    {
+      "id": "silver_income_base_amount",
+      "label": "Income Base Amount",
+      "dataset": "silver_fact_income_transactions",
+      "expression": "\"BASE_AMOUNT\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "DATE",
+        "TIME",
+        "CATEGORY_ID",
+        "ASSET_ID",
+        "CURRENCY_ID",
+        "TRANSFER_UID",
+        "PAID",
+        "DESCRIPTION",
+        "Is_Active_Income",
+        "Is_Dividend_Income",
+        "Is_Interest_Income",
+        "Is_Non_Cash_Income"
+      ],
+      "additive": true,
+      "description": "Canonical Silver income transaction base amount.",
+      "origin": "core"
+    },
+    {
+      "id": "silver_opening_balance_amount",
+      "label": "Opening Balance Amount",
+      "dataset": "silver_fact_opening_balances",
+      "expression": "\"ZAMOUNTACCOUNT\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "account_currency",
+      "allowed_dimensions": [
+        "ZASSETUID",
+        "ZTXDATESTR"
+      ],
+      "additive": false,
+      "description": "Account opening balance in account currency (non-additive across currencies).",
+      "origin": "core"
+    },
+    {
+      "id": "silver_transfer_base_amount",
+      "label": "Transfer Base Amount",
+      "dataset": "silver_fact_transfer_transactions",
+      "expression": "\"BASE_AMOUNT\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "DATE",
+        "TIME",
+        "ADJUSTED_DATE_FOR_ANALYSIS",
+        "ASSET_ID",
+        "TO_ASSET_ID",
+        "TRANSFER_UID",
+        "TRANSFER_TYPE",
+        "TRANSACTION_TYPE",
+        "CURRENCY_ID",
+        "PAID",
+        "DESCRIPTION"
+      ],
+      "additive": true,
+      "description": "Canonical Silver transfer transaction base amount.",
+      "origin": "core"
+    },
+    {
+      "id": "tax_credits",
+      "label": "Tax Credits (TDS/TCS)",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Total_Tax_Credits\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": true,
+      "description": "Total tax credits recorded in the financial year.",
+      "origin": "core"
+    },
+    {
+      "id": "tax_est_investment_tax",
+      "label": "Estimated Investment Tax",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Total_Estimated_Investment_Tax\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": true,
+      "description": "Estimated tax on realized investment disposals.",
+      "origin": "core"
+    },
+    {
+      "id": "tax_est_ledger_tax",
+      "label": "Estimated Ledger Tax",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Total_Estimated_Ledger_Tax\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": true,
+      "description": "Estimated tax on ledger income streams.",
+      "origin": "core"
+    },
+    {
+      "id": "tax_indicative_harvest_savings",
+      "label": "Indicative Harvest Savings",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Indicative_Harvestable_Tax_Savings\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": false,
+      "description": "Point-in-time indicative tax savings from harvestable losses (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "tax_indicative_net_exposure",
+      "label": "Indicative Net Tax Exposure",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Indicative_Net_Tax_Exposure\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "INR",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": true,
+      "description": "Indicative net tax exposure summed safely across selected FY grain.",
+      "origin": "core"
+    },
+    {
+      "id": "tax_indicative_unrealized_liability",
+      "label": "Indicative Unrealized Tax",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Indicative_Unrealized_Tax_Liability\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": false,
+      "description": "Point-in-time indicative tax on unrealized gains (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "tax_investment_gain_loss",
+      "label": "Investment Realized Gain/Loss",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Total_Investment_Gain_Loss\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": true,
+      "description": "Total realized investment gain/loss in the financial year.",
+      "origin": "core"
+    },
+    {
+      "id": "tax_ledger_income",
+      "label": "Ledger Income",
+      "dataset": "tax_financial_year_summary",
+      "expression": "\"Total_Ledger_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "FY"
+      ],
+      "additive": true,
+      "description": "Total taxable ledger income in the financial year.",
+      "origin": "core"
+    },
+    {
+      "id": "total_assets_book",
+      "label": "Total Assets (Book)",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Assets\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time gross book assets at month end (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "total_assets_market",
+      "label": "Total Assets (Market)",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Assets_Market\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time gross market assets at month end (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "total_core_expense",
+      "label": "Core Expense",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Core_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Essential recurring household expense classified by Core rules.",
+      "origin": "core"
+    },
+    {
+      "id": "total_current_value",
+      "label": "Total Current Value",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Total_Current_Value\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Point-in-time total mark-to-market portfolio value (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "total_expense",
+      "label": "Total Expense",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Expense\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Total monthly household expense (core + non-core).",
+      "origin": "core"
+    },
+    {
+      "id": "total_income",
+      "label": "Total Income",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Income\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": true,
+      "description": "Total monthly cash + non-cash household income across canonical flows.",
+      "origin": "core"
+    },
+    {
+      "id": "total_invested_value",
+      "label": "Total Invested Value",
+      "dataset": "investment_by_portfolio",
+      "expression": "\"Total_Invested_Value\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "Closing_Date"
+      ],
+      "additive": false,
+      "description": "Point-in-time total invested cost basis across portfolio (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "total_liabilities",
+      "label": "Total Liabilities",
+      "dataset": "core_monthly_fact",
+      "expression": "\"Total_Liabilities\"",
+      "aggregation": "latest",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE"
+      ],
+      "additive": false,
+      "description": "Point-in-time total household liabilities at month end (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "unreconciled_difference",
+      "label": "Unreconciled Cashflow Difference",
+      "dataset": "cashflow_activity_summary",
+      "expression": "\"Unreconciled_Difference\"",
+      "aggregation": "sum",
+      "format": "currency",
+      "unit": "base_currency",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": true,
+      "description": "Residual difference between actual cash change and calculated net cashflow.",
+      "origin": "core"
+    },
+    {
+      "id": "yoy_nw_growth_pct",
+      "label": "YoY Net Worth Growth",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"YoY_Net_Worth_Growth_Pct\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Canonical nominal year-over-year net worth growth rate (non-additive).",
+      "origin": "core"
+    },
+    {
+      "id": "yoy_nw_growth_real_pct",
+      "label": "YoY Real Net Worth Growth",
+      "dataset": "cashflow_efficiency_analytics",
+      "expression": "\"YoY_Net_Worth_Growth_Pct_Real\"",
+      "aggregation": "latest",
+      "format": "percent",
+      "unit": "percent",
+      "allowed_dimensions": [
+        "MONTH_START_DATE",
+        "MONTH_END_DATE",
+        "YEAR_MONTH"
+      ],
+      "additive": false,
+      "description": "Canonical inflation-adjusted year-over-year net worth growth rate (non-additive).",
+      "origin": "core"
+    }
+  ]
+}
