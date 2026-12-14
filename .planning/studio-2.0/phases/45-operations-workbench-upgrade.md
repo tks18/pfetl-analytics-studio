@@ -561,6 +561,19 @@ Do not expose:
 
 Operational error messages may be shown locally but exports must sanitize sensitive values where required.
 
+### Interaction contract
+
+All operational detail navigation uses typed identifiers and local selection state:
+
+- run row/chart selection -> run detail
+- source selection -> source lifecycle/artifact detail
+- artifact event selection -> event detail
+- provider/failure selection -> provider/failure detail
+- forensic event/tree node selection -> forensic detail
+- snapshot comparison -> explicit selected run pair
+
+No visual click mutates Control Plane state or constructs raw SQL.
+
 ## 30. Information preservation
 
 Every current Operations visual/function must map to:
