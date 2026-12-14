@@ -261,3 +261,149 @@ Provide:
 Do not redesign individual domain charts yet.
 
 This phase changes the rendering substrate, not the analytical story.
+
+## 21. Exact adapter responsibilities
+
+The Plotly adapter owns:
+
+- construction of `go.Figure` or equivalent validated payload,
+- translation of semantic layout roles,
+- trace creation helpers where useful,
+- hovertemplate compilation,
+- deterministic serialization,
+- static-export conversion.
+
+It does not own:
+
+- financial calculations,
+- page layout,
+- NiceGUI chart containers,
+- source queries.
+
+## 22. Plotly model decision record
+
+Implementation must record the decision between:
+
+- native `go.Figure`,
+- typed wrapper around `go.Figure`,
+- validated serialized payload.
+
+Decision criteria:
+
+- Mypy/Pyright usability,
+- report/export serialization,
+- Kaleido compatibility,
+- performance,
+- ease of visual regression.
+
+The chosen approach becomes authoritative.
+
+## 23. Trace-order determinism
+
+Trace order must be deterministic.
+
+This matters for:
+
+- legends,
+- colors,
+- visual regression,
+- report rendering.
+
+Builders must not rely on unordered mappings.
+
+## 24. Category-order determinism
+
+Categorical axes require explicit ordering rules when analytical meaning depends on order.
+
+Examples:
+
+- descending value,
+- chronological bucket,
+- semantic lifecycle order.
+
+Do not leave category order to incidental input order unless that order is itself authoritative.
+
+## 25. Null handling
+
+The adapter must distinguish:
+
+- omitted point,
+- gap in line,
+- zero point,
+- unavailable annotation.
+
+Do not coerce null to zero during Plotly conversion.
+
+## 26. Number formatting
+
+Provide centralized formatting utilities for:
+
+- INR/base currency,
+- local currency where applicable,
+- percentage,
+- basis-point-like deltas if used,
+- ratio,
+- months,
+- counts,
+- compact currency.
+
+Use consistent rounding across UI and static exports where possible.
+
+## 27. Hover safety
+
+Escape or safely handle user/source labels in hover text.
+
+Do not concatenate untrusted text into HTML fragments without proper handling.
+
+## 28. Annotation policy
+
+Common annotations such as:
+
+- target,
+- benchmark,
+- selected period,
+- incomplete estimate,
+
+should use semantic roles and standard placement helpers where feasible.
+
+## 29. Export parity
+
+For every representative figure used in static report tests, compare:
+
+- title/legend presence,
+- axis labels,
+- trace count,
+- value formatting.
+
+Pixel-perfect parity is not required, but semantic parity is.
+
+## 30. Backward migration
+
+Old chart builders may temporarily wrap the new adapter.
+
+No page/report should maintain two independent render implementations for the same figure after migration.
+
+## 31. Third-party typing exceptions
+
+Any Plotly type suppression must remain in `visualization/plotly`.
+
+No caller should need a Plotly-specific `type: ignore`.
+
+## 32. Static export failure model
+
+Static export failures must raise a typed visualization/export exception with useful diagnostics.
+
+Do not silently return empty bytes.
+
+## 33. Test fixtures
+
+Maintain a small deterministic visual fixture set covering:
+
+- positive/negative values,
+- null gaps,
+- date series,
+- categorical series,
+- hierarchy,
+- flow.
+
+These fixtures are reused by primitive and visual-regression tests.
