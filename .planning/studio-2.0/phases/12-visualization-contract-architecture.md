@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **2 - Platform foundations**
-Depends on: **Phases 01-11**
+Depends on: **Phase 11**
 Primary code ownership: **visualization contracts**
 Must preserve: **existing visual analytical meaning**
 
