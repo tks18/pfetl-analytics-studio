@@ -760,23 +760,23 @@ The implementer must demonstrate:
 
 Phase 01 is complete only when all are true:
 
-- [ ] one authoritative engineering constitution exists;
-- [ ] Core/Studio ownership is unambiguous;
-- [ ] dependency direction and forbidden imports are listed;
-- [ ] SOLID/SRP/DRY/KISS/YAGNI interpretation is Studio-specific;
-- [ ] typing rules distinguish legitimate boundaries from internal debt;
-- [ ] suppression categories A/B/C are defined;
-- [ ] module-size/complexity guidance is defined;
-- [ ] exception-handling rules are defined;
-- [ ] documentation standards are defined;
-- [ ] public API/barrel export rules are defined;
-- [ ] refactor safety procedure is defined;
-- [ ] information-preservation rule is defined;
-- [ ] performance expectations are defined;
-- [ ] UI/UX quality expectations are defined;
-- [ ] test taxonomy is defined;
-- [ ] architecture amendment process is defined;
-- [ ] no production behaviour has changed.
+- [x] one authoritative engineering constitution exists;
+- [x] Core/Studio ownership is unambiguous;
+- [x] dependency direction and forbidden imports are listed;
+- [x] SOLID/SRP/DRY/KISS/YAGNI interpretation is Studio-specific;
+- [x] typing rules distinguish legitimate boundaries from internal debt;
+- [x] suppression categories A/B/C are defined;
+- [x] module-size/complexity guidance is defined;
+- [x] exception-handling rules are defined;
+- [x] documentation standards are defined;
+- [x] public API/barrel export rules are defined;
+- [x] refactor safety procedure is defined;
+- [x] information-preservation rule is defined;
+- [x] performance expectations are defined;
+- [x] UI/UX quality expectations are defined;
+- [x] test taxonomy is defined;
+- [x] architecture amendment process is defined;
+- [x] no production behaviour has changed.
 
 ## 23. Non-goals
 

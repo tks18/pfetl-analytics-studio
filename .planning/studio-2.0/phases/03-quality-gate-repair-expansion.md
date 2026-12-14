@@ -408,21 +408,21 @@ Targets:
 
 ## 18. Acceptance criteria
 
-- [ ] documentation auditor targets Studio source;
-- [ ] documentation auditor user-facing text references Studio;
-- [ ] architecture audit exists;
-- [ ] architecture audit has tests;
-- [ ] typing-debt audit exists;
-- [ ] typing debt is classified, not merely counted;
-- [ ] baseline manifest exists;
-- [ ] new unapproved debt fails;
-- [ ] current structural suppressions have removal owners;
-- [ ] Mypy remains strict;
-- [ ] Pyright remains strict;
-- [ ] Pylint thresholds are not weakened;
-- [ ] full quality gate includes new audits;
-- [ ] local and CI policy are aligned;
-- [ ] no production behaviour changed.
+- [x] documentation auditor targets Studio source;
+- [x] documentation auditor user-facing text references Studio;
+- [x] architecture audit exists;
+- [x] architecture audit has tests;
+- [x] typing-debt audit exists;
+- [x] typing debt is classified, not merely counted;
+- [x] baseline manifest exists;
+- [x] new unapproved debt fails;
+- [x] current structural suppressions have removal owners;
+- [x] Mypy remains strict;
+- [x] Pyright remains strict;
+- [x] Pylint thresholds are not weakened;
+- [x] full quality gate includes new audits;
+- [x] local and CI policy are aligned;
+- [x] no production behaviour changed.
 
 ## 19. Completion evidence
 

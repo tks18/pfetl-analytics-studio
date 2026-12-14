@@ -631,21 +631,21 @@ The phase must produce:
 
 ## 18. Acceptance criteria
 
-- [ ] exact target package tree is locked;
-- [ ] every current production source module has a destination;
-- [ ] package ownership is explicit;
-- [ ] `visualization` is framework-independent;
-- [ ] NiceGUI-specific chart containers are presentation-only;
-- [ ] state persistence has a dedicated package boundary;
-- [ ] runtime lifecycle has a dedicated boundary;
-- [ ] domain analytics package pattern is defined;
-- [ ] page package pattern is defined;
-- [ ] public barrel exports are intentionally small;
-- [ ] dependency directions are testable;
-- [ ] circular dependency risks are documented and resolved;
-- [ ] compatibility shim rules are defined;
-- [ ] no production code has moved yet;
-- [ ] no runtime behaviour has changed.
+- [x] exact target package tree is locked;
+- [x] every current production source module has a destination;
+- [x] package ownership is explicit;
+- [x] `visualization` is framework-independent;
+- [x] NiceGUI-specific chart containers are presentation-only;
+- [x] state persistence has a dedicated package boundary;
+- [x] runtime lifecycle has a dedicated boundary;
+- [x] domain analytics package pattern is defined;
+- [x] page package pattern is defined;
+- [x] public barrel exports are intentionally small;
+- [x] dependency directions are testable;
+- [x] circular dependency risks are documented and resolved;
+- [x] compatibility shim rules are defined;
+- [x] no production code has moved yet;
+- [x] no runtime behaviour has changed.
 
 ## 19. Non-goals
 
