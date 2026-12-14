@@ -23,6 +23,7 @@ from pfetl_analytics_studio.data.catalog import (
     CatalogEntry,
     CatalogSnapshot,
     ColumnInfo,
+    CompatibilityDiagnostic,
     CompatibilityReport,
     CompatibilityStatus,
     DriftCheckResult,
@@ -32,6 +33,7 @@ from pfetl_analytics_studio.data.catalog import (
     SurfaceSpec,
     SurfaceUsageCategory,
     evaluate_profile_drift,
+    iter_classified_surfaces,
 )
 from pfetl_analytics_studio.data.control_plane import (
     ControlPlaneQueryPort,
@@ -72,6 +74,7 @@ __all__ = [
     "CatalogEntry",
     "CatalogSnapshot",
     "ColumnInfo",
+    "CompatibilityDiagnostic",
     "CompatibilityReport",
     "CompatibilityStatus",
     "ControlPlaneQueryPort",
@@ -102,6 +105,7 @@ __all__ = [
     "cleanup_old_exports",
     "create_temp_export_path",
     "evaluate_profile_drift",
+    "iter_classified_surfaces",
     "studio_export_dir",
     "validate_identifier",
     "write_rows_csv_file",
