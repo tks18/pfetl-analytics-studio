@@ -2,7 +2,7 @@
 
 Status: **Implementation specification**
 Batch: **3 - Overview and Household**
-Depends on: **Phase 22**
+Depends on: **Phase 23**
 Primary analytical question: **Where is household spending going, how essential is it, and what behaviour is changing?**
 Primary sources: **gold.cashflow_expense_breakdown, gold.cashflow_efficiency_analytics, gold.core_monthly_fact, relevant Silver transaction drills**
 
