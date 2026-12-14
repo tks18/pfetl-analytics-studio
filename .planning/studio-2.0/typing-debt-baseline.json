@@ -2,15 +2,15 @@
   "schema_version": 1,
   "scope": "src/pfetl_analytics_studio",
   "summary": {
-    "total_findings": 1073,
+    "total_findings": 1048,
     "by_category": {
       "approved_external_boundary": 12,
       "approved_framework_boundary": 1,
-      "legacy_debt": 1060
+      "legacy_debt": 1035
     },
     "by_kind": {
-      "any": 920,
-      "cast": 54,
+      "any": 900,
+      "cast": 49,
       "noqa": 66,
       "pylint_disable": 15,
       "pyright_ignore": 3,
@@ -1620,23 +1620,13 @@
     },
     {
       "file": "data/cache/query_cache.py",
-      "line": 115,
+      "line": 129,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
       "fingerprint": "65cd3e6b60e3517d"
-    },
-    {
-      "file": "data/cache/query_cache.py",
-      "line": 105,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 05",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
-      "fingerprint": "4f7aa0ffb5e1f6be"
     },
     {
       "file": "data/cache/query_cache.py",
@@ -1650,253 +1640,13 @@
     },
     {
       "file": "data/cache/query_cache.py",
-      "line": 115,
+      "line": 129,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 05",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 05.",
       "fingerprint": "71410c45d7f4dc78"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 893,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 06.",
-      "fingerprint": "6a6e0d95d0d4b8c2"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 854,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "587fc23703ce507d"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 872,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "e33b1afd04a3f45c"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 886,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "14883b1b950aa0a1"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 896,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "3d1d246e71e0d0f7"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 908,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "829dff93ed1d61f1"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 908,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "128449542cf2c534"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 925,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 06.",
-      "fingerprint": "d576dac9bd6cf2cc"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 926,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 06.",
-      "fingerprint": "be62bd119575f4d1"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 881,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 06.",
-      "fingerprint": "a7b78d49486cd69a"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 875,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "76807d5f303ef2cc"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 898,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "a622616bb95debfa"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 179,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "f780d9db529006a6"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 180,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "e21f84d281fbd78e"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 896,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "da3267d1c503c6d2"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 925,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "00db6fbb88cf40ae"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 926,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "82dfad6ca83fed3c"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 972,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "bcdfc7ce14540e7f"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 973,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "d3eb66fbeeb1846f"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 902,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 06.",
-      "fingerprint": "4307229e6515898f"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 1136,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "203394db51ca12ef"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 1426,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "392b9f94a265f35e"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 982,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "7315ec6eeb236d38"
-    },
-    {
-      "file": "data/catalog.py",
-      "line": 982,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 06",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 06.",
-      "fingerprint": "19a9cb66f94e53eb"
     },
     {
       "file": "data/control_plane/contracts.py",
