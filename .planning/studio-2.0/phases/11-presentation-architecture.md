@@ -291,3 +291,154 @@ Provide:
 Do not perform final visual styling or domain redesign.
 
 This phase builds the stage; later phases choreograph the performance.
+
+## 25. Exact page ownership model
+
+Each top-level workspace package must expose one route-level renderer.
+
+Example:
+
+~~~text
+presentation/pages/investments/
+├── __init__.py
+├── page.py
+├── overview.py
+├── performance.py
+├── lots.py
+├── realized.py
+├── evidence.py
+└── dialogs.py
+~~~
+
+The root `page.py` decides:
+
+- tab order,
+- route-level loading,
+- shared context strip,
+- global page actions.
+
+Tab modules decide their own sections.
+
+Dialogs/drawers may move to `dialogs.py` when reused by more than one tab.
+
+## 26. Page composition readability rule
+
+A mature page function should read as a high-level map.
+
+Preferred:
+
+~~~python
+render_workspace_header(...)
+render_kpi_strip(...)
+render_primary_analysis(...)
+render_risk_section(...)
+render_detail_table(...)
+~~~
+
+Avoid a single function containing:
+
+- SQL,
+- 20 inline `ui.row()` blocks,
+- chart dict construction,
+- event parsing,
+- table export logic.
+
+## 27. Presentation state model
+
+Define presentation-only states separately from analytical data.
+
+Examples:
+
+- active tab,
+- expanded chart,
+- selected drill item,
+- local visual selection.
+
+Do not store these inside analytical DTOs.
+
+Use application/session state only when state must survive route/page rebuilds.
+
+## 28. Standard section contract
+
+A section should have consistent metadata:
+
+- section ID,
+- title,
+- optional subtitle,
+- optional methodology/source action,
+- optional action controls,
+- content region.
+
+This can be a component/model rather than a heavy class.
+
+## 29. Loading orchestration handoff
+
+Phase 11 establishes structural hooks.
+
+Phase 18 owns the final loading/query orchestration.
+
+Therefore Phase 11 must avoid hard-coding a loading strategy that Phase 18 would have to remove.
+
+## 30. Table interaction contract
+
+Pages specify:
+
+- columns,
+- numeric alignment,
+- sort defaults,
+- row action,
+- page size/row limit,
+- export availability.
+
+Generic table component handles rendering.
+
+Pages must not use one-off HTML tables for analytical data unless the component genuinely cannot support the requirement.
+
+## 31. Dialog and drawer policy
+
+Use dialogs/drawers for:
+
+- detail drill,
+- evidence,
+- methodology,
+- configuration.
+
+Do not hide major analytical sections in dialogs merely to reduce visible density.
+
+## 32. Filter bar placement
+
+Global filters belong to the shared analytical toolbar/context.
+
+Domain-local filters belong within the page/tab section.
+
+A local filter must not silently mutate global filter state.
+
+## 33. Empty-state semantics
+
+Different empty conditions require different messages:
+
+- no profile,
+- no matching data,
+- unsupported dataset,
+- locked warehouse,
+- incompatible schema,
+- selected period has no observations.
+
+Do not collapse these into one generic "No data" component.
+
+## 34. Page migration acceptance template
+
+Every future page migration should prove:
+
+- old route works,
+- old analytical content accounted for,
+- loading/error/empty states explicit,
+- no DB imports,
+- no Plotly dicts,
+- page module responsibility reduced.
+
+## 35. Reference-page exit criteria
+
+The representative page chosen in this phase must be documented as the reference implementation for Phases 19+.
+
+Later page specs may intentionally diverge, but should explain why.
