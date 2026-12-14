@@ -360,7 +360,7 @@ pfetl_analytics_studio/
 └── runtime/
 ```
 
-The actual authoritative tree is locked by Phase 02.
+The authoritative locked package tree, migration matrix, ownership table, and import boundaries are defined in [target-package-architecture.md](target-package-architecture.md) (locked in Phase 02).
 
 ## 13. Programme delivery model
 
