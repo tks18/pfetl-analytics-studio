@@ -512,7 +512,38 @@ Create a Gate B report containing:
 - remaining compatibility shims,
 - known deferred items assigned to Phases 39-48.
 
-## 41. Acceptance criteria
+## 41. Interaction and drill contract
+
+Required typed interactions:
+- realized event -> realized detail and linked reconciliation/evidence,
+- reconciliation group -> reconciliation events and trade lineage,
+- evidence point -> observation metadata/provenance,
+- normalized-index point -> corresponding raw asset/benchmark observation,
+- imputed or closure-gap marker -> provenance detail.
+
+Selections remain local to the active subsection unless explicit navigation is invoked.
+
+Raw Plotly/NiceGUI event payloads are normalized through the Phase-17 interaction layer before any service call.
+
+## 42. Responsive layout
+
+Wide desktop:
+- realized P&L/tax views pair where useful,
+- reconciliation quantity/cost views pair,
+- evidence price/value/benchmark/FX views use two-column analytical rows,
+- event/evidence tables span full width.
+
+Standard laptop:
+- evidence charts stack whenever legends or provenance markers become cramped.
+
+Narrow layout:
+- all evidence and reconciliation visuals stack,
+- normalized-index and provenance views use taller heights,
+- tables scroll horizontally,
+- lineage opens as a full-height detail surface,
+- imputed/gap markers and completeness indicators remain visible.
+
+## 43. Acceptance criteria
 
 - [ ] realized KPI set implemented;
 - [ ] FY realized P&L implemented;
@@ -539,7 +570,7 @@ Create a Gate B report containing:
 - [ ] Gate B passes;
 - [ ] full quality gate passes.
 
-## 42. Completion evidence
+## 44. Completion evidence
 
 Provide:
 
@@ -552,7 +583,7 @@ Provide:
 - screenshots,
 - Gate B audit report.
 
-## 43. Non-goals
+## 45. Non-goals
 
 Do not reconstruct broker history, FIFO, market prices, benchmarks or FX inside Studio.
 
