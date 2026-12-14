@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.3.6](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.5...1.3.6) (2026-12-14)
+
+
+### Code Refactoring 🖌
+
+* **application:** extract context, session, routing, commands ([f7acc23](https://github.com/tks18/pfetl-analytics-studio/commit/f7acc23b66491b3d6db5cb668402e22d3033bc33))
+* **presentation:** extract shell components and page registry ([05f0bf6](https://github.com/tks18/pfetl-analytics-studio/commit/05f0bf680f15ef5288c4b9657dcfea6ef56ea7b6))
+* **runtime:** extract cli, server, tray, resources package ([5212470](https://github.com/tks18/pfetl-analytics-studio/commit/5212470c2a91832e3ac25115591edd869ae07f5f))
+
+
+### Tests 🧪
+
+* **shell:** add application, presentation, and boundary tests ([1271ccb](https://github.com/tks18/pfetl-analytics-studio/commit/1271ccb260a43d7bbfaa1432f2166862be64e581))
+* **structure:** organize root test modules into subpackages ([c86fefc](https://github.com/tks18/pfetl-analytics-studio/commit/c86fefc07f24037259c083af5b9c98624c8d68fa))
+
+
+### Others 🔧
+
+* **planning:** update typing baseline and phase 08 checklist ([e4850e8](https://github.com/tks18/pfetl-analytics-studio/commit/e4850e8825571bbe5d372954fc38eee396b88a46))
+* **quality:** enforce application boundary rule in audit ([de9400a](https://github.com/tks18/pfetl-analytics-studio/commit/de9400a059a21607e9e0dda7abf1ce3291935ad9))
+
 ### [1.3.5](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.4...1.3.5) (2026-12-14)
 
 
