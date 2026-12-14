@@ -1,116 +1,753 @@
-# Phase 01 — Engineering Constitution
+# Phase 01 - Engineering Constitution
 
-## Objective
+Status: **Implementation specification**  
+Batch: **1 - Engineering foundations**  
+Baseline: **pfetl-analytics-studio 1.2.4**  
+Core baseline: **personal-finance-etl 12.3.5**  
+Depends on: **Programme README only**  
+Produces contracts consumed by: **Phases 02-48**
 
-Establish the enforceable engineering constitution for Studio 2.0 before structural migration begins.
+## 1. Objective
 
-This phase does not redesign product functionality. It turns the programme principles in the anchor README into repository-level engineering rules that later phases must follow.
+Create the repository-level engineering constitution that every later Studio 2.0 phase must obey.
 
-## Dependencies
+This phase is not a generic standards exercise. It converts the programme principles into explicit implementation rules, measurable constraints, review criteria, and exception procedures. After this phase, later implementers must not decide for themselves what "good architecture", "proper typing", "thin page", "acceptable suppression", or "enterprise grade" means.
 
-None beyond the Studio 1.2.4 baseline and the programme README.
+The constitution must make those decisions once.
 
-## Current-state baseline
+## 2. Why this phase exists
 
-Studio already contains strong quality tooling and package ownership comments, but standards are distributed across Ruff, Mypy, Pyright, Pylint, module docstrings and convention.
+Studio 1.2.4 already has strong ingredients:
 
-Known issues include:
+- Ruff linting and formatting,
+- strict Mypy,
+- strict Pyright,
+- Pylint,
+- Pytest,
+- module/package ownership comments,
+- read-only data access,
+- typed analytical models,
+- semantic registries,
+- substantial regression tests.
 
-- structural Pylint suppressions in oversized modules,
-- dynamic typing used beyond unavoidable library boundaries,
-- inconsistent use of `Any`, `cast()` and suppressions,
-- no machine-enforced dependency-direction tests,
-- no explicit programme-wide definition of acceptable suppression,
-- no explicit visual/performance quality policy.
+The problem is that several important engineering expectations are currently implicit or inconsistently enforced.
 
-## Target state
+Examples from the baseline:
 
-Create one authoritative engineering-standard module/document set that defines:
+| Baseline issue | Why it matters |
+|---|---|
+| `pages/operations.py` disables `too-many-lines` | Structural debt is being suppressed rather than removed. |
+| Multiple page functions disable `too-many-statements` | Page composition has absorbed too many responsibilities. |
+| Several chart functions accept `Any` or `Sequence[Any]` | Input contracts are not machine-checkable. |
+| Report/Plotly boundaries use `dict[str, Any]` broadly | Dynamic-library uncertainty leaks into application code. |
+| `type: ignore` and Pyright ignores exist in internal call sites | Strict typing can be bypassed without a documented policy. |
+| No architecture-import test exists | Documented package boundaries can silently regress. |
+| No typing-debt gate exists | A "green" type checker can still hide weak contracts. |
+| Documentation auditor is not yet correctly wired to Studio | Document quality is not actually guaranteed. |
 
-- dependency direction,
-- package ownership,
-- SOLID/SRP/DRY/KISS/YAGNI expectations,
-- typing policy,
-- suppression policy,
-- naming rules,
+The constitution must prevent these patterns from reappearing during the redesign.
+
+## 3. Scope
+
+### 3.1 In scope
+
+This phase locks:
+
+- architectural dependency direction,
+- package ownership rules,
+- public API rules,
+- SOLID/SRP/DRY/KISS/YAGNI interpretation,
+- naming conventions,
 - module-size guidance,
-- documentation standards,
+- typing standards,
+- suppression policy,
 - exception-handling policy,
-- testing taxonomy,
-- quality-gate expectations,
-- definition of done for structural migrations.
+- documentation rules,
+- test-layer taxonomy,
+- refactor safety rules,
+- Core/Studio contract rules,
+- information-preservation requirements,
+- performance and UI quality expectations,
+- Definition of Done rules for later phases,
+- architecture amendment procedure.
 
-The constitution must be referenced by every later phase rather than duplicated.
+### 3.2 Out of scope
 
-## In scope
+Do not in this phase:
 
-- repository engineering standards,
-- allowed/forbidden dependency directions,
-- typing-debt policy,
-- suppression classification,
-- documentation ownership convention,
-- module/file naming guidance,
-- public API/export policy,
-- test-layer definitions,
-- migration safety principles,
-- information-preservation rule,
-- Core read-only invariant.
+- move production modules,
+- rename runtime packages,
+- rewrite pages,
+- introduce new metrics,
+- add visualizations,
+- change Core tables,
+- alter analytical semantics,
+- refactor state/catalog/semantic code,
+- redesign UI components.
 
-## Out of scope
+Those changes belong to later phases.
 
-- moving production modules,
-- redesigning pages,
-- changing analytics,
-- adding new chart types,
-- changing Core schemas.
+## 4. Required repository artifact
 
-## Required rules
+The implementation must create one authoritative engineering standards document under the Studio 2.0 planning root.
 
-### Dependency rules
+Recommended location:
 
-At minimum:
+```text
+.planning/studio-2.0/engineering-standards.md
+```
 
-- `data` may not import analytics, visualization or presentation.
-- `semantic` may not import presentation or open external stores.
-- `analytics` may not import NiceGUI/presentation.
-- visualization contracts/builders may not open databases.
-- presentation may consume application, analytics, semantic and visualization APIs but not raw data readers.
-- reports may consume analytics/semantic/visualization but may not directly recalculate Core financial truth.
+Do not scatter duplicate standards into:
 
-### Typing rules
+- README fragments,
+- multiple ADR files,
+- source-code comments,
+- separate linting documents.
 
-Internal code must not use `Any` merely to satisfy checkers. Remaining `Any` must be localized to documented external/dynamic boundaries.
+Source-code package docstrings should reference and implement the constitution, not redefine it.
 
-Internal `type: ignore`, `pyright: ignore` and structural Pylint disables are considered defects unless a phase explicitly documents a justified external limitation.
+## 5. Architectural principles
 
-### Documentation rules
+### 5.1 Core authority
 
-Package/module ownership must be clear. Public contracts require NumPy-style docstrings. Comments explain non-obvious reasoning and semantics.
+PFETL Core is authoritative for:
 
-### Migration rules
+- ingestion,
+- reconciliation,
+- accounting classification,
+- FIFO/lot math,
+- XIRR and benchmark methodology,
+- FX attribution,
+- tax classification and estimation,
+- wealth calculations,
+- FIRE calculations,
+- provenance,
+- authoritative analytical outputs.
 
-Refactor phases default to behaviour preservation. Functional/analytical changes are introduced only by phases that explicitly own them.
+Studio may:
 
-## Expected files
+- read Core outputs,
+- normalize them into typed view models,
+- calculate presentation-only deltas where semantics are already defined,
+- combine already-authoritative measures for display,
+- apply user-selected filters/periods,
+- create Studio-owned metadata.
 
-Phase implementation may introduce a repository engineering-standard document under the Studio 2.0 planning area and supporting quality-test fixtures later consumed by Phase 03.
+Studio must not:
 
-Do not create duplicate standards in multiple folders.
+- duplicate Core financial methodology,
+- create a competing tax engine,
+- create a competing portfolio-return engine,
+- mutate Core stores,
+- alter Core data simply because a visual wants a different shape.
 
-## Testing
+### 5.2 Read-only invariant
 
-This phase is documentation/governance-heavy. Tests are limited to verifying any added static configuration or standards parser if one is introduced.
+No module outside the data boundary may create direct DuckDB or Control Plane connections.
 
-## Acceptance criteria
+Forbidden example:
 
-- one authoritative engineering constitution exists,
-- dependency rules are explicit,
-- type/suppression policy is explicit,
-- documentation policy is explicit,
-- migration safety rules are explicit,
-- later phase documents can reference these rules without redefining them,
-- no production behaviour changes.
+```python
+# presentation/pages/investments.py
+duckdb.connect(...)
+```
 
-## Non-goals
+Required direction:
 
-This phase must not become a generic software-engineering handbook. Rules must be specific to PFETL Analytics Studio and directly enforceable by later phases.
+```text
+page
+  -> analytics service
+      -> typed query port
+          -> read-only adapter
+```
+
+### 5.3 Dependency direction
+
+The constitution must define the legal dependency graph.
+
+Target logical direction:
+
+```text
+runtime/presentation
+        |
+        v
+application
+        |
+        v
+analytics
+        |
+        v
+semantic
+        |
+        v
+data contracts/adapters
+```
+
+Visualization is consumed by presentation and reports:
+
+```text
+analytics DTOs
+      |
+      v
+visualization contracts
+      |
+      v
+visualization builders/adapters
+      |                 |
+      v                 v
+presentation         reports
+```
+
+### 5.4 Explicit forbidden imports
+
+At minimum the constitution must forbid:
+
+| Source layer | Forbidden imports |
+|---|---|
+| data | presentation, pages, NiceGUI, reports, analytics services |
+| semantic | NiceGUI, presentation, runtime server/tray |
+| analytics | NiceGUI, presentation pages, report exporters |
+| visualization contracts | NiceGUI, database readers, persistence |
+| visualization builders | database readers, persistence, application session |
+| presentation | direct DuckDB/SQLite readers |
+| persistence | presentation pages, visualization |
+| reports | direct Core mutation, independent financial methodology |
+
+Architecture tests introduced in Phase 03 must encode these rules.
+
+## 6. SOLID interpretation
+
+The constitution must explicitly avoid "SOLID theatre".
+
+### 6.1 SRP
+
+A module/class/function has one reason to change.
+
+Examples:
+
+- a page renderer should change because UX composition changes,
+- a query adapter should change because a query/projection changes,
+- a chart builder should change because visualization semantics change,
+- a metric declaration should change because semantic metadata changes.
+
+A module that changes for all four reasons violates SRP.
+
+### 6.2 OCP
+
+Use extension points only where repeated additions are expected.
+
+Good candidates:
+
+- metric registries,
+- dataset registries,
+- visualization pattern registries,
+- report block registries.
+
+Do not add plugin interfaces to code that has one stable implementation.
+
+### 6.3 LSP
+
+Protocols/implementations must preserve behavioural contracts.
+
+Example:
+
+A `DuckDBQueryPort` implementation cannot silently return mutable shared state if tests/fakes return immutable results.
+
+### 6.4 ISP
+
+Consumers receive the smallest interface they require.
+
+Example:
+
+A period resolver should not require a full `DuckDBReader` if it only needs:
+
+- `table_exists`,
+- `fetch_one`,
+- `fetch_all`.
+
+### 6.5 DIP
+
+Higher-level analytical services depend on protocols/contracts, not concrete DB or UI classes.
+
+## 7. DRY interpretation
+
+DRY applies to **knowledge**, not every repeated line.
+
+Must be centralized when repeated:
+
+- semantic metric meaning,
+- financial formatting rules,
+- period comparison logic,
+- common loading/error behaviour,
+- common chart container behaviour,
+- query capability contracts,
+- typed JSON representation.
+
+May remain duplicated when it improves clarity:
+
+- small one-off layout fragments,
+- simple explicit transformations with different domain meaning,
+- test setup where abstraction would obscure intent.
+
+The constitution must prohibit "helper extraction only because two lines look similar".
+
+## 8. Naming standards
+
+### 8.1 Packages
+
+- lower snake case,
+- nouns/domains,
+- stable names,
+- no "utils" package as a dumping ground.
+
+Allowed examples:
+
+```text
+analytics/investments/performance/
+visualization/primitives/
+presentation/components/
+```
+
+Avoid:
+
+```text
+helpers/
+common_utils/
+misc/
+stuff/
+```
+
+unless ownership is truly generic and documented.
+
+### 8.2 Modules
+
+Prefer role names within a domain:
+
+```text
+models.py
+contracts.py
+queries.py
+service.py
+selectors.py
+repository.py
+adapters.py
+builders.py
+formatting.py
+```
+
+Avoid compound names that indicate package flattening:
+
+```text
+household_budget_cashflow_query_helpers.py
+```
+
+### 8.3 Classes
+
+Class names must express responsibility:
+
+```text
+InvestmentPerformanceService
+ReportRunRepository
+CatalogCompatibilityEvaluator
+```
+
+Avoid:
+
+```text
+Manager
+Helper
+Processor
+Engine
+```
+
+unless the domain meaning is explicit.
+
+### 8.4 Functions
+
+Functions use verb phrases:
+
+```text
+resolve_period
+query_portfolio_history
+build_allocation_figure
+map_tax_summary_row
+```
+
+### 8.5 IDs
+
+Machine-readable IDs use lowercase snake case and are stable once public:
+
+```text
+portfolio_xirr
+market_net_worth
+tax_estimate_complete
+```
+
+## 9. Module-size and complexity policy
+
+The following are review thresholds, not arbitrary hard limits:
+
+| Size | Policy |
+|---:|---|
+| < 500 lines | Normal |
+| 500-900 | Review responsibility cohesion |
+| 900-1,200 | Decomposition expected unless justified |
+| > 1,200 | Must be decomposed or receive explicit architecture exception |
+
+Pylint `too-many-lines` must not be globally disabled.
+
+Function complexity guidance:
+
+- orchestration functions should generally remain readable in one screenful of logical sections,
+- `too-many-statements` should trigger decomposition review,
+- long functions may remain when a linear declarative specification is clearer than fragmentation, but require justification.
+
+## 10. Typing policy
+
+### 10.1 Core rule
+
+Type-checker success is not enough.
+
+Types must express the real contract.
+
+### 10.2 `Any`
+
+`Any` is allowed only at unavoidable dynamic boundaries.
+
+Approved categories:
+
+1. third-party library with unusable/incomplete typing,
+2. unvalidated raw external payload before parsing,
+3. framework callback boundary where the framework does not provide concrete types.
+
+`Any` is prohibited by default in:
+
+- semantic contracts,
+- analytics DTOs,
+- analytics service public methods,
+- visualization contracts,
+- page view models,
+- persistence records.
+
+### 10.3 `object`
+
+Use `object` when the value is unknown and must be narrowed before use.
+
+### 10.4 `cast()`
+
+Allowed only when:
+
+- runtime type is guaranteed elsewhere,
+- checker cannot infer that guarantee,
+- the cast is local,
+- the reason is obvious or documented.
+
+Forbidden:
+
+```python
+value = cast(ExpectedType, arbitrary_value)
+```
+
+when no runtime guarantee exists.
+
+### 10.5 Suppressions
+
+Every suppression belongs to one category:
+
+| Category | Meaning | Policy |
+|---|---|---|
+| A | missing third-party typing | allowed only at adapter/import boundary |
+| B | dynamic framework API mismatch | localized, justified, tracked |
+| C | internal contract mismatch | forbidden |
+
+Examples:
+
+Allowed candidate:
+
+```python
+import xlsxwriter  # type: ignore[import-untyped]
+```
+
+Not allowed:
+
+```python
+service(profile)  # type: ignore[arg-type]
+```
+
+The latter must be solved by narrowing the profile contract.
+
+### 10.6 Protocols
+
+Prefer Protocols for read-only structural consumption.
+
+Example:
+
+```python
+class PortfolioReturnPoint(Protocol):
+    date: date
+    xirr: float | None
+    benchmark_xirr: float | None
+```
+
+Chart builders should consume the smallest useful protocol rather than entire domain objects when reuse is intended.
+
+## 11. Exception-handling policy
+
+### 11.1 Typed lower layers
+
+Data and analytical layers should raise known typed exceptions for expected failure modes.
+
+### 11.2 Broad exception barriers
+
+`except Exception` is acceptable only at:
+
+- top-level UI fault barriers,
+- runtime process boundaries,
+- external-library cleanup boundaries.
+
+It must not be used to avoid understanding expected domain failures.
+
+### 11.3 User-facing conversion
+
+Presentation converts technical failures into typed UI states:
+
+- unavailable,
+- locked,
+- incompatible,
+- failed,
+- partial.
+
+Do not swallow errors and leave empty UI.
+
+## 12. Documentation standards
+
+### 12.1 Package docstrings
+
+Every package `__init__.py` must define:
+
+```text
+Owns
+----
+...
+
+Does not own
+------------
+...
+```
+
+### 12.2 Module docstrings
+
+Every non-trivial module documents:
+
+- purpose,
+- ownership,
+- exclusions where boundary-sensitive.
+
+### 12.3 Public API docstrings
+
+NumPy style.
+
+Required for:
+
+- public classes,
+- public functions,
+- public methods,
+- protocol members where semantics are non-obvious.
+
+### 12.4 Comments
+
+Comments must explain why.
+
+Good:
+
+```python
+# XIRR is non-additive. Preserve the latest valid portfolio observation
+# rather than averaging monthly percentages.
+```
+
+Bad:
+
+```python
+# Loop over rows.
+```
+
+## 13. Public API and barrel-export policy
+
+Massive `__init__.py` export surfaces are prohibited.
+
+A package may re-export:
+
+- primary public service,
+- primary public models,
+- stable registry contract.
+
+It should not re-export every internal chart, query helper or DTO.
+
+Explicit domain imports are preferred.
+
+## 14. Refactor safety policy
+
+Structural phases follow this sequence:
+
+1. characterize existing behaviour with tests,
+2. create target package/contracts,
+3. migrate one responsibility at a time,
+4. preserve compatibility only where required,
+5. remove temporary shim,
+6. run full quality gate,
+7. confirm no user-visible behaviour change unless phase explicitly owns one.
+
+No "move and redesign everything simultaneously" migrations.
+
+## 15. Information-preservation policy
+
+For product-facing phases, every existing useful analytical element must be classified as:
+
+- retain,
+- improve,
+- merge,
+- supersede,
+- remove as duplicate/non-useful.
+
+Any `supersede` or `remove` decision requires:
+
+- old analytical question,
+- old data source,
+- replacement,
+- proof that information is preserved or intentionally retired.
+
+## 16. Performance policy
+
+New analytical richness must not create uncontrolled query growth.
+
+Every later page/domain phase must document:
+
+- primary query surfaces,
+- expected query count or query groups,
+- cache usage,
+- lazy-loading boundaries,
+- table row limits,
+- heavy-render conditions.
+
+## 17. UI/UX quality policy
+
+Later UI phases must preserve these standards:
+
+- no silent empty space for failed data,
+- semantic color use,
+- consistent loading/empty/error/locked states,
+- responsive desktop-first layout,
+- readable dense analytics,
+- progressive disclosure instead of information deletion,
+- deterministic drill behaviour,
+- tooltip content specified as data contract.
+
+## 18. Testing taxonomy
+
+The constitution must define these layers:
+
+| Test layer | Purpose |
+|---|---|
+| Unit | deterministic helper/model behaviour |
+| Contract | typed ports, registry invariants, adapters |
+| Query | SQL projections and null handling |
+| Semantic | metric/dataset/filter/period meaning |
+| Analytical invariant | reconciliation and financial display invariants |
+| Component | UI/visual component behaviour |
+| Page smoke | route/workspace rendering |
+| Architecture | forbidden dependency enforcement |
+| Typing debt | Any/suppression policy |
+| Visual regression | representative rendered views |
+| Performance | query/render budgets |
+| Integration | cross-layer behaviour |
+| Export | PDF/PPTX/XLSX/CSV/static parity |
+
+## 19. Architecture amendment process
+
+After Phase 02, shared architecture is stable.
+
+A later phase may amend it only when:
+
+1. the existing contract demonstrably prevents correct implementation,
+2. the phase explicitly documents the limitation,
+3. the change includes migration impact,
+4. architecture tests are updated,
+5. all dependent docs/code are reconciled.
+
+No ad-hoc package creation.
+
+## 20. Files expected to change
+
+Primary:
+
+```text
+.planning/studio-2.0/engineering-standards.md
+.planning/studio-2.0/README.md   # only if cross-reference/index needs adjustment
+```
+
+Optional only if needed to support machine-readable standards:
+
+```text
+tests/architecture/
+scripts/
+```
+
+Actual enforcement belongs primarily to Phase 03.
+
+## 21. Verification checklist
+
+The implementer must demonstrate:
+
+- standards document exists,
+- no duplicated competing standards document exists,
+- dependency matrix is explicit,
+- Any/suppression rules are explicit,
+- module-size rules are explicit,
+- documentation rules are explicit,
+- Core authority rules are explicit,
+- refactor safety sequence is explicit,
+- architecture amendment process is explicit,
+- test taxonomy is explicit.
+
+## 22. Acceptance criteria
+
+Phase 01 is complete only when all are true:
+
+- [ ] one authoritative engineering constitution exists;
+- [ ] Core/Studio ownership is unambiguous;
+- [ ] dependency direction and forbidden imports are listed;
+- [ ] SOLID/SRP/DRY/KISS/YAGNI interpretation is Studio-specific;
+- [ ] typing rules distinguish legitimate boundaries from internal debt;
+- [ ] suppression categories A/B/C are defined;
+- [ ] module-size/complexity guidance is defined;
+- [ ] exception-handling rules are defined;
+- [ ] documentation standards are defined;
+- [ ] public API/barrel export rules are defined;
+- [ ] refactor safety procedure is defined;
+- [ ] information-preservation rule is defined;
+- [ ] performance expectations are defined;
+- [ ] UI/UX quality expectations are defined;
+- [ ] test taxonomy is defined;
+- [ ] architecture amendment process is defined;
+- [ ] no production behaviour has changed.
+
+## 23. Non-goals
+
+This phase does not:
+
+- solve existing debt,
+- move modules,
+- rewrite tooling,
+- redesign visuals,
+- add metrics.
+
+It defines the rules that make those later changes consistent.
+
+## 24. Completion evidence
+
+The phase PR/review must contain:
+
+- link/path to the constitution,
+- checklist confirming every section above exists,
+- explicit statement that no runtime code behaviour changed,
+- reviewer confirmation that later phase docs can reference the constitution without inventing missing standards.
