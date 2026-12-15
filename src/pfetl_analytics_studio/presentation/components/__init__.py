@@ -2,11 +2,13 @@
 
 Owns
 ----
-- Standardized six-state views (`loading`, `empty`, `unavailable`, `locked`, `incompatible`,
-  `failed`) and semantically distinct `EmptyStateReason` messages.
-- Workspace/section header and provenance strip primitives (`headers`).
-- Chart panel and bounded table wrappers (`charts`, `tables`).
-- NiceGUI event payload narrowing (`events`) and async section loading (`async_loader`).
+- Typed view models (`KpiViewModel`, `ComparisonViewModel`, `InsightItem`,
+  `ChartPanelModel`, `MethodologyInfo`, `ProvenanceSummary`).
+- Standardized KPI cards, comparison cards, KPI/insight strips (`cards`).
+- Chart panels and semantic chart grids (`charts`).
+- Bounded tables and table panels (`tables`), filter bars (`filters`), dialogs (`dialogs`).
+- Six-state lifecycle views (`states`), headers/disclosures (`headers`), event narrowing
+  (`events`), and async loading hooks (`async_loader`).
 
 Does not own
 ------------
@@ -19,7 +21,22 @@ from pfetl_analytics_studio.presentation.components.async_loader import (
     AsyncSectionStatus,
     run_async_section,
 )
-from pfetl_analytics_studio.presentation.components.charts import chart_panel, render_figure_spec
+from pfetl_analytics_studio.presentation.components.cards import (
+    BadgeTone,
+    kpi_card,
+    render_comparison_kpi_card,
+    render_insight_strip,
+    render_kpi_card,
+    render_kpi_strip,
+    status_badge,
+)
+from pfetl_analytics_studio.presentation.components.charts import (
+    chart_panel,
+    render_chart_grid,
+    render_chart_panel,
+    render_figure_spec,
+)
+from pfetl_analytics_studio.presentation.components.dialogs import render_detail_dialog
 from pfetl_analytics_studio.presentation.components.events import (
     extract_event_value,
     extract_row_payload,
@@ -27,14 +44,30 @@ from pfetl_analytics_studio.presentation.components.events import (
     extract_tab_id,
     extract_text_value,
 )
+from pfetl_analytics_studio.presentation.components.filters import (
+    FilterBarSpec,
+    FilterChoiceSpec,
+    render_filter_bar,
+)
 from pfetl_analytics_studio.presentation.components.headers import (
-    BadgeTone,
     SectionMeta,
-    kpi_card,
+    render_methodology_disclosure,
+    render_provenance_bar,
     render_provenance_strip,
     render_section_header,
     render_workspace_header,
-    status_badge,
+)
+from pfetl_analytics_studio.presentation.components.models import (
+    ChartGridLayout,
+    ChartHeightRole,
+    ChartPanelModel,
+    ComparisonViewModel,
+    ComponentDensity,
+    InsightItem,
+    KpiViewModel,
+    MethodologyInfo,
+    ProvenanceSummary,
+    VisualActionKind,
 )
 from pfetl_analytics_studio.presentation.components.states import (
     EmptyStateReason,
@@ -51,16 +84,29 @@ from pfetl_analytics_studio.presentation.components.tables import (
     TableColumnSpec,
     TableConfig,
     render_data_table,
+    render_table_panel,
 )
 
 __all__ = [
     "AsyncSectionStatus",
     "BadgeTone",
+    "ChartGridLayout",
+    "ChartHeightRole",
+    "ChartPanelModel",
+    "ComparisonViewModel",
+    "ComponentDensity",
     "EmptyStateReason",
+    "FilterBarSpec",
+    "FilterChoiceSpec",
+    "InsightItem",
+    "KpiViewModel",
+    "MethodologyInfo",
     "PageStateKind",
+    "ProvenanceSummary",
     "SectionMeta",
     "TableColumnSpec",
     "TableConfig",
+    "VisualActionKind",
     "chart_panel",
     "empty_state_panel",
     "error_state_panel",
@@ -73,11 +119,22 @@ __all__ = [
     "kpi_card",
     "loading_state_card",
     "locked_state_panel",
+    "render_chart_grid",
+    "render_chart_panel",
+    "render_comparison_kpi_card",
     "render_data_table",
+    "render_detail_dialog",
     "render_figure_spec",
+    "render_filter_bar",
+    "render_insight_strip",
+    "render_kpi_card",
+    "render_kpi_strip",
+    "render_methodology_disclosure",
+    "render_provenance_bar",
     "render_provenance_strip",
     "render_section_header",
     "render_state_view",
+    "render_table_panel",
     "render_workspace_header",
     "run_async_section",
     "status_badge",
