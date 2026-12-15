@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.5.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.0...1.5.1) (2026-12-15)
+
+
+### Reverts ◀
+
+* **analytics:** restore 1.2.4 analytics modules ([bfbcea2](https://github.com/tks18/pfetl-analytics-studio/commit/bfbcea2ab056673fd82a3de3707e7f1ad2203a9b))
+* **app:** restore 1.2.4 core app, persistence, runtime, and reports ([940bc9c](https://github.com/tks18/pfetl-analytics-studio/commit/940bc9c9f290a58424c91b986fb22312b91e128b))
+* **data,semantic:** restore 1.2.4 data, catalog, and semantic layers ([2bc30ba](https://github.com/tks18/pfetl-analytics-studio/commit/2bc30ba2ccfca63316910ce8f04b8f3e39ba8db5))
+* **tests:** restore 1.2.4 test suite keeping scripts tests ([623ba3a](https://github.com/tks18/pfetl-analytics-studio/commit/623ba3ac1a6c81e90499dd98a73116a12abacecc))
+* **ui,pages:** restore 1.2.4 UI, charts, and page modules ([4ecb96a](https://github.com/tks18/pfetl-analytics-studio/commit/4ecb96af45bb7b5f24aae471a976f78f35379ae7))
+
+
+### Others 🔧
+
+* **planning:** remove Gate A report from planning ([21c720f](https://github.com/tks18/pfetl-analytics-studio/commit/21c720f911381b43d0e8cc589cf5369d710152b1))
+* **scripts:** remove studio-2.0 audit gates from quality_gate ([76d1b34](https://github.com/tks18/pfetl-analytics-studio/commit/76d1b343705928916e90168216b22724ad8dadb2))
+
 ## [1.5.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.9...1.5.0) (2026-12-15)
 
 
