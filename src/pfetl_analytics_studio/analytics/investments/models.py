@@ -18,7 +18,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from pfetl_analytics_studio.analytics.overview_models import OverviewKPI, OverviewRunHealth
+from pfetl_analytics_studio.analytics.shared import OverviewKPI, OverviewRunHealth
 
 
 class AllocationDimension(StrEnum):

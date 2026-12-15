@@ -18,14 +18,25 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pfetl_analytics_studio.analytics.investments_evidence_queries import (
-    build_realized_recon_kpis,
+from pfetl_analytics_studio.analytics.investments.allocation.queries import (
+    build_investment_kpis,
+    query_allocation,
+    query_instrument_detail,
+    query_portfolio_header,
+    query_portfolio_holdings,
+)
+from pfetl_analytics_studio.analytics.investments.evidence.queries import (
     query_market_evidence,
-    query_realized_events,
-    query_reconciliation_events,
     query_trace_lineage,
 )
-from pfetl_analytics_studio.analytics.investments_models import (
+from pfetl_analytics_studio.analytics.investments.lots.queries import (
+    query_lot_detail,
+    query_lot_rows,
+    query_lot_summary_and_kpis,
+    resolve_lot_closing_date,
+    stream_lot_rows,
+)
+from pfetl_analytics_studio.analytics.investments.models import (
     AllocationDimension,
     AllocationSnapshot,
     InstrumentDetailSnapshot,
@@ -39,24 +50,22 @@ from pfetl_analytics_studio.analytics.investments_models import (
     RealizedReconciliationSnapshot,
     TradeLineageTrace,
 )
-from pfetl_analytics_studio.analytics.investments_queries import (
-    build_investment_kpis,
+from pfetl_analytics_studio.analytics.investments.performance.queries import (
     build_performance_kpis,
-    query_allocation,
-    query_fx_exposure,
-    query_instrument_detail,
-    query_lot_detail,
-    query_lot_rows,
-    query_lot_summary_and_kpis,
-    query_portfolio_header,
-    query_portfolio_holdings,
     query_portfolio_performance_history,
-    resolve_lot_closing_date,
-    stream_lot_rows,
+)
+from pfetl_analytics_studio.analytics.investments.realized.queries import (
+    build_realized_recon_kpis,
+    query_realized_events,
+    query_reconciliation_events,
+)
+from pfetl_analytics_studio.analytics.investments.risk.queries import (
+    query_fx_exposure,
 )
 from pfetl_analytics_studio.analytics.overview import OverviewService
-from pfetl_analytics_studio.analytics.overview_models import as_date, as_float
-from pfetl_analytics_studio.analytics.overview_queries import (
+from pfetl_analytics_studio.analytics.shared import (
+    as_date,
+    as_float,
     enrich_meta_counts,
     reset_catalog_snapshot,
     use_catalog_snapshot,
