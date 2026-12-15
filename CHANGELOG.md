@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.4.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.7...1.4.0) (2026-12-15)
+
+
+### Bug Fixes 🛠
+
+* **scripts:** emit dynamic test metrics and inactive gate status ([16c6b21](https://github.com/tks18/pfetl-analytics-studio/commit/16c6b21b7bd2318a73a93836b5cea8f731f8ba2c))
+
+
+### Features 🔥
+
+* **releases:** add alpha/beta/rc prerelease and promote workflows ([e74fbf1](https://github.com/tks18/pfetl-analytics-studio/commit/e74fbf1fc2240fc2b206bde97698f61d5503cbac))
+* **scripts:** add project-agnostic repo discovery configuration ([c945c58](https://github.com/tks18/pfetl-analytics-studio/commit/c945c58caded0bd5edc650c81922c4990db7ad1e))
+
+
+### CI 🛠
+
+* **hooks:** update git hooks and pypi workflow to audit:fast/full ([4aa4f7d](https://github.com/tks18/pfetl-analytics-studio/commit/4aa4f7d3003e3805ec32b7c4072735cfb14dc594))
+
+
+### Tests 🧪
+
+* **scripts:** add portability, metrics, and prerelease tests ([315a990](https://github.com/tks18/pfetl-analytics-studio/commit/315a990704a3447dfb10029f2d427b8d9a242241))
+
 ### [1.3.7](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.6...1.3.7) (2026-12-15)
 
 
