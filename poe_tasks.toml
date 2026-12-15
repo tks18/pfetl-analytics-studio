@@ -1,11 +1,10 @@
 # Poe the Poet Task Runner Configuration
-# Repository: pfetl-analytics-studio
 # Standalone Task Definitions & Orchestration
 # Documentation: https://poethepoet.natn.io/index.html
 
 [tasks]
 
-dev = { cmd = "uv run python -c \"from scripts.tasks import dev; dev()\"", help = "Run PFETL Analytics Studio development server" }
+dev = { cmd = "uv run python -c \"from scripts.tasks import dev; dev()\"", help = "Run development server" }
 build = { cmd = "uv run python -c \"from scripts.tasks import build; build()\"", help = "Build standalone production binary using PyInstaller" }
 
 # GitHub Release Management
@@ -16,26 +15,41 @@ build = { cmd = "uv run python -c \"from scripts.tasks import build; build()\"",
 "release:latest:draft" = { cmd = "uv run python -c \"from scripts.tasks import release_latest_draft; release_latest_draft()\"", help = "Publish latest version as a GitHub draft release" }
 "release:all" = { cmd = "uv run python -c \"from scripts.tasks import release_all; release_all()\"", help = "Publish all unreleased tags interactively to GitHub" }
 "release:all:draft" = { cmd = "uv run python -c \"from scripts.tasks import release_all_draft; release_all_draft()\"", help = "Publish all unreleased tags as GitHub drafts" }
-"release:pipeline" = { cmd = "uv run python -c \"from scripts.tasks import release_pipeline; release_pipeline()\"", help = "Execute full post-release pipeline: git push (triggers audit) -> create PR -> draft release -> PyPI publish" }
-"pypi:publish" = { cmd = "uv run python -c \"from scripts.tasks import publish_pypi; sys.exit(publish_pypi())\"", help = "Build and publish package to PyPI using token from .env" }
+"release:prerelease" = { cmd = "uv run python -c \"from scripts.tasks import release_prerelease; release_prerelease()\"", help = "Publish latest prerelease (alpha/beta/rc) from CHANGELOG.md" }
+"release:prerelease:draft" = { cmd = "uv run python -c \"from scripts.tasks import release_prerelease_draft; release_prerelease_draft()\"", help = "Publish latest prerelease entry as a GitHub draft" }
+"release:promote" = { cmd = "uv run python -c \"from scripts.tasks import release_promote; release_promote()\"", help = "Promote a prerelease to a final GA release (pass --promote VERSION ...)" }
+"release:pipeline" = { cmd = "uv run python -c \"from scripts.tasks import release_pipeline; release_pipeline()\"", help = "Execute full post-release pipeline: git push -> create PR -> draft release" }
+"release:pipeline:prerelease" = { cmd = "uv run python -c \"from scripts.tasks import release_prerelease_pipeline; release_prerelease_pipeline()\"", help = "Execute post-release pipeline for prereleases: git push -> PR -> prerelease draft" }
+"pypi:publish" = { cmd = "uv run python -c \"from scripts.tasks import publish_pypi; import sys; sys.exit(publish_pypi())\"", help = "Build and publish package to PyPI using token from .env" }
 
 # GitHub Pull Request Management
 "pr:preview" = { cmd = "uv run python -c \"from scripts.tasks import pr_preview; pr_preview()\"", help = "Preview PR title, changelog, and attached Quality Gate certification table" }
-"pr:create" = { cmd = "uv run python -c \"from scripts.tasks import pr_create; pr_create()\"", help = "Create or update PR from dev into master with Quality Gate certification" }
+"pr:create" = { cmd = "uv run python -c \"from scripts.tasks import pr_create; pr_create()\"", help = "Create or update PR into base branch with Quality Gate certification" }
 
-# Quality Gate & Diagnostics Tasks
-audit = { cmd = "uv run python -c \"from scripts.tasks import audit; audit()\"", help = "Run Full Quality Gate (Ruff, Mypy, Docs, Arch, Typing, Pyright, Pylint, Pytest)" }
-audit-fast = { cmd = "uv run python -c \"from scripts.tasks import audit_fast; audit_fast()\"", help = "Run Fast Quality Gate (Ruff, Mypy, Doc Audit, Architecture Audit, Typing-Debt Audit)" }
-"audit-fast:fix" = { cmd = "uv run python -c \"from scripts.tasks import audit_fast_fix; audit_fast_fix()\"", help = "Run Fast Quality Gate with automatic Ruff lint and format fixing" }
-audit-full = { cmd = "uv run python -c \"from scripts.tasks import audit_full; audit_full()\"", help = "Run Full Quality Gate (all active engines + inactive future gate status)" }
-audit-csv = { cmd = "uv run python -c \"from scripts.tasks import audit_csv; audit_csv()\"", help = "Run Full Quality Gate and export structured CSV report" }
-audit-json = { cmd = "uv run python -c \"from scripts.tasks import audit_json; audit_json()\"", help = "Run Full Quality Gate and export structured JSON report" }
-audit-docs = { cmd = "uv run python scripts/audit_documentation.py", help = "Run AST-level documentation compliance auditor" }
-audit-arch = { cmd = "uv run python scripts/audit_architecture.py", help = "Run AST-level architecture import boundary auditor" }
-audit-typing = { cmd = "uv run python scripts/audit_typing_debt.py", help = "Run incremental typing-debt and suppression auditor" }
+# Quality Gate & Diagnostics Tasks (canonical colon-namespaced)
+audit = { cmd = "uv run python -c \"from scripts.tasks import audit; audit()\"", help = "Run Quality Gate (supports CLI flags)" }
+"audit:fast" = { cmd = "uv run python -c \"from scripts.tasks import audit_fast; audit_fast()\"", help = "Run Fast Quality Gate (Ruff, Mypy, Doc, Arch, Typing)" }
+"audit:fix" = { cmd = "uv run python -c \"from scripts.tasks import audit_fast_fix; audit_fast_fix()\"", help = "Run Fast Quality Gate with automatic Ruff lint and format fixing" }
+"audit:full" = { cmd = "uv run python -c \"from scripts.tasks import audit_full; audit_full()\"", help = "Run Full Quality Gate (all active engines + reports)" }
+"audit:csv" = { cmd = "uv run python -c \"from scripts.tasks import audit_csv; audit_csv()\"", help = "Run Full Quality Gate and export structured CSV report" }
+"audit:json" = { cmd = "uv run python -c \"from scripts.tasks import audit_json; audit_json()\"", help = "Run Full Quality Gate and export structured JSON report" }
+"audit:docs" = { cmd = "uv run python scripts/audit_documentation.py", help = "Run AST-level documentation compliance auditor" }
+"audit:arch" = { cmd = "uv run python scripts/audit_architecture.py", help = "Run AST-level architecture import boundary auditor" }
+"audit:typing" = { cmd = "uv run python scripts/audit_typing_debt.py", help = "Run incremental typing-debt and suppression auditor" }
+
+# Backward-compatible hyphenated aliases
+audit-fast = { ref = "audit:fast" }
+"audit-fast:fix" = { ref = "audit:fix" }
+audit-full = { ref = "audit:full" }
+audit-csv = { ref = "audit:csv" }
+audit-json = { ref = "audit:json" }
+audit-docs = { ref = "audit:docs" }
+audit-arch = { ref = "audit:arch" }
+audit-typing = { ref = "audit:typing" }
 
 # Git Hooks Orchestration
-install-hooks = { cmd = "uv run python -c \"from scripts.tasks import install_hooks; install_hooks()\"", help = "Install Git pre-commit and pre-push quality hooks" }
+"hooks:install" = { cmd = "uv run python -c \"from scripts.tasks import install_hooks; install_hooks()\"", help = "Install Git pre-commit and pre-push quality hooks" }
+install-hooks = { ref = "hooks:install" }
 
 # Automated Conventional Commits
 commit = { cmd = "uv run python -c \"from scripts.tasks import commit; commit()\"", help = "Run automated Conventional Commit tool (supports flags: -i/--interactive, --run, --dry-run, --map, --file)" }
@@ -46,5 +60,3 @@ commit = { cmd = "uv run python -c \"from scripts.tasks import commit; commit()\
 "commit:overrides" = { cmd = "uv run python -c \"from scripts.tasks import commit_overrides; commit_overrides()\"", help = "Execute automated commits directly using .commit_overrides.json" }
 "commit:overrides:preview" = { cmd = "uv run python -c \"from scripts.tasks import commit_overrides_preview; commit_overrides_preview()\"", help = "Preview automated commits using .commit_overrides.json without staging (dry-run)" }
 "commit:overrides:only" = { cmd = "uv run python -c \"from scripts.tasks import commit_overrides_only; commit_overrides_only()\"", help = "Execute commits ONLY for files explicitly defined in .commit_overrides.json" }
-
-

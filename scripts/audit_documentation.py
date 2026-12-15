@@ -24,7 +24,13 @@ if hasattr(sys.stdout, "reconfigure"):
     if callable(reconfigure_fn):
         reconfigure_fn(encoding="utf-8")
 
-SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "pfetl_analytics_studio"
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._repo_config import discover_repo
+
+_REPO_CFG = discover_repo()
+SRC_ROOT = _REPO_CFG.src_root
 
 
 @dataclass

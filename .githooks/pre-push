@@ -1,9 +1,8 @@
 #!/usr/bin/env sh
-# Personal Finance ETL - Pre-Push Quality Gate (Full Tier)
-# Runs Ruff, Format, Mypy, Pyright, Pylint, and Pytest before pushing.
+# pfetl-analytics-studio - Pre-Push Quality Gate (Full Tier)
 echo "[Quality Gate] Running Pre-Push Full Verification..."
 
-uv run poe audit-full
+uv run poe audit:full
 EXIT_CODE=$?
 
 if [ $EXIT_CODE -ne 0 ]; then

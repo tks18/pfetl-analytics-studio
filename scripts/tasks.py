@@ -4,6 +4,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._repo_config import discover_repo
 from scripts.create_pr import main as create_pr_main
 from scripts.create_releases import run_release_cli
 
@@ -11,11 +15,9 @@ from scripts.create_releases import run_release_cli
 def dev() -> None:
     """Run the application with hot-reloading using tkreload."""
     print("Starting development server with tkreload...")
-    target = (
-        "main.py"
-        if os.path.exists("main.py")
-        else os.path.join("src", "pfetl_analytics_studio", "__main__.py")
-    )
+    repo_cfg = discover_repo()
+    pkg_main = repo_cfg.src_root / "__main__.py"
+    target = "main.py" if os.path.exists("main.py") else str(pkg_main)
     sys.exit(subprocess.call(["tkreload", target]))
 
 
@@ -57,6 +59,21 @@ def release_all():
 def release_all_draft():
     """Publish all unreleased historical tags as drafts to GitHub."""
     sys.exit(run_release_cli(["--run", "--draft"]))
+
+
+def release_prerelease():
+    """Publish the latest prerelease (alpha/beta/rc) entry from CHANGELOG.md."""
+    sys.exit(run_release_cli(["--latest", "--channel", "prerelease", "--prerelease", "--run"]))
+
+
+def release_prerelease_draft():
+    """Publish the latest prerelease entry as a draft GitHub Release."""
+    sys.exit(run_release_cli(["--latest", "--channel", "prerelease", "--prerelease", "--run", "--draft"]))
+
+
+def release_promote():
+    """Promote a prerelease into a final GA release (pass --promote VERSION ...)."""
+    sys.exit(run_release_cli(sys.argv[1:]))
 
 
 def audit():
@@ -278,23 +295,32 @@ def publish_pypi(repo_dir: Path | None = None) -> int:
     return 0
 
 
-def release_pipeline():
+def release_pipeline(*, prerelease: bool = False):
     """Execute post-tag release pipeline: git push -> create PR -> draft release (PyPI publishes via CI on merge)."""
     from rich.console import Console
 
+    repo_cfg = discover_repo()
     console = Console()
     console.print("\n[bold cyan]═════ Starting Automated Post-Release Pipeline ═════[/bold cyan]\n")
 
-    # Step 1: Git Push with follow-tags (triggers pre-push hook running audit-full and saving audit_report.json)
-    console.print("[bold yellow]Step 1: Pushing commits and release tags to origin dev...[/bold yellow]")
-    push_proc = subprocess.run(["git", "push", "--follow-tags", "origin", "dev"], check=False)
+    # Step 1: Git Push with follow-tags (triggers pre-push hook running audit:full and saving audit_report.json)
+    console.print(f"[bold yellow]Step 1: Pushing commits and release tags to origin {repo_cfg.current_branch}...[/bold yellow]")
+    push_proc = subprocess.run(
+        ["git", "push", "--follow-tags", "origin", repo_cfg.current_branch],
+        cwd=repo_cfg.repo_root,
+        check=False,
+    )
     if push_proc.returncode != 0:
         console.print("[bold red]Pipeline aborted: git push failed.[/bold red]")
         sys.exit(push_proc.returncode)
 
-    # Step 2: Create/update PR from dev into master with Quality Gate certification attached
-    console.print("\n[bold yellow]Step 2: Creating/updating Pull Request into master with Quality Gate certification...[/bold yellow]")
-    pr_code = create_pr_main(["--run", "--head", "dev", "--base", "master"])
+    # Step 2: Create/update PR from current branch into base branch with Quality Gate certification attached
+    console.print(
+        f"[bold yellow]Step 2: Creating/updating Pull Request ({repo_cfg.current_branch} -> {repo_cfg.default_base_branch})...[/bold yellow]"
+    )
+    pr_code = create_pr_main(
+        ["--run", "--head", repo_cfg.current_branch, "--base", repo_cfg.default_base_branch]
+    )
     if pr_code != 0:
         console.print("[bold red]Pipeline warning: PR creation had errors.[/bold red]")
 
@@ -302,12 +328,20 @@ def release_pipeline():
     console.print("\n[bold yellow]Step 3: Creating GitHub Draft Release for latest version...[/bold yellow]")
     from scripts.create_releases import run_release_cli
 
-    rel_code = run_release_cli(["--latest", "--run", "--draft"])
+    rel_flags = ["--latest", "--run", "--draft"]
+    if prerelease:
+        rel_flags.extend(["--channel", "prerelease", "--prerelease"])
+    rel_code = run_release_cli(rel_flags)
     if rel_code != 0:
         console.print("[bold red]Pipeline warning: Draft release creation had errors.[/bold red]")
 
     console.print("\n[bold green]═════ Automated Post-Release Pipeline Completed (CI publishes to PyPI on merge) ═════[/bold green]\n")
     sys.exit(0)
+
+
+def release_prerelease_pipeline():
+    """Execute post-tag prerelease pipeline: push -> PR -> draft prerelease."""
+    release_pipeline(prerelease=True)
 
 
 

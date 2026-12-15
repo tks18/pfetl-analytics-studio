@@ -26,6 +26,11 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._repo_config import RepoConfig, discover_repo
+
 if sys.platform == "win32":
     reconfig_out = getattr(sys.stdout, "reconfigure", None)
     if callable(reconfig_out):
@@ -36,7 +41,8 @@ if sys.platform == "win32":
 
 console = Console()
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+_REPO_CFG: RepoConfig = discover_repo()
+ROOT_DIR = _REPO_CFG.repo_root
 
 
 @dataclass
@@ -57,6 +63,11 @@ def _empty_issues() -> list[DiagnosticIssue]:
     return []
 
 
+def _empty_metrics() -> dict[str, int | float | str]:
+    """Return a typed empty metrics dictionary for dataclass default factory."""
+    return {}
+
+
 @dataclass
 class EngineResult:
     """Result summary of a single diagnostic engine run."""
@@ -70,6 +81,56 @@ class EngineResult:
     status: str = "PASS"
     issues: list[DiagnosticIssue] = field(default_factory=_empty_issues)
     raw_output: str = ""
+    metrics: dict[str, int | float | str] = field(default_factory=_empty_metrics)
+    summary: str = ""
+
+
+def parse_pytest_metrics(output: str) -> tuple[dict[str, int | float | str], str]:
+    """Extract dynamic pass/fail/skip/error/total test counts from Pytest output."""
+    counts: dict[str, int] = {}
+    for key in ("passed", "failed", "skipped", "xfailed", "xpassed", "error", "errors"):
+        match = re.search(rf"(\d+)\s+{key}\b", output)
+        if match:
+            norm_key = "errors" if key in ("error", "errors") else key
+            counts[norm_key] = counts.get(norm_key, 0) + int(match.group(1))
+
+    collected_match = re.search(r"collected\s+(\d+)\s+items?", output)
+    passed = counts.get("passed", 0)
+    failed = counts.get("failed", 0)
+    skipped = counts.get("skipped", 0)
+    xfailed = counts.get("xfailed", 0)
+    errors = counts.get("errors", 0)
+    total = (
+        int(collected_match.group(1))
+        if collected_match
+        else (passed + failed + skipped + xfailed + errors)
+    )
+    metrics: dict[str, int | float | str] = {
+        "passed": passed,
+        "failed": failed,
+        "skipped": skipped,
+        "xfailed": xfailed,
+        "errors": errors,
+        "total": total,
+    }
+    summary = f"{passed}/{total} passed" if total else "0 tests collected"
+    if failed:
+        summary += f", {failed} failed"
+    if errors:
+        summary += f", {errors} errors"
+    if skipped:
+        summary += f", {skipped} skipped"
+    return metrics, summary
+
+
+def parse_pylint_metrics(output: str) -> tuple[dict[str, int | float | str], str]:
+    """Extract dynamic Pylint ``X.XX/10`` rating from Pylint output."""
+    match = re.search(r"rated at\s+(-?\d+(?:\.\d+)?)/10", output)
+    if not match:
+        return {}, ""
+    score = float(match.group(1))
+    score_str = f"{score:.2f}/10"
+    return {"score": score, "score_label": score_str}, score_str
 
 
 # -----------------------------------------------------------------------------
@@ -317,6 +378,13 @@ def _run_engine(
     if not passed:
         issues = parser_fn(raw) if parser_fn else _parse_generic_failures(raw, engine_name=name)
 
+    metrics: dict[str, int | float | str] = {}
+    summary = ""
+    if name == "Pytest Suite":
+        metrics, summary = parse_pytest_metrics(raw)
+    elif name == "Pylint Deep Analysis":
+        metrics, summary = parse_pylint_metrics(raw)
+
     return EngineResult(
         name=name,
         tier=tier,
@@ -327,6 +395,8 @@ def _run_engine(
         status="PASS" if passed else "FAIL",
         issues=issues,
         raw_output=raw,
+        metrics=metrics,
+        summary=summary,
     )
 
 
@@ -343,10 +413,18 @@ def run_quality_gate(
     quiet: bool = False,
 ) -> int:
     """Run all configured quality engines based on tier and report results."""
+    repo_cfg = discover_repo()
+    src_target = repo_cfg.src_scope if repo_cfg.src_scope != "." else "."
+    tests_target = (
+        str(repo_cfg.tests_dir.relative_to(repo_cfg.repo_root)).replace("\\", "/")
+        if repo_cfg.tests_dir is not None
+        else "tests/"
+    )
+
     console.print(
         Panel(
             f"[bold cyan]Local-First Quality Gate & Diagnostics[/bold cyan]\n"
-            f"[dim]Repository:[/dim] pfetl-analytics-studio | [dim]Tier:[/dim] [bold]{tier.upper()}[/bold] | "
+            f"[dim]Repository:[/dim] {repo_cfg.repo_name} | [dim]Tier:[/dim] [bold]{tier.upper()}[/bold] | "
             f"[dim]Export:[/dim] [bold]{export.upper()}[/bold]",
             border_style="cyan",
         )
@@ -355,39 +433,49 @@ def run_quality_gate(
     if auto_fix:
         console.print("[yellow]>> Running auto-fix (Ruff lint & format)...[/yellow]")
         subprocess.run(["uv", "run", "ruff", "check", "--fix", "."], cwd=ROOT_DIR, check=False)
-        subprocess.run(["uv", "run", "ruff", "format", "src/"], cwd=ROOT_DIR, check=False)
+        subprocess.run(["uv", "run", "ruff", "format", src_target], cwd=ROOT_DIR, check=False)
 
     # Engine Catalog
-    # Tier 1 (Fast): Ruff Check, Ruff Format, Mypy, Doc Audit, Architecture Audit, Typing Debt Audit
-    # Tier 2 (Full): Fast + Pyright, Pylint, Pytest (+ Inactive Future Gates)
     engine_specs: list[tuple[str, str, list[str], Any]] = [
         ("Ruff Check", "Fast", ["uv", "run", "ruff", "check", "."], _parse_ruff_output),
         (
             "Ruff Format",
             "Fast",
-            ["uv", "run", "ruff", "format", "--check", "src/"],
+            ["uv", "run", "ruff", "format", "--check", src_target],
             _parse_generic_failures,
         ),
         ("Mypy Typecheck", "Fast", ["uv", "run", "mypy"], _parse_mypy_output),
-        (
-            "Doc Audit",
-            "Fast",
-            ["uv", "run", "python", "scripts/audit_documentation.py", "--json"],
-            _parse_doc_audit_output,
-        ),
-        (
-            "Architecture Audit",
-            "Fast",
-            ["uv", "run", "python", "scripts/audit_architecture.py", "--json"],
-            _parse_arch_audit_output,
-        ),
-        (
-            "Typing Debt Audit",
-            "Fast",
-            ["uv", "run", "python", "scripts/audit_typing_debt.py", "--json"],
-            _parse_typing_debt_output,
-        ),
     ]
+    scripts_dir = repo_cfg.repo_root / "scripts"
+    if (scripts_dir / "audit_documentation.py").exists():
+        engine_specs.append(
+            (
+                "Doc Audit",
+                "Fast",
+                ["uv", "run", "python", "scripts/audit_documentation.py", "--json"],
+                _parse_doc_audit_output,
+            )
+        )
+    if (scripts_dir / "audit_architecture.py").exists():
+        engine_specs.append(
+            (
+                "Architecture Audit",
+                "Fast",
+                ["uv", "run", "python", "scripts/audit_architecture.py", "--json"],
+                _parse_arch_audit_output,
+            )
+        )
+    if (
+        scripts_dir / "audit_typing_debt.py"
+    ).exists() and repo_cfg.typing_baseline_path is not None:
+        engine_specs.append(
+            (
+                "Typing Debt Audit",
+                "Fast",
+                ["uv", "run", "python", "scripts/audit_typing_debt.py", "--json"],
+                _parse_typing_debt_output,
+            )
+        )
 
     if tier == "full":
         engine_specs.extend(
@@ -401,13 +489,13 @@ def run_quality_gate(
                 (
                     "Pylint Deep Analysis",
                     "Full",
-                    ["uv", "run", "pylint", "src"],
+                    ["uv", "run", "pylint", src_target],
                     _parse_pylint_output,
                 ),
                 (
                     "Pytest Suite",
                     "Full",
-                    ["uv", "run", "pytest", "tests/", "-v", "-ra", "--durations=15"],
+                    ["uv", "run", "pytest", tests_target, "-v", "-ra", "--durations=15"],
                     _parse_generic_failures,
                 ),
             ]
@@ -432,26 +520,26 @@ def run_quality_gate(
             console.print(f"  {status_label} {name:<22} ({res.duration_seconds:.2f}s)")
 
     total_duration = time.perf_counter() - total_start
-    if tier == "full":
+    scheduled_gates: tuple[tuple[str, str], ...] = (
+        (
+            ("Visual Regression (Ph 16/17)", "Full"),
+            ("Performance Budget (Ph 18)", "Full"),
+        )
+        if repo_cfg.repo_name == "pfetl-analytics-studio"
+        else ()
+    )
+    if tier == "full" and scheduled_gates:
         inactive_gates = [
             EngineResult(
-                name="Visual Regression (Ph 16/17)",
-                tier="Full",
+                name=gate_name,
+                tier=gate_tier,
                 command=[],
                 duration_seconds=0.0,
                 exit_code=0,
                 passed=True,
                 status="INACTIVE",
-            ),
-            EngineResult(
-                name="Performance Budget (Ph 18)",
-                tier="Full",
-                command=[],
-                duration_seconds=0.0,
-                exit_code=0,
-                passed=True,
-                status="INACTIVE",
-            ),
+            )
+            for gate_name, gate_tier in scheduled_gates
         ]
         results.extend(inactive_gates)
         if not quiet:
@@ -571,12 +659,18 @@ def run_quality_gate(
             if output_path and export == "json"
             else outputs_dir / "audit_report.json"
         )
+        pytest_res = next((r for r in results if r.name == "Pytest Suite"), None)
+        pylint_res = next((r for r in results if r.name == "Pylint Deep Analysis"), None)
         payload = {
             "timestamp": timestamp_str,
+            "repo_name": repo_cfg.repo_name,
+            "src_scope": repo_cfg.src_scope,
             "tier": tier,
             "all_passed": all_passed,
             "total_duration_seconds": round(total_duration, 2),
             "total_issues": total_issues,
+            "pytest_metrics": pytest_res.metrics if pytest_res else {},
+            "pylint_score": pylint_res.summary if pylint_res else "",
             "engines": [
                 {
                     "name": r.name,
@@ -586,6 +680,8 @@ def run_quality_gate(
                     "duration_seconds": round(r.duration_seconds, 2),
                     "exit_code": r.exit_code,
                     "issue_count": len(r.issues),
+                    "summary": r.summary,
+                    "metrics": r.metrics,
                     "issues": [asdict(iss) for iss in r.issues],
                 }
                 for r in results
