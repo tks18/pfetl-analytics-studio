@@ -137,8 +137,9 @@ def _check_target_import(
     target = _strip_package_prefix(raw_target, package_name)
     is_internal = raw_target == package_name or raw_target.startswith(f"{package_name}.")
     is_nicegui = target == "nicegui" or target.startswith("nicegui.")
+    is_sqlite = target == "sqlite3" or target.startswith("sqlite3.")
 
-    if not is_internal and not is_nicegui:
+    if not is_internal and not is_nicegui and not is_sqlite:
         return None
 
     def _viol(rule: str, msg: str) -> ArchitectureViolation:
@@ -182,7 +183,9 @@ def _check_target_import(
             )
 
     if source_layer == "persistence":
-        if is_nicegui or _matches_prefix(target, (*_UI_LAYERS, "visualization")):
+        if is_nicegui or _matches_prefix(
+            target, (*_UI_LAYERS, "visualization", "analytics", "reports", "runtime")
+        ):
             return _viol(
                 "ARCH_PERSISTENCE_BOUNDARY",
                 f"Persistence layer must not import '{raw_target}'.",
@@ -193,6 +196,11 @@ def _check_target_import(
             return _viol(
                 "ARCH_PRESENTATION_DATA_BOUNDARY",
                 f"Presentation/pages must not import concrete data reader '{raw_target}'.",
+            )
+        if is_sqlite or _matches_prefix(target, ("persistence.database",)):
+            return _viol(
+                "ARCH_PRESENTATION_PERSISTENCE_BOUNDARY",
+                f"Presentation/pages must not access SQLite directly ('{raw_target}').",
             )
 
     if source_layer == "application":

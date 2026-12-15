@@ -2,14 +2,14 @@
   "schema_version": 1,
   "scope": "src/pfetl_analytics_studio",
   "summary": {
-    "total_findings": 1022,
+    "total_findings": 1013,
     "by_category": {
       "approved_external_boundary": 12,
       "approved_framework_boundary": 1,
-      "legacy_debt": 1009
+      "legacy_debt": 1000
     },
     "by_kind": {
-      "any": 877,
+      "any": 868,
       "cast": 47,
       "noqa": 66,
       "pylint_disable": 14,
@@ -6547,96 +6547,6 @@
       "owner_phase": "Phase 10-48",
       "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 10-48.",
       "fingerprint": "a0dc5ee85fd58857"
-    },
-    {
-      "file": "state.py",
-      "line": 79,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "aef8136842ac48e8"
-    },
-    {
-      "file": "state.py",
-      "line": 81,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "61061680ceb96278"
-    },
-    {
-      "file": "state.py",
-      "line": 82,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "1d09e9f54a8a77b1"
-    },
-    {
-      "file": "state.py",
-      "line": 610,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "8ca686a20373f92c"
-    },
-    {
-      "file": "state.py",
-      "line": 612,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "dbcb08399ab08f33"
-    },
-    {
-      "file": "state.py",
-      "line": 613,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "beda3473c77576bf"
-    },
-    {
-      "file": "state.py",
-      "line": 717,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "379ab85f4c537947"
-    },
-    {
-      "file": "state.py",
-      "line": 719,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "f5e4d8d4da38ef58"
-    },
-    {
-      "file": "state.py",
-      "line": 720,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 09",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 09.",
-      "fingerprint": "477c3680dc4c9992"
     },
     {
       "file": "ui/charts.py",

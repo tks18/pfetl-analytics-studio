@@ -341,22 +341,22 @@ Indexes should be added only where query patterns justify them.
 
 ## 22. Acceptance criteria
 
-- [ ] persistence package exists;
-- [ ] database lifecycle centralized;
-- [ ] migrations separated;
-- [ ] profiles repository exists;
-- [ ] preferences repository exists;
-- [ ] saved views repository exists;
-- [ ] report definitions repository exists;
-- [ ] report runs repository exists;
-- [ ] public records are typed;
-- [ ] existing studio.sqlite opens;
-- [ ] migration tests pass;
-- [ ] no user state lost;
-- [ ] no direct SQLite access from presentation;
-- [ ] no unapproved Any/suppressions introduced;
-- [ ] legacy state facade is removed or explicitly temporary;
-- [ ] full quality gate passes.
+- [x] persistence package exists;
+- [x] database lifecycle centralized;
+- [x] migrations separated;
+- [x] profiles repository exists;
+- [x] preferences repository exists;
+- [x] saved views repository exists;
+- [x] report definitions repository exists;
+- [x] report runs repository exists;
+- [x] public records are typed;
+- [x] existing studio.sqlite opens;
+- [x] migration tests pass;
+- [x] no user state lost;
+- [x] no direct SQLite access from presentation;
+- [x] no unapproved Any/suppressions introduced;
+- [x] legacy state facade is removed or explicitly temporary;
+- [x] full quality gate passes.
 
 ## 23. Completion evidence
 
