@@ -35,6 +35,11 @@ def test_discover_repo_works_on_generic_external_project(tmp_path: Path) -> None
     assert cfg.tests_dir == (tmp_path / "tests").resolve()
     assert cfg.inactive_gates == ()
 
+    # On this repo, origin/HEAD may point to dev while release base branch is master
+    this_repo = discover_repo()
+    if this_repo.current_branch == "dev":
+        assert this_repo.default_base_branch == "master"
+
 
 def test_quality_gate_dynamic_pytest_and_pylint_parsers() -> None:
     """Verify Pytest pass/fail/skip/total and Pylint rating extraction."""
