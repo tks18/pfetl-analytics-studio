@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.0...1.4.1) (2026-12-15)
+
+
+### Bug Fixes 🛠
+
+* **scripts:** prefer non-current release base branch in repo discovery ([9d16430](https://github.com/tks18/pfetl-analytics-studio/commit/9d164303404e2ccbed1117930026e24fd84f5abd))
+
+
+### Tests 🧪
+
+* **scripts:** verify dev-to-master base branch fallback ([8ddc753](https://github.com/tks18/pfetl-analytics-studio/commit/8ddc7534c0c0b8284a6eabd3e1c341a5f54b2bae))
+
 ## [1.4.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.7...1.4.0) (2026-12-15)
 
 
