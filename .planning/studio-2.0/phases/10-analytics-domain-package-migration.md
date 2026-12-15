@@ -266,19 +266,19 @@ Every domain package documents:
 
 ## 23. Acceptance criteria
 
-- [ ] all eight analytics domains are packages;
-- [ ] canonical model/query/service ownership exists;
-- [ ] major subdomains are explicit;
-- [ ] large query modules are decomposed where ownership is clear;
-- [ ] existing analytical outputs preserved;
-- [ ] service public APIs typed;
-- [ ] package root exports curated;
-- [ ] null semantics preserved;
-- [ ] cache semantics preserved;
-- [ ] tests mirror new package structure;
-- [ ] no NiceGUI imports in analytics;
-- [ ] no new Any/category-C suppressions;
-- [ ] full quality gate passes.
+- [x] all eight analytics domains are packages;
+- [x] canonical model/query/service ownership exists;
+- [x] major subdomains are explicit;
+- [x] large query modules are decomposed where ownership is clear;
+- [x] existing analytical outputs preserved;
+- [x] service public APIs typed;
+- [x] package root exports curated;
+- [x] null semantics preserved;
+- [x] cache semantics preserved;
+- [x] tests mirror new package structure;
+- [x] no NiceGUI imports in analytics;
+- [x] no new Any/category-C suppressions;
+- [x] full quality gate passes.
 
 ## 24. Completion evidence
 

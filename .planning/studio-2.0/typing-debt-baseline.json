@@ -2,1591 +2,1541 @@
   "schema_version": 1,
   "scope": "src/pfetl_analytics_studio",
   "summary": {
-    "total_findings": 1013,
+    "total_findings": 1008,
     "by_category": {
       "approved_external_boundary": 12,
       "approved_framework_boundary": 1,
-      "legacy_debt": 1000
+      "legacy_debt": 995
     },
     "by_kind": {
-      "any": 868,
+      "any": 864,
       "cast": 47,
       "noqa": 66,
-      "pylint_disable": 14,
+      "pylint_disable": 13,
       "pyright_ignore": 3,
       "type_ignore": 15
     }
   },
   "entries": [
     {
-      "file": "analytics/explorer.py",
-      "line": 113,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 46",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
-      "fingerprint": "7fc1c95ff50e4c25"
-    },
-    {
-      "file": "analytics/explorer.py",
-      "line": 158,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 46",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
-      "fingerprint": "0c39b3b96dcb3138"
-    },
-    {
-      "file": "analytics/explorer.py",
-      "line": 290,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 46",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
-      "fingerprint": "96f34ae95e70ce6f"
-    },
-    {
-      "file": "analytics/explorer.py",
-      "line": 310,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 46",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
-      "fingerprint": "275ec028cc42f88b"
-    },
-    {
-      "file": "analytics/explorer.py",
-      "line": 416,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 46",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "2aeca76ebb933778"
-    },
-    {
-      "file": "analytics/explorer_models.py",
+      "file": "analytics/explorer/models.py",
       "line": 96,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "f77c4ee711110ef4"
+      "fingerprint": "19b7b4f6492f67ac"
     },
     {
-      "file": "analytics/explorer_models.py",
+      "file": "analytics/explorer/models.py",
       "line": 187,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "7774981722a2517e"
+      "fingerprint": "b4bdb8210dc6080a"
     },
     {
-      "file": "analytics/explorer_models.py",
+      "file": "analytics/explorer/models.py",
       "line": 226,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "2c72c0b5644910f6"
+      "fingerprint": "3a34b138dda6b066"
     },
     {
-      "file": "analytics/explorer_queries.py",
+      "file": "analytics/explorer/queries.py",
       "line": 182,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "e093ba75f8e5aca4"
+      "fingerprint": "8f552117f459a7a7"
     },
     {
-      "file": "analytics/explorer_queries.py",
+      "file": "analytics/explorer/queries.py",
       "line": 576,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "03520357906afc34"
+      "fingerprint": "762a7879c32ff40a"
     },
     {
-      "file": "analytics/explorer_queries.py",
+      "file": "analytics/explorer/queries.py",
       "line": 177,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "eb36636f59188e7b"
+      "fingerprint": "ef67671e58857744"
     },
     {
-      "file": "analytics/explorer_queries.py",
+      "file": "analytics/explorer/queries.py",
       "line": 495,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "a0b540e35114e651"
+      "fingerprint": "d73f71287762f305"
     },
     {
-      "file": "analytics/explorer_queries.py",
+      "file": "analytics/explorer/queries.py",
       "line": 631,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 46",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
-      "fingerprint": "131ce242e9b2b46d"
+      "fingerprint": "ca125a1b5b49e36f"
     },
     {
-      "file": "analytics/fire_models.py",
+      "file": "analytics/explorer/service.py",
+      "line": 113,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 46",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
+      "fingerprint": "b096d0bc71aea9ed"
+    },
+    {
+      "file": "analytics/explorer/service.py",
+      "line": 158,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 46",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
+      "fingerprint": "4fa7dee9dd5d829e"
+    },
+    {
+      "file": "analytics/explorer/service.py",
+      "line": 290,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 46",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
+      "fingerprint": "360d190ca85de061"
+    },
+    {
+      "file": "analytics/explorer/service.py",
+      "line": 310,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 46",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 46.",
+      "fingerprint": "a966930e617d8464"
+    },
+    {
+      "file": "analytics/explorer/service.py",
+      "line": 416,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 46",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 46.",
+      "fingerprint": "32527a6730be770f"
+    },
+    {
+      "file": "analytics/fire/models.py",
       "line": 102,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 43-44",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 43-44.",
-      "fingerprint": "7612cb7d57a879d2"
+      "fingerprint": "a4ea736ae2444264"
     },
     {
-      "file": "analytics/fire_queries.py",
+      "file": "analytics/fire/queries.py",
       "line": 25,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 43-44",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 43-44.",
-      "fingerprint": "828793fae07966e4"
+      "fingerprint": "b3d417fa3fb474f8"
     },
     {
-      "file": "analytics/fire_queries.py",
+      "file": "analytics/fire/queries.py",
       "line": 496,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 43-44",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 43-44.",
-      "fingerprint": "409aa37c64708688"
+      "fingerprint": "1ce55cbfbb6b1728"
     },
     {
-      "file": "analytics/household.py",
-      "line": 108,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "eaaa4040b05f240a"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 109,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "565aa21d5b4c1705"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 110,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "9b3dce77961ef3d7"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 1251,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "c525a9c4496edec8"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 1406,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "ac62bad6f6a616cf"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 889,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "07040a39803b0885"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 890,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "e7adbb79e20b72aa"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 891,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "b5698d7c01937a2b"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 1564,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "b88cdc5168f9d95a"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 1582,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "6ee2a8e3a6c70eb0"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 1564,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "d8f1934a775026a7"
-    },
-    {
-      "file": "analytics/household.py",
-      "line": 1,
-      "debt_kind": "pylint_disable",
-      "code": "too-many-lines",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 22-27",
-      "justification": "Legacy structural Pylint suppression assigned to Phase 22-27 decomposition.",
-      "fingerprint": "8f0c76c030b9ba49"
-    },
-    {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 560,
+      "file": "analytics/household/budget/queries.py",
+      "line": 250,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 22-27.",
-      "fingerprint": "2001274f72f081e5"
+      "fingerprint": "54b1c20973e35011"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 564,
+      "file": "analytics/household/budget/queries.py",
+      "line": 254,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 22-27.",
-      "fingerprint": "bb1d6fe50d6ca8c5"
+      "fingerprint": "113e7bee4a38bbcf"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 64,
+      "file": "analytics/household/budget/queries.py",
+      "line": 50,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "b03b1b89b5abb47b"
+      "fingerprint": "5e6667ecb402a6c2"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 535,
+      "file": "analytics/household/budget/queries.py",
+      "line": 225,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "73a0d532f1193171"
+      "fingerprint": "d89ae5ea0052eb2a"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 560,
+      "file": "analytics/household/budget/queries.py",
+      "line": 250,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "7d8fa22a9652ffc8"
+      "fingerprint": "a76dc91ae702e6f1"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 564,
+      "file": "analytics/household/budget/queries.py",
+      "line": 254,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "2392b4680a417962"
+      "fingerprint": "88eba4fd5fa361dc"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 549,
+      "file": "analytics/household/budget/queries.py",
+      "line": 239,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 22-27.",
-      "fingerprint": "d1d1622b407ea4cb"
+      "fingerprint": "5efbdfd104aded70"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 549,
+      "file": "analytics/household/budget/queries.py",
+      "line": 239,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "1f9796ac6054c435"
+      "fingerprint": "44d7003abe693dfe"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 550,
+      "file": "analytics/household/budget/queries.py",
+      "line": 240,
       "debt_kind": "noqa",
       "code": "BLE001",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 22-27.",
-      "fingerprint": "21689e9a205d77e1"
+      "fingerprint": "e52ff7c734f6764d"
     },
     {
-      "file": "analytics/household_budget_cashflow_queries.py",
-      "line": 555,
+      "file": "analytics/household/budget/queries.py",
+      "line": 245,
       "debt_kind": "noqa",
       "code": "BLE001",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 noqa debt assigned to Phase 22-27.",
-      "fingerprint": "93c2fd173badd9a7"
+      "fingerprint": "d79cdc0ea8f7ce26"
     },
     {
-      "file": "analytics/household_expense_queries.py",
-      "line": 49,
+      "file": "analytics/household/expense/queries.py",
+      "line": 54,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "3752d61e4bfdf2d3"
+      "fingerprint": "f617257e98c781df"
     },
     {
-      "file": "analytics/household_expense_queries.py",
-      "line": 551,
+      "file": "analytics/household/expense/queries.py",
+      "line": 556,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "d6b6b9e8222ae331"
+      "fingerprint": "1c50da20fefb615e"
     },
     {
-      "file": "analytics/household_expense_queries.py",
-      "line": 110,
+      "file": "analytics/household/expense/queries.py",
+      "line": 115,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "4416241a7d6b39bb"
+      "fingerprint": "2ef7afef601f05a3"
     },
     {
-      "file": "analytics/household_expense_queries.py",
-      "line": 58,
+      "file": "analytics/household/expense/queries.py",
+      "line": 63,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "1a99fd498115375b"
+      "fingerprint": "f51a40a79b9df9e9"
     },
     {
-      "file": "analytics/household_expense_queries.py",
-      "line": 58,
+      "file": "analytics/household/expense/queries.py",
+      "line": 63,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "76f226b18316f12b"
+      "fingerprint": "fc747ef85a6fd177"
     },
     {
-      "file": "analytics/household_expense_queries.py",
-      "line": 284,
+      "file": "analytics/household/expense/queries.py",
+      "line": 289,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "8211d02c4f2ff247"
+      "fingerprint": "ff26da0f61c75929"
     },
     {
-      "file": "analytics/household_models.py",
+      "file": "analytics/household/income/queries.py",
+      "line": 54,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "96272d0525f8614e"
+    },
+    {
+      "file": "analytics/household/income/queries.py",
+      "line": 580,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "b6c9ddf0d53a446e"
+    },
+    {
+      "file": "analytics/household/income/queries.py",
+      "line": 125,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "1f2c5175383200ce"
+    },
+    {
+      "file": "analytics/household/income/queries.py",
+      "line": 63,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "707ecd63e3f46dd9"
+    },
+    {
+      "file": "analytics/household/income/queries.py",
+      "line": 63,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "11cd256b2360060e"
+    },
+    {
+      "file": "analytics/household/models.py",
       "line": 569,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "4bb2efec9c09a952"
+      "fingerprint": "58868ab41bb064b9"
     },
     {
-      "file": "analytics/household_queries.py",
-      "line": 49,
+      "file": "analytics/household/service.py",
+      "line": 108,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "49c0b704b563f444"
+      "fingerprint": "8f402b5103077fae"
     },
     {
-      "file": "analytics/household_queries.py",
-      "line": 575,
+      "file": "analytics/household/service.py",
+      "line": 109,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "0e324868de9bf92c"
+      "fingerprint": "9895c93184eb9aea"
     },
     {
-      "file": "analytics/household_queries.py",
-      "line": 120,
+      "file": "analytics/household/service.py",
+      "line": 110,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "be0718ce57f5c2d0"
+      "fingerprint": "cf2d2b80b07ea36f"
     },
     {
-      "file": "analytics/household_queries.py",
-      "line": 58,
+      "file": "analytics/household/service.py",
+      "line": 1251,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "a4b11a74a5a624b6"
+      "fingerprint": "c970e79660ecf3ac"
     },
     {
-      "file": "analytics/household_queries.py",
-      "line": 58,
+      "file": "analytics/household/service.py",
+      "line": 1406,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "3da83d567e7b84e8"
+      "fingerprint": "3e1bcba735ffdb8f"
     },
     {
-      "file": "analytics/household_transaction_queries.py",
-      "line": 350,
+      "file": "analytics/household/service.py",
+      "line": 889,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "73a06e3c9653821b"
+    },
+    {
+      "file": "analytics/household/service.py",
+      "line": 890,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "b35fd45b98c9bfcd"
+    },
+    {
+      "file": "analytics/household/service.py",
+      "line": 891,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "370669d84de4e775"
+    },
+    {
+      "file": "analytics/household/service.py",
+      "line": 1564,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "e515d48663b0137a"
+    },
+    {
+      "file": "analytics/household/service.py",
+      "line": 1582,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "4425234c5935ac8e"
+    },
+    {
+      "file": "analytics/household/service.py",
+      "line": 1564,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
+      "fingerprint": "31655ea9056d63e2"
+    },
+    {
+      "file": "analytics/household/service.py",
+      "line": 1,
+      "debt_kind": "pylint_disable",
+      "code": "too-many-lines",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 22-27",
+      "justification": "Legacy structural Pylint suppression assigned to Phase 22-27 decomposition.",
+      "fingerprint": "6825ce8c73e37518"
+    },
+    {
+      "file": "analytics/household/transactions/queries.py",
+      "line": 354,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 22-27.",
-      "fingerprint": "31b4d5d105987cdf"
+      "fingerprint": "6ba98e3224262b40"
     },
     {
-      "file": "analytics/household_transaction_queries.py",
-      "line": 271,
+      "file": "analytics/household/transactions/queries.py",
+      "line": 275,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "ebf028ef20f0cfc3"
+      "fingerprint": "1fdd3326bf3da965"
     },
     {
-      "file": "analytics/household_transaction_queries.py",
-      "line": 268,
+      "file": "analytics/household/transactions/queries.py",
+      "line": 272,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "23bca907f17cf20d"
+      "fingerprint": "dcb0705882473273"
     },
     {
-      "file": "analytics/household_transaction_queries.py",
-      "line": 606,
+      "file": "analytics/household/transactions/queries.py",
+      "line": 610,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "bcdaf6fe19f4bcf9"
+      "fingerprint": "7b34837580791b04"
     },
     {
-      "file": "analytics/household_transaction_queries.py",
-      "line": 325,
+      "file": "analytics/household/transactions/queries.py",
+      "line": 329,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "3b2f9f073b9f142d"
+      "fingerprint": "eb182bcc4f91c32a"
     },
     {
-      "file": "analytics/household_transaction_queries.py",
-      "line": 346,
+      "file": "analytics/household/transactions/queries.py",
+      "line": 350,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 22-27",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 22-27.",
-      "fingerprint": "407dfba7cb2473bd"
+      "fingerprint": "017effb5e901ee85"
     },
     {
-      "file": "analytics/investments.py",
-      "line": 153,
+      "file": "analytics/investments/allocation/queries.py",
+      "line": 278,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "b723dac43fff6de0"
+      "fingerprint": "6bec2f2d98e0f3a4"
     },
     {
-      "file": "analytics/investments.py",
-      "line": 623,
+      "file": "analytics/investments/allocation/queries.py",
+      "line": 74,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "1541f0c910f5baf1"
+      "fingerprint": "2f65859e7751859d"
     },
     {
-      "file": "analytics/investments.py",
-      "line": 623,
+      "file": "analytics/investments/allocation/queries.py",
+      "line": 368,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "37ac1bf9f7fee35c"
+      "fingerprint": "f5d103c11b0b1189"
     },
     {
-      "file": "analytics/investments.py",
-      "line": 650,
+      "file": "analytics/investments/allocation/queries.py",
+      "line": 427,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "d6805068f3ab122e"
+      "fingerprint": "596fc003add31736"
     },
     {
-      "file": "analytics/investments_evidence_queries.py",
-      "line": 49,
+      "file": "analytics/investments/allocation/queries.py",
+      "line": 430,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "4dbb4840b47c1366"
+      "fingerprint": "38ff2a02940604d4"
     },
     {
-      "file": "analytics/investments_evidence_queries.py",
-      "line": 129,
+      "file": "analytics/investments/evidence/queries.py",
+      "line": 67,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "8ddbd19be9aca456"
+      "fingerprint": "3543f55687aceff1"
     },
     {
-      "file": "analytics/investments_evidence_queries.py",
-      "line": 369,
+      "file": "analytics/investments/evidence/queries.py",
+      "line": 76,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "2484f0bf4a1996c8"
+      "fingerprint": "d056a72260e6749c"
     },
     {
-      "file": "analytics/investments_evidence_queries.py",
-      "line": 378,
+      "file": "analytics/investments/evidence/queries.py",
+      "line": 85,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "5fb78d1ab16deb6c"
+      "fingerprint": "d03759165e97668d"
     },
     {
-      "file": "analytics/investments_evidence_queries.py",
-      "line": 387,
+      "file": "analytics/investments/lots/queries.py",
+      "line": 81,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "3c894bc5c596d049"
+      "fingerprint": "dc2b64c689ddb01b"
     },
     {
-      "file": "analytics/investments_models.py",
+      "file": "analytics/investments/lots/queries.py",
+      "line": 79,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 32-38",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
+      "fingerprint": "b73e61b235eec45f"
+    },
+    {
+      "file": "analytics/investments/lots/queries.py",
+      "line": 356,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 32-38",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
+      "fingerprint": "a66c783c2b61ece3"
+    },
+    {
+      "file": "analytics/investments/lots/queries.py",
+      "line": 420,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 32-38",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
+      "fingerprint": "3847d8b0f683ad3f"
+    },
+    {
+      "file": "analytics/investments/models.py",
       "line": 142,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "51a5c0b5300ea67c"
+      "fingerprint": "3a62bbb537fa70e9"
     },
     {
-      "file": "analytics/investments_models.py",
+      "file": "analytics/investments/models.py",
       "line": 329,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "160f9bd41740d4b5"
+      "fingerprint": "1fdc13960c986cf7"
     },
     {
-      "file": "analytics/investments_models.py",
+      "file": "analytics/investments/models.py",
       "line": 439,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "28acd98910ff2e8a"
+      "fingerprint": "b24063605088ad9f"
     },
     {
-      "file": "analytics/investments_models.py",
+      "file": "analytics/investments/models.py",
       "line": 440,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "3a772847a1355af1"
+      "fingerprint": "8f543e7ad57d46c1"
     },
     {
-      "file": "analytics/investments_models.py",
+      "file": "analytics/investments/models.py",
       "line": 441,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "5e4d99a2129ef39c"
+      "fingerprint": "8cf20d002c29667f"
     },
     {
-      "file": "analytics/investments_models.py",
+      "file": "analytics/investments/models.py",
       "line": 316,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "239df81c596a3a47"
+      "fingerprint": "c087e74998fea011"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 299,
+      "file": "analytics/investments/performance/queries.py",
+      "line": 92,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "4734c08b48f81d57"
+      "fingerprint": "1eca216ffd5f6702"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 1157,
+      "file": "analytics/investments/performance/queries.py",
+      "line": 96,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "1bca4ef6d839cdbe"
+      "fingerprint": "7f281dc470307e07"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 95,
+      "file": "analytics/investments/realized/queries.py",
+      "line": 43,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "fb8628e883161792"
+      "fingerprint": "400d7cc3551ceda4"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 389,
+      "file": "analytics/investments/realized/queries.py",
+      "line": 123,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "32249a4a50cf8935"
+      "fingerprint": "ed3ba7b0d80cc285"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 1155,
+      "file": "analytics/investments/service.py",
+      "line": 162,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "b114b95d7e49a738"
+      "fingerprint": "16cb7c2045ed211c"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 1432,
+      "file": "analytics/investments/service.py",
+      "line": 632,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "32148f4cfede08a6"
+      "fingerprint": "9a08b92a8f324fdf"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 1496,
+      "file": "analytics/investments/service.py",
+      "line": 632,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "4bff2e4daf90dcab"
+      "fingerprint": "eed50272f7a3537d"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 448,
+      "file": "analytics/investments/service.py",
+      "line": 659,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 32-38",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "1d52097cc72ffff3"
+      "fingerprint": "6297730d92bd03b3"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 451,
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 20,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 32-38",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "8e448d44b13bcd74"
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "a1d5f58e7b3cd1f0"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 887,
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 29,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 32-38",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "b1ee63fa9beb6dbc"
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "b93d14d7c98cba3a"
     },
     {
-      "file": "analytics/investments_queries.py",
-      "line": 891,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 32-38",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 32-38.",
-      "fingerprint": "d652162666e23a9c"
-    },
-    {
-      "file": "analytics/investments_queries.py",
-      "line": 1,
-      "debt_kind": "pylint_disable",
-      "code": "too-many-lines",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 32-38",
-      "justification": "Legacy structural Pylint suppression assigned to Phase 32-38 decomposition.",
-      "fingerprint": "a4b9b392fd8900ab"
-    },
-    {
-      "file": "analytics/operations.py",
-      "line": 556,
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 44,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "d364ff2578f60bdb"
+      "fingerprint": "0732e183f5af27f0"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 71,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
+      "fingerprint": "6aaeaec45eab9fed"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 43,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "82530656ba6d51bd"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 231,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
+      "fingerprint": "36001849aea6532f"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 232,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
+      "fingerprint": "78c73526439f1c18"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 38,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "b38f2b2f90a41161"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 168,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "15a20f85dd728ae2"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 44,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "be36e977118c1e0e"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 71,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "e7dba74e616a486b"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 79,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
+      "fingerprint": "b3bb6463656b032d"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 100,
+      "debt_kind": "cast",
+      "code": "cast",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
+      "fingerprint": "97c4c3c351633d94"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 79,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "3b7d1a11215ececd"
+    },
+    {
+      "file": "analytics/operations/forensics/queries.py",
+      "line": 100,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "0fcfb7c4ef067e2b"
+    },
+    {
+      "file": "analytics/operations/models.py",
       "line": 298,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "41c6ecc2b24852bc"
+      "fingerprint": "6d590ecee7276e22"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/models.py",
       "line": 299,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "d674d0cb7de1e8d2"
+      "fingerprint": "25d10ae7436137fe"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/models.py",
       "line": 358,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "caa574a6ed192c0a"
+      "fingerprint": "3a16cb2b9ffc6c37"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/models.py",
       "line": 382,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "0dc92dddb5d56e0f"
+      "fingerprint": "3497a71c1728c789"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/models.py",
       "line": 286,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "f49a53d13321539a"
+      "fingerprint": "7e2a9a9e597b3c45"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/models.py",
       "line": 313,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "aef5376283b3cc45"
+      "fingerprint": "fa85e0d6aeed2295"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/models.py",
       "line": 314,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "3d4cf2aa9782140c"
+      "fingerprint": "cb87cdb98d70198a"
     },
     {
-      "file": "analytics/operations_models.py",
+      "file": "analytics/operations/models.py",
       "line": 379,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "f962aff01c3bce03"
+      "fingerprint": "1dc6c0e502c6db22"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 47,
+      "file": "analytics/operations/providers/queries.py",
+      "line": 31,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "895fdc7c4b83f371"
+      "fingerprint": "03fa123f7b012403"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 89,
+      "file": "analytics/operations/providers/queries.py",
+      "line": 98,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "65aa7707d4a2b8a2"
+      "fingerprint": "699b82ad57858b6f"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 417,
+      "file": "analytics/operations/runs/queries.py",
+      "line": 25,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "0a03a73b0ba6dd38"
+      "fingerprint": "7d15d898bfd9f1a1"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 441,
+      "file": "analytics/operations/runs/queries.py",
+      "line": 70,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "fe53380f960d5d19"
+      "fingerprint": "c02d1d126d3c42d8"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 527,
+      "file": "analytics/operations/runs/queries.py",
+      "line": 398,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "9487dd521b2a699b"
+      "fingerprint": "aa674e80d7446a22"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 602,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "02648ea415d4dbd0"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 669,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "5ce00b439536fefc"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 895,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "60851289b776ee54"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 904,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "0bc72e938fbeba36"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 730,
+      "file": "analytics/operations/service.py",
+      "line": 562,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "5b426b9c41051123"
+      "fingerprint": "f58de2edd7f0b7ef"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 919,
+      "file": "analytics/operations/sources/queries.py",
+      "line": 46,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "2c659c1e68b91969"
+    },
+    {
+      "file": "analytics/operations/sources/queries.py",
+      "line": 132,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "559020e9bcee96c4"
+    },
+    {
+      "file": "analytics/operations/sources/queries.py",
+      "line": 228,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "7288a13fe9fc2eb3"
+      "fingerprint": "3dacfb8aea560a0c"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 946,
+      "file": "analytics/operations/sources/queries.py",
+      "line": 223,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "16677de672b7dd76"
+    },
+    {
+      "file": "analytics/operations/sources/queries.py",
+      "line": 245,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "12de5a77e2a2f659"
+    },
+    {
+      "file": "analytics/operations/sources/queries.py",
+      "line": 246,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "97e4bb387cca7dcb"
+    },
+    {
+      "file": "analytics/operations/sources/queries.py",
+      "line": 228,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 45",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
+      "fingerprint": "7f8323e7f31a3315"
+    },
+    {
+      "file": "analytics/operations/sources/queries.py",
+      "line": 275,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "484da5cc717cf140"
+      "fingerprint": "3886c4fbb5f4a412"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 725,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "d49d97c4f00955f8"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 747,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "aa3adb0f208705dc"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 748,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "c1a802a95170e753"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 918,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "3628cab2c27d0f43"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 1106,
+      "file": "analytics/operations/sources/queries.py",
+      "line": 275,
       "debt_kind": "cast",
       "code": "cast",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "21af146005a19423"
+      "fingerprint": "f0911073323acfea"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 1107,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "81135728e08839c7"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 913,
+      "file": "analytics/operations/sources/queries.py",
+      "line": 275,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "cc93aa1ac992a75e"
+      "fingerprint": "fb7141db9a839b5e"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 1043,
+      "file": "analytics/operations/sources/queries.py",
+      "line": 275,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 45",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "d62571b686de964b"
+      "fingerprint": "f6b7a96b9b353486"
     },
     {
-      "file": "analytics/operations_queries.py",
-      "line": 730,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "943a1441132a0574"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 919,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "f46678318f5c9867"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 946,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "ab5dbc96e1d6e4c8"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 954,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "e1538337f7e98bd0"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 975,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "58a0665079a224ed"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 777,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "b98dad6dc9f7cd0e"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 777,
-      "debt_kind": "cast",
-      "code": "cast",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 cast debt assigned to Phase 45.",
-      "fingerprint": "4d5693a7c1cf9acb"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 954,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "801508a932b8b6c3"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 975,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "905b8dbf746d1a9b"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 777,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "91b8b2550fead822"
-    },
-    {
-      "file": "analytics/operations_queries.py",
-      "line": 777,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 45",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 45.",
-      "fingerprint": "1994ca51d94a8aa9"
-    },
-    {
-      "file": "analytics/overview.py",
-      "line": 110,
+      "file": "analytics/overview/queries.py",
+      "line": 231,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "5353fea9aa49984c"
+      "fingerprint": "48fc7469359e511d"
     },
     {
-      "file": "analytics/overview.py",
-      "line": 111,
+      "file": "analytics/overview/queries.py",
+      "line": 328,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "3d64d63829588f6e"
+      "fingerprint": "823d0185d5b380de"
     },
     {
-      "file": "analytics/overview.py",
+      "file": "analytics/overview/queries.py",
+      "line": 362,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "b355af65d2de5cf9"
+    },
+    {
+      "file": "analytics/overview/queries.py",
+      "line": 735,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "ace3fc909f88058d"
+    },
+    {
+      "file": "analytics/overview/queries.py",
+      "line": 60,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "876e7e4b9598f81f"
+    },
+    {
+      "file": "analytics/overview/queries.py",
+      "line": 60,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "bfe64831facf517d"
+    },
+    {
+      "file": "analytics/overview/queries.py",
+      "line": 158,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "2756859bb851f152"
+    },
+    {
+      "file": "analytics/overview/queries.py",
+      "line": 158,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "2892e44fcd4d5a93"
+    },
+    {
+      "file": "analytics/overview/queries.py",
+      "line": 257,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "9724e5137cde65a4"
+    },
+    {
+      "file": "analytics/overview/queries.py",
+      "line": 257,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "3d67ff25fc341c69"
+    },
+    {
+      "file": "analytics/overview/service.py",
       "line": 112,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "6f19d1edac79add7"
+      "fingerprint": "665526df1f054831"
     },
     {
-      "file": "analytics/overview.py",
+      "file": "analytics/overview/service.py",
       "line": 113,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "7ca5c0bfe3ccd45c"
+      "fingerprint": "49bc95d13ae65d6c"
     },
     {
-      "file": "analytics/overview.py",
+      "file": "analytics/overview/service.py",
       "line": 114,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "4553f95de7be76eb"
+      "fingerprint": "d65f19116944a327"
     },
     {
-      "file": "analytics/overview.py",
+      "file": "analytics/overview/service.py",
       "line": 115,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "31daa2b708099571"
+      "fingerprint": "df7d2a4c89ff8ee7"
     },
     {
-      "file": "analytics/overview.py",
+      "file": "analytics/overview/service.py",
       "line": 116,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "5004645dead6a623"
+      "fingerprint": "08876e49171f9775"
     },
     {
-      "file": "analytics/overview.py",
+      "file": "analytics/overview/service.py",
       "line": 117,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "791f63a1fc71a026"
+      "fingerprint": "91b7f7a0a672c22f"
     },
     {
-      "file": "analytics/overview.py",
+      "file": "analytics/overview/service.py",
       "line": 118,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "d7561e241f767217"
+      "fingerprint": "31a327c72fc2d2f4"
     },
     {
-      "file": "analytics/overview.py",
-      "line": 125,
+      "file": "analytics/overview/service.py",
+      "line": 119,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "862a80d547dd715f"
+      "fingerprint": "ec0a47bf89029503"
     },
     {
-      "file": "analytics/overview.py",
-      "line": 320,
+      "file": "analytics/overview/service.py",
+      "line": 120,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "d216f5d732ec1b61"
+      "fingerprint": "61a8c78cf83cbb5f"
     },
     {
-      "file": "analytics/overview.py",
-      "line": 105,
+      "file": "analytics/overview/service.py",
+      "line": 127,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "bf3fc828963e1ecd"
+    },
+    {
+      "file": "analytics/overview/service.py",
+      "line": 322,
+      "debt_kind": "any",
+      "code": "Any",
+      "category": "legacy_debt",
+      "owner_phase": "Phase 19-21",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
+      "fingerprint": "229e3bb368d362ed"
+    },
+    {
+      "file": "analytics/overview/service.py",
+      "line": 107,
       "debt_kind": "pylint_disable",
       "code": "too-many-instance-attributes",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 pylint_disable debt assigned to Phase 19-21.",
-      "fingerprint": "3102136046dd566f"
+      "fingerprint": "b91af59de8d0186b"
     },
     {
-      "file": "analytics/overview.py",
-      "line": 1192,
+      "file": "analytics/overview/service.py",
+      "line": 1194,
       "debt_kind": "pylint_disable",
       "code": "too-many-locals",
       "category": "legacy_debt",
       "owner_phase": "Phase 19-21",
       "justification": "Pre-existing Studio 1.2.4 pylint_disable debt assigned to Phase 19-21.",
-      "fingerprint": "e3b430ac53dff393"
+      "fingerprint": "e91ede903189c56d"
     },
     {
-      "file": "analytics/overview_models.py",
-      "line": 27,
+      "file": "analytics/tax/events/queries.py",
+      "line": 21,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "1d2c7b9e796c4f58"
+      "owner_phase": "Phase 39-42",
+      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 39-42.",
+      "fingerprint": "2b573591b1bc5654"
     },
     {
-      "file": "analytics/overview_models.py",
-      "line": 40,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "375cab4cc74c60bf"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 69,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "8ab409da9fd450aa"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 74,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "f990dc039abd2ef4"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 315,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "dc97e3b023bbed2e"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 412,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "259c88e6c91f10bc"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 446,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "6cb9e9918fd0f0fc"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 819,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "a7c51901350dc71d"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 144,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "df17a31c81bac2cb"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 144,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "0722d151d1024f36"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 242,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "d50ac4226b143ec6"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 242,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "3716bb3cc95b45cf"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 341,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "92a44c2610ea6a13"
-    },
-    {
-      "file": "analytics/overview_queries.py",
-      "line": 341,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 19-21",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 19-21.",
-      "fingerprint": "8fdff35c69541e42"
-    },
-    {
-      "file": "analytics/tax_models.py",
+      "file": "analytics/tax/models.py",
       "line": 78,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 39-42",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 39-42.",
-      "fingerprint": "4f49b0061e522b3f"
+      "fingerprint": "3ffb65d07954ee51"
     },
     {
-      "file": "analytics/tax_models.py",
+      "file": "analytics/tax/models.py",
       "line": 81,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 39-42",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 39-42.",
-      "fingerprint": "3a9a6dce4522ea6a"
+      "fingerprint": "57940826d38e0ba4"
     },
     {
-      "file": "analytics/tax_queries.py",
-      "line": 459,
+      "file": "analytics/tax/position/queries.py",
+      "line": 89,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 39-42",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 39-42.",
-      "fingerprint": "210070fffc757f2e"
+      "fingerprint": "c5fa4619e554be67"
     },
     {
-      "file": "analytics/tax_queries.py",
-      "line": 92,
+      "file": "analytics/tax/position/queries.py",
+      "line": 104,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 39-42",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 39-42.",
-      "fingerprint": "8f06a707229121e6"
+      "fingerprint": "cfa8053150f338d0"
     },
     {
-      "file": "analytics/tax_queries.py",
-      "line": 107,
+      "file": "analytics/tax/position/queries.py",
+      "line": 105,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 39-42",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 39-42.",
-      "fingerprint": "17bbde3bf6e9d31d"
+      "fingerprint": "a946e94ec74bc36b"
     },
     {
-      "file": "analytics/tax_queries.py",
-      "line": 108,
-      "debt_kind": "any",
-      "code": "Any",
-      "category": "legacy_debt",
-      "owner_phase": "Phase 39-42",
-      "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 39-42.",
-      "fingerprint": "594d7d7e5230ab92"
-    },
-    {
-      "file": "analytics/wealth_queries.py",
-      "line": 368,
+      "file": "analytics/wealth/queries.py",
+      "line": 369,
       "debt_kind": "any",
       "code": "Any",
       "category": "legacy_debt",
       "owner_phase": "Phase 28-31",
       "justification": "Pre-existing Studio 1.2.4 any debt assigned to Phase 28-31.",
-      "fingerprint": "42f5361d67a89ace"
+      "fingerprint": "02b0299991e97d52"
     },
     {
       "file": "data/cache/query_cache.py",
