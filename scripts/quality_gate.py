@@ -500,6 +500,23 @@ def run_quality_gate(
                 ),
             ]
         )
+        if repo_cfg.repo_name == "pfetl-analytics-studio":
+            engine_specs.append(
+                (
+                    "Visual Regression",
+                    "Full",
+                    [
+                        "uv",
+                        "run",
+                        "pytest",
+                        "tests/presentation/test_design_system.py",
+                        "tests/presentation/test_interaction.py",
+                        "tests/visualization/test_primitives.py",
+                        "-q",
+                    ],
+                    _parse_generic_failures,
+                )
+            )
 
     results: list[EngineResult] = []
     total_start = time.perf_counter()
@@ -521,10 +538,7 @@ def run_quality_gate(
 
     total_duration = time.perf_counter() - total_start
     scheduled_gates: tuple[tuple[str, str], ...] = (
-        (
-            ("Visual Regression (Ph 16/17)", "Full"),
-            ("Performance Budget (Ph 18)", "Full"),
-        )
+        (("Performance Budget (Ph 18)", "Full"),)
         if repo_cfg.repo_name == "pfetl-analytics-studio"
         else ()
     )
@@ -704,6 +718,7 @@ def run_quality_gate(
 
 
 def main() -> int:
+    """CLI entrypoint for the unified quality gate."""
     parser = argparse.ArgumentParser(
         description="Unified Quality Gate & Multi-Engine Diagnostics Orchestration."
     )

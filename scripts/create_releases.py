@@ -187,7 +187,11 @@ def print_release_preview(
 ) -> None:
     """Pretty-print a release preview block to stdout."""
     separator = "=" * 80
-    kind_label = f"PRERELEASE ({classify_version_channel(tag).upper()})" if is_prerelease else "FINAL RELEASE"
+    kind_label = (
+        f"PRERELEASE ({classify_version_channel(tag).upper()})"
+        if is_prerelease
+        else "FINAL RELEASE"
+    )
     print(f"\n{separator}")
     print(f"[{index}/{total}] PREVIEW ({kind_label}): {tag}")
     print(f"{separator}")
@@ -350,7 +354,9 @@ def run_release_cli(cli_args: list[str] | None = None) -> int:
         )
         if not args.run:
             print_release_preview(tag, title, body, 1, 1, is_prerelease=False)
-            print("Pass '--run' to publish this promoted final release (combine with '--draft' to test).")
+            print(
+                "Pass '--run' to publish this promoted final release (combine with '--draft' to test)."
+            )
             return 0
         if tag not in existing_tags:
             print(f"Error: Cannot publish promoted release because git tag '{tag}' does not exist.")
@@ -367,16 +373,23 @@ def run_release_cli(cli_args: list[str] | None = None) -> int:
     if args.preview is not None or (args.latest and not args.run and not args.preview_all):
         if args.preview in (None, "LATEST") or args.latest:
             entry = releases[0]
-            print(f"[*] Previewing latest matching version ({entry['channel']}): v{entry['version'].lstrip('v')}")
+            print(
+                f"[*] Previewing latest matching version ({entry['channel']}): v{entry['version'].lstrip('v')}"
+            )
         else:
             target_version = args.preview.lstrip("v")
-            matched_entry = next((r for r in releases if r["version"].lstrip("v") == target_version), None)
+            matched_entry = next(
+                (r for r in releases if r["version"].lstrip("v") == target_version), None
+            )
             if matched_entry is None:
                 print(f"Version '{args.preview}' not found in {changelog_path.name}.")
                 return 1
             entry = matched_entry
 
-        tag = resolve_git_tag(entry["version"], existing_tags) or f"{entry['version']} (TAG NOT IN GIT)"
+        tag = (
+            resolve_git_tag(entry["version"], existing_tags)
+            or f"{entry['version']} (TAG NOT IN GIT)"
+        )
         title = f"Release - v{entry['version'].lstrip('v')}"
         is_pre = bool(args.prerelease or is_prerelease_version(entry["version"]))
         print_release_preview(tag, title, entry["body"], 1, 1, is_prerelease=is_pre)
@@ -385,7 +398,10 @@ def run_release_cli(cli_args: list[str] | None = None) -> int:
     # 2. Preview All
     if args.preview_all:
         for idx, rel in enumerate(releases, 1):
-            tag = resolve_git_tag(rel["version"], existing_tags) or f"{rel['version']} (TAG NOT IN GIT)"
+            tag = (
+                resolve_git_tag(rel["version"], existing_tags)
+                or f"{rel['version']} (TAG NOT IN GIT)"
+            )
             title = f"Release - v{rel['version'].lstrip('v')}"
             is_pre = bool(args.prerelease or is_prerelease_version(rel["version"]))
             print_release_preview(tag, title, rel["body"], idx, len(releases), is_prerelease=is_pre)
@@ -394,7 +410,9 @@ def run_release_cli(cli_args: list[str] | None = None) -> int:
     # 3. Handle --latest / --single for publishing
     if args.latest:
         latest_entry = releases[0]
-        print(f"[*] Selected latest matching version ({latest_entry['channel']}): v{latest_entry['version'].lstrip('v')}")
+        print(
+            f"[*] Selected latest matching version ({latest_entry['channel']}): v{latest_entry['version'].lstrip('v')}"
+        )
         releases = [latest_entry]
     elif args.single:
         target = args.single.lstrip("v")
@@ -427,7 +445,9 @@ def run_release_cli(cli_args: list[str] | None = None) -> int:
             print(
                 f"[{idx:02d}/{total_valid:02d}] Tag: {tag:<14} | Channel: {chan:<6} | Title: {title:<24} | Starts: {first_line[:35]}..."
             )
-        print("\nPass '--run' to publish. Combine with '--draft' to test or '--prerelease' to mark prerelease.")
+        print(
+            "\nPass '--run' to publish. Combine with '--draft' to test or '--prerelease' to mark prerelease."
+        )
         return 0
 
     # Publish Execution
@@ -446,7 +466,9 @@ def run_release_cli(cli_args: list[str] | None = None) -> int:
             if choice == "all":
                 args.interactive = False
 
-        print(f"Publishing release [{idx}/{total_valid}] -> Tag '{tag}', Title '{title}', Prerelease={is_pre}...")
+        print(
+            f"Publishing release [{idx}/{total_valid}] -> Tag '{tag}', Title '{title}', Prerelease={is_pre}..."
+        )
         publish_release(root_dir, tag, title, body, is_draft=args.draft, is_prerelease=is_pre)
 
     return 0

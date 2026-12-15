@@ -62,5 +62,6 @@ def test_quality_gate_propagates_failure_and_reports_inactive_gates(
     assert "Doc Audit" in names
     assert "Architecture Audit" in names
     assert "Typing Debt Audit" in names
-    assert names["Visual Regression (Ph 16/17)"]["status"] == "INACTIVE"
+    assert names["Visual Regression"]["status"] == "PASS"
+    assert names["Visual Regression"]["tier"] == "Full"
     assert names["Performance Budget (Ph 18)"]["status"] == "INACTIVE"
