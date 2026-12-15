@@ -38,11 +38,13 @@ from pfetl_analytics_studio.presentation.components.charts import (
 )
 from pfetl_analytics_studio.presentation.components.dialogs import render_detail_dialog
 from pfetl_analytics_studio.presentation.components.events import (
+    VisualSelection,
     extract_event_value,
     extract_row_payload,
     extract_select_value,
     extract_tab_id,
     extract_text_value,
+    normalize_plotly_click_event,
 )
 from pfetl_analytics_studio.presentation.components.filters import (
     FilterBarSpec,
@@ -56,6 +58,12 @@ from pfetl_analytics_studio.presentation.components.headers import (
     render_provenance_strip,
     render_section_header,
     render_workspace_header,
+)
+from pfetl_analytics_studio.presentation.components.interaction import (
+    InteractionDispatcher,
+    LocalInteractionState,
+    ScopedSelection,
+    render_interaction_chips,
 )
 from pfetl_analytics_studio.presentation.components.models import (
     ChartGridLayout,
@@ -99,14 +107,18 @@ __all__ = [
     "FilterBarSpec",
     "FilterChoiceSpec",
     "InsightItem",
+    "InteractionDispatcher",
     "KpiViewModel",
+    "LocalInteractionState",
     "MethodologyInfo",
     "PageStateKind",
     "ProvenanceSummary",
+    "ScopedSelection",
     "SectionMeta",
     "TableColumnSpec",
     "TableConfig",
     "VisualActionKind",
+    "VisualSelection",
     "chart_panel",
     "empty_state_panel",
     "error_state_panel",
@@ -119,6 +131,7 @@ __all__ = [
     "kpi_card",
     "loading_state_card",
     "locked_state_panel",
+    "normalize_plotly_click_event",
     "render_chart_grid",
     "render_chart_panel",
     "render_comparison_kpi_card",
@@ -127,6 +140,7 @@ __all__ = [
     "render_figure_spec",
     "render_filter_bar",
     "render_insight_strip",
+    "render_interaction_chips",
     "render_kpi_card",
     "render_kpi_strip",
     "render_methodology_disclosure",

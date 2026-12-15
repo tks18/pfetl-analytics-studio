@@ -27,9 +27,21 @@ TRACKED_HOOKS_DIR = ROOT_DIR / ".githooks"
 GIT_DIR = ROOT_DIR / ".git"
 GIT_HOOKS_DIR = GIT_DIR / "hooks"
 
-_FAST_CMD = "uv run poe audit:fast" if _REPO_CFG.has_poe else "uv run python scripts/quality_gate.py --tier fast"
-_FULL_CMD = "uv run poe audit:full" if _REPO_CFG.has_poe else "uv run python scripts/quality_gate.py --tier full --export all"
-_FIX_HINT = "uv run poe audit:fix" if _REPO_CFG.has_poe else "uv run python scripts/quality_gate.py --tier fast --fix"
+_FAST_CMD = (
+    "uv run poe audit:fast"
+    if _REPO_CFG.has_poe
+    else "uv run python scripts/quality_gate.py --tier fast"
+)
+_FULL_CMD = (
+    "uv run poe audit:full"
+    if _REPO_CFG.has_poe
+    else "uv run python scripts/quality_gate.py --tier full --export all"
+)
+_FIX_HINT = (
+    "uv run poe audit:fix"
+    if _REPO_CFG.has_poe
+    else "uv run python scripts/quality_gate.py --tier fast --fix"
+)
 
 PRE_COMMIT_SCRIPT = f"""#!/usr/bin/env sh
 # {_REPO_CFG.repo_name} - Pre-Commit Quality Gate (Fast Tier)

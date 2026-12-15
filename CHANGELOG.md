@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.9](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.8...1.4.9) (2026-12-15)
+
+
+### Features 🔥
+
+* **presentation:** add event normalization and interaction state ([d737096](https://github.com/tks18/pfetl-analytics-studio/commit/d7370962c1240936ed101533d8e13e30dc0a7cf6))
+* **viz:** finalize typed interaction and tooltip contracts ([3e2102a](https://github.com/tks18/pfetl-analytics-studio/commit/3e2102aea839650d09e7524f7a550d792bb0b744))
+
+
+### Others 🔧
+
+* **scripts:** enable visual regression gate and format scripts ([18a1a68](https://github.com/tks18/pfetl-analytics-studio/commit/18a1a68902db895bf20004746faa404abcce50a0))
+
+
+### Tests 🧪
+
+* **presentation:** add interaction and visual regression tests ([652bc8d](https://github.com/tks18/pfetl-analytics-studio/commit/652bc8d9313b0b615dfc5fa69b371762944a9f23))
+
+
+### Docs 📃
+
+* **planning:** check off phase 17 acceptance criteria ([75d78dc](https://github.com/tks18/pfetl-analytics-studio/commit/75d78dc9b748a3c75cde71d973b751dc65f9f36a))
+
 ### [1.4.8](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.7...1.4.8) (2026-12-15)
 
 

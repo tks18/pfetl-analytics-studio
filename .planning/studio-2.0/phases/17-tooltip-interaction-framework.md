@@ -325,20 +325,20 @@ Capture representative states:
 
 ## 24. Acceptance criteria
 
-- [ ] typed interaction contract exists;
-- [ ] raw framework events normalized;
-- [ ] click actions explicit;
-- [ ] cross-filter mapping explicit;
-- [ ] drill mapping explicit;
-- [ ] tooltip field contract finalized;
-- [ ] null/completeness tooltip behaviour standardized;
-- [ ] selection state visible;
-- [ ] reset behaviour standardized;
-- [ ] local selection distinct from global filters;
-- [ ] representative linked interactions tested;
-- [ ] visual regression covers selected state;
-- [ ] no unapproved Any/suppressions;
-- [ ] full quality gate passes.
+- [x] typed interaction contract exists;
+- [x] raw framework events normalized;
+- [x] click actions explicit;
+- [x] cross-filter mapping explicit;
+- [x] drill mapping explicit;
+- [x] tooltip field contract finalized;
+- [x] null/completeness tooltip behaviour standardized;
+- [x] selection state visible;
+- [x] reset behaviour standardized;
+- [x] local selection distinct from global filters;
+- [x] representative linked interactions tested;
+- [x] visual regression covers selected state;
+- [x] no unapproved Any/suppressions;
+- [x] full quality gate passes.
 
 ## 25. Completion evidence
 
