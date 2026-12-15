@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.1...1.4.2) (2026-12-15)
+
+
+### Code Refactoring 🖌
+
+* **analytics:** decompose household into domain subpackages ([dd04d85](https://github.com/tks18/pfetl-analytics-studio/commit/dd04d85ad479a9323c79c47df36bde0e66e17133))
+* **analytics:** decompose investments into domain subpackages ([305e63a](https://github.com/tks18/pfetl-analytics-studio/commit/305e63af7b8aa9f55bd60caa4249407c0e230666))
+* **analytics:** decompose tax and operations subpackages ([c1a5776](https://github.com/tks18/pfetl-analytics-studio/commit/c1a57768c4c787a48e64b3d3acebc9cfd0bc2e79))
+* **analytics:** extract shared coercion and capability probes ([97ad155](https://github.com/tks18/pfetl-analytics-studio/commit/97ad155cfe5d41393c27c28a5aca5e38c3de55d4))
+* **analytics:** migrate overview wealth fire explorer packages ([b251ec3](https://github.com/tks18/pfetl-analytics-studio/commit/b251ec34fc7d9235801021df36b909cbd7c8996d))
+* **analytics:** update exports callers and remove legacy files ([f57b84f](https://github.com/tks18/pfetl-analytics-studio/commit/f57b84f9d839da8dbb1c4396959766a0ff677b98))
+
+
+### Tests 🧪
+
+* **analytics:** mirror domain package hierarchy and update imports ([33b40cd](https://github.com/tks18/pfetl-analytics-studio/commit/33b40cd16067a2ee79aaddf71a5c0ade0e733646))
+
+
+### Docs 📃
+
+* **planning:** mark phase 10 complete and refresh typing baseline ([26d89e2](https://github.com/tks18/pfetl-analytics-studio/commit/26d89e26655b6d6739e089f245def6163ad772de))
+
 ### [1.4.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.0...1.4.1) (2026-12-15)
 
 
