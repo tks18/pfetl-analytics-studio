@@ -250,18 +250,18 @@ Do not retain parallel old/new component systems.
 
 ## 19. Acceptance criteria
 
-- [ ] typed analytical component models exist;
-- [ ] KPI card standardized;
-- [ ] comparison card standardized;
-- [ ] chart panel standardized;
-- [ ] table panel standardized;
-- [ ] methodology disclosure standardized;
-- [ ] provenance strip exists;
-- [ ] state components unified;
-- [ ] page-specific duplicate chart wrappers reduced;
-- [ ] no Any in public component contracts;
-- [ ] representative component tests pass;
-- [ ] no analytical behaviour changed.
+- [x] typed analytical component models exist;
+- [x] KPI card standardized;
+- [x] comparison card standardized;
+- [x] chart panel standardized;
+- [x] table panel standardized;
+- [x] methodology disclosure standardized;
+- [x] provenance strip exists;
+- [x] state components unified;
+- [x] page-specific duplicate chart wrappers reduced;
+- [x] no Any in public component contracts;
+- [x] representative component tests pass;
+- [x] no analytical behaviour changed.
 
 ## 20. Completion evidence
 
