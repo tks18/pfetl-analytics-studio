@@ -2,7 +2,7 @@
 
 Owns
 ----
-- `chart_panel` export for rendering Plotly figures inside styled presentation containers.
+- `chart_panel` export and `render_figure_spec()` consuming typed `FigureSpec` contracts.
 
 Does not own
 ------------
@@ -11,6 +11,36 @@ Does not own
 
 from __future__ import annotations
 
-from pfetl_analytics_studio.ui.charts import chart_panel
+from nicegui import ui
 
-__all__ = ["chart_panel"]
+from pfetl_analytics_studio.ui.charts import chart_panel
+from pfetl_analytics_studio.visualization import FigureSpec
+
+
+def render_figure_spec(
+    spec: FigureSpec,
+    *,
+    source_caption: str = "",
+    drill_route: str | None = None,
+) -> ui.card:
+    """Render a typed ``FigureSpec`` inside a presentation chart panel."""
+    caption = source_caption or ", ".join(str(s) for s in spec.source_surfaces)
+    route = drill_route or spec.interaction.route_target
+    empty_msg = (
+        spec.empty_state.message
+        if spec.empty_state is not None
+        else "No observations available inside this horizon."
+    )
+    payload = dict(spec.payload) if not spec.is_empty else None
+    return chart_panel(
+        spec.title or str(spec.visual_id),
+        spec.subtitle,
+        payload,
+        source_caption=caption,
+        explanation=spec.tooltip.methodology_note,
+        drill_route=route,
+        empty_message=empty_msg,
+    )
+
+
+__all__ = ["chart_panel", "render_figure_spec"]
