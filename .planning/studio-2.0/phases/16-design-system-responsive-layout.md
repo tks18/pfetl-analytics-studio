@@ -254,20 +254,20 @@ The exact framework may be screenshot-based or deterministic DOM/style assertion
 
 ## 21. Acceptance criteria
 
-- [ ] design tokens centralized;
-- [ ] semantic color system defined;
-- [ ] typography roles defined;
-- [ ] spacing scale defined;
-- [ ] responsive breakpoints defined;
-- [ ] grid patterns defined;
-- [ ] chart heights standardized;
-- [ ] tables standardized;
-- [ ] tabs standardized;
-- [ ] accessibility rules encoded;
-- [ ] Plotly visual roles map to design tokens;
-- [ ] page-level style duplication reduced;
-- [ ] visual regression baseline exists;
-- [ ] full quality gate passes.
+- [x] design tokens centralized;
+- [x] semantic color system defined;
+- [x] typography roles defined;
+- [x] spacing scale defined;
+- [x] responsive breakpoints defined;
+- [x] grid patterns defined;
+- [x] chart heights standardized;
+- [x] tables standardized;
+- [x] tabs standardized;
+- [x] accessibility rules encoded;
+- [x] Plotly visual roles map to design tokens;
+- [x] page-level style duplication reduced;
+- [x] visual regression baseline exists;
+- [x] full quality gate passes.
 
 ## 22. Completion evidence
 
