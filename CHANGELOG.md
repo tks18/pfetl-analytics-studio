@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.5.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.1...1.5.2) (2026-12-15)
+
+
+### Others 🔧
+
+* **planning:** remove studio-2.0 planning directory ([5b49633](https://github.com/tks18/pfetl-analytics-studio/commit/5b4963370120b82d2983a7d1049f4c9484cf576f))
+
 ### [1.5.1](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.0...1.5.1) (2026-12-15)
 
 
