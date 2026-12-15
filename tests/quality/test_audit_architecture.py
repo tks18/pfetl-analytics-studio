@@ -82,3 +82,23 @@ def test_architecture_auditor_rejects_application_importing_nicegui_or_runtime(
     violations = arch_auditor.audit_directory(src_root=tmp_path)
     assert len(violations) == 2
     assert all(v.rule == "ARCH_APPLICATION_BOUNDARY" for v in violations)
+
+
+def test_architecture_auditor_rejects_presentation_sqlite_and_persistence_leaks(
+    tmp_path: Path,
+) -> None:
+    _write_pkg_file(
+        tmp_path,
+        "presentation/pages/reports.py",
+        "import sqlite3\n",
+    )
+    _write_pkg_file(
+        tmp_path,
+        "persistence/repositories/profiles.py",
+        "from pfetl_analytics_studio.pages import overview\n",
+    )
+
+    violations = arch_auditor.audit_directory(src_root=tmp_path)
+    rules = {v.rule for v in violations}
+    assert "ARCH_PRESENTATION_PERSISTENCE_BOUNDARY" in rules
+    assert "ARCH_PERSISTENCE_BOUNDARY" in rules
