@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from pfetl_analytics_studio.analytics import OverviewService
-from pfetl_analytics_studio.analytics.overview_models import (
+from pfetl_analytics_studio.analytics.overview.models import (
     CashflowPoint,
     NetWorthPoint,
     OverviewSnapshot,
