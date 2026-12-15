@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from pfetl_analytics_studio.contracts import VisualId
 from pfetl_analytics_studio.presentation.components.states import PageStateKind
+from pfetl_analytics_studio.presentation.design_system.responsive import ChartGridLayout
 from pfetl_analytics_studio.semantic import MetricFormat
 from pfetl_analytics_studio.ui.cards import BadgeTone
 from pfetl_analytics_studio.visualization import FigureSpec, PlotlyFigure
@@ -37,15 +38,6 @@ class ChartHeightRole(StrEnum):
     COMPACT = "compact"
     STANDARD = "standard"
     HERO = "hero"
-
-
-class ChartGridLayout(StrEnum):
-    """Semantic responsive grid compositions for analytical chart sections."""
-
-    HERO_SINGLE = "hero_single"
-    PAIRED_TWO = "paired_two"
-    DIAGNOSTICS_THREE = "diagnostics_three"
-    SPLIT_TWO_ONE = "split_two_one"
 
 
 class VisualActionKind(StrEnum):
