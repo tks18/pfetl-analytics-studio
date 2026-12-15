@@ -14,7 +14,7 @@ from __future__ import annotations
 from nicegui import ui
 
 from pfetl_analytics_studio.ui.charts import chart_panel
-from pfetl_analytics_studio.visualization import FigureSpec
+from pfetl_analytics_studio.visualization import FigureSpec, compile_figure_spec
 
 
 def render_figure_spec(
@@ -31,7 +31,7 @@ def render_figure_spec(
         if spec.empty_state is not None
         else "No observations available inside this horizon."
     )
-    payload = dict(spec.payload) if not spec.is_empty else None
+    payload = compile_figure_spec(spec).to_plotly_dict() if not spec.is_empty else None
     return chart_panel(
         spec.title or str(spec.visual_id),
         spec.subtitle,
