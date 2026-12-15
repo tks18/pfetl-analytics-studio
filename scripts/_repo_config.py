@@ -131,20 +131,22 @@ def _git_output(repo_root: Path, *args: str) -> str:
 
 
 def _detect_branches(repo_root: Path, gate_cfg: dict[str, object]) -> tuple[str, str]:
-    """Detect current branch and default base branch (``main``/``master``)."""
+    """Detect current branch and default release/base branch (preferring non-current)."""
     current = _git_output(repo_root, "rev-parse", "--abbrev-ref", "HEAD") or "dev"
     cfg_base = gate_cfg.get("default_base_branch")
     if isinstance(cfg_base, str) and cfg_base.strip():
         return current, cfg_base.strip()
 
     sym = _git_output(repo_root, "symbolic-ref", "refs/remotes/origin/HEAD")
-    if sym:
-        return current, sym.rsplit("/", 1)[-1]
+    sym_branch = sym.rsplit("/", 1)[-1] if sym else ""
+    if sym_branch and sym_branch != current:
+        return current, sym_branch
 
-    for candidate in ("master", "main"):
-        if _git_output(repo_root, "rev-parse", "--verify", candidate):
-            return current, candidate
-    return current, "main"
+    for candidate in ("master", "main", "origin/master", "origin/main"):
+        short = candidate.rsplit("/", 1)[-1]
+        if short != current and _git_output(repo_root, "rev-parse", "--verify", candidate):
+            return current, short
+    return current, (sym_branch or "main")
 
 
 def _detect_repo_name(repo_root: Path, pyproject: dict[str, object]) -> str:
