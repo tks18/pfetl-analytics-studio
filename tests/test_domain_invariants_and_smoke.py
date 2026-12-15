@@ -30,7 +30,7 @@ from pfetl_analytics_studio.analytics import (
     TaxAnalytics,
     WealthAnalytics,
 )
-from pfetl_analytics_studio.analytics.investments.models import AllocationDimension
+from pfetl_analytics_studio.analytics.investments_models import AllocationDimension
 from pfetl_analytics_studio.context import AppSessionManager
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.reports import (
