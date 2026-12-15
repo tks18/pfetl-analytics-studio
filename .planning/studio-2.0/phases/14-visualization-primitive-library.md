@@ -260,16 +260,16 @@ These become the initial visual-regression seed set for Phase 16/17.
 
 ## 23. Acceptance criteria
 
-- [ ] primitive package exists;
-- [ ] all confirmed-consumer analytical families represented;
-- [ ] existing generic diagram builders migrated;
-- [ ] typed primitive DTOs exist;
-- [ ] no Any in primitive public APIs;
-- [ ] common layout/formatting reused;
-- [ ] empty/null behaviour standardized;
-- [ ] representative visual-regression seeds exist;
-- [ ] domain-specific visuals remain outside primitives;
-- [ ] full quality gate passes.
+- [x] primitive package exists;
+- [x] all confirmed-consumer analytical families represented;
+- [x] existing generic diagram builders migrated;
+- [x] typed primitive DTOs exist;
+- [x] no Any in primitive public APIs;
+- [x] common layout/formatting reused;
+- [x] empty/null behaviour standardized;
+- [x] representative visual-regression seeds exist;
+- [x] domain-specific visuals remain outside primitives;
+- [x] full quality gate passes.
 
 ## 24. Completion evidence
 

@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.6](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.5...1.4.6) (2026-12-15)
+
+
+### Features 🔥
+
+* **visualization:** add attribution risk density target reconciliation ([2761010](https://github.com/tks18/pfetl-analytics-studio/commit/2761010efb38d8f5e40b174e89d072e0bccdc8eb))
+* **visualization:** add trend comparison composition hierarchy flow ([f89e2a9](https://github.com/tks18/pfetl-analytics-studio/commit/f89e2a93a04b57fea0d77a0165357a8b1d5af4f8))
+
+
+### Code Refactoring 🖌
+
+* **ui:** delegate generic sankey diagram builder to primitives ([851b39b](https://github.com/tks18/pfetl-analytics-studio/commit/851b39b51c85eabf6544e5a99e031f0c75bcbebc))
+
+
+### Tests 🧪
+
+* **visualization:** add primitive and visual-regression seed tests ([9692110](https://github.com/tks18/pfetl-analytics-studio/commit/96921101873359ce3cf45a964cff7ade434b8cde))
+
+
+### Docs 📃
+
+* **planning:** mark phase 14 visualization primitives complete ([9f4d9b1](https://github.com/tks18/pfetl-analytics-studio/commit/9f4d9b154ef24f63e596de5daa312fb4d2260eb1))
+
 ### [1.4.5](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.4...1.4.5) (2026-12-15)
 
 
