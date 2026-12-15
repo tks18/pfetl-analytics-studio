@@ -256,18 +256,18 @@ Third-party Plotly dynamic typing is quarantined later in the adapter.
 
 ## 20. Acceptance criteria
 
-- [ ] typed FigureSpec or equivalent exists;
-- [ ] VisualFamily exists;
-- [ ] InteractionSpec exists;
-- [ ] TooltipSpec exists;
-- [ ] semantic color roles defined;
-- [ ] value/axis formatting semantics defined;
-- [ ] visual ID policy defined;
-- [ ] source metadata policy defined;
-- [ ] representative existing charts adapted;
-- [ ] reports can consume contract without UI imports;
-- [ ] no Any in contract package;
-- [ ] architecture tests pass.
+- [x] typed FigureSpec or equivalent exists;
+- [x] VisualFamily exists;
+- [x] InteractionSpec exists;
+- [x] TooltipSpec exists;
+- [x] semantic color roles defined;
+- [x] value/axis formatting semantics defined;
+- [x] visual ID policy defined;
+- [x] source metadata policy defined;
+- [x] representative existing charts adapted;
+- [x] reports can consume contract without UI imports;
+- [x] no Any in contract package;
+- [x] architecture tests pass.
 
 ## 21. Completion evidence
 
