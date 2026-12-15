@@ -34,8 +34,8 @@ from platformdirs import user_data_dir
 from pfetl_analytics_studio import __version__
 from pfetl_analytics_studio.app import create_app
 from pfetl_analytics_studio.application.profile import PFETLProfile
+from pfetl_analytics_studio.persistence import PersistenceError, StudioStateStore
 from pfetl_analytics_studio.runtime.resources import resolve_resource_path
-from pfetl_analytics_studio.state import StudioStateStore
 
 ALLOWED_LOOPBACKS = {"127.0.0.1", "localhost", "::1"}
 _PREFERRED_PORT = 8080
@@ -303,7 +303,7 @@ def run_server(config: StudioServerConfig) -> int:
         try:
             with StudioStateStore() as store:
                 store.record_profile_opened(profile)
-        except OSError as exc:
+        except (OSError, PersistenceError) as exc:
             print(f"Warning: Failed to record recent profile: {exc}", file=sys.stderr)
 
     register_health_endpoint(config.host, resolved_port)

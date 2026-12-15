@@ -18,7 +18,11 @@ from pfetl_analytics_studio.application.profile import (
     ProfileLoadResult,
 )
 from pfetl_analytics_studio.application.session import AppSessionManager
-from pfetl_analytics_studio.state import RecentProfileRecord, StudioStateStore
+from pfetl_analytics_studio.persistence import (
+    PersistenceError,
+    RecentProfileRecord,
+    StudioStateStore,
+)
 
 
 def strip_quotes(raw_path: str) -> str:
@@ -91,7 +95,7 @@ def open_and_persist_profile(
                 store.save_profile(result.profile, label=clean_label, is_pinned=True)
             else:
                 store.record_profile_opened(result.profile)
-    except OSError:
+    except (OSError, PersistenceError):
         pass
 
     session.switch_profile(result.profile, hydrate=hydrate)
@@ -107,7 +111,7 @@ def load_recent_profiles(
     try:
         with StudioStateStore(db_path=state_db_path) as store:
             return store.get_recent_profiles(limit=limit)
-    except OSError:
+    except (OSError, PersistenceError):
         return []
 
 
