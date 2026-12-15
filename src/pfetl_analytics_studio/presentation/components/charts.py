@@ -33,27 +33,25 @@ from pfetl_analytics_studio.presentation.components.states import (
     PageStateKind,
     render_state_view,
 )
+from pfetl_analytics_studio.presentation.design_system import (
+    CHART_HEIGHT_PX,
+    ChartHeightToken,
+    chart_grid_classes,
+)
 from pfetl_analytics_studio.ui.charts import chart_panel
 from pfetl_analytics_studio.ui.theme import StudioColor
 from pfetl_analytics_studio.visualization import FigureSpec, PlotlyFigure, compile_figure_spec
 
 _HEIGHT_CLASSES: dict[ChartHeightRole, str] = {
-    ChartHeightRole.COMPACT: "min-h-[240px]",
-    ChartHeightRole.STANDARD: "min-h-[340px]",
-    ChartHeightRole.HERO: "min-h-[420px]",
-}
-
-_GRID_CLASSES: dict[ChartGridLayout, str] = {
-    ChartGridLayout.HERO_SINGLE: "w-full grid grid-cols-1 gap-4",
-    ChartGridLayout.PAIRED_TWO: "studio-chart-grid",
-    ChartGridLayout.DIAGNOSTICS_THREE: "w-full grid grid-cols-1 md:grid-cols-3 gap-4",
-    ChartGridLayout.SPLIT_TWO_ONE: "w-full grid grid-cols-1 lg:grid-cols-3 gap-4",
+    ChartHeightRole.COMPACT: f"min-h-[{CHART_HEIGHT_PX[ChartHeightToken.COMPACT]}px]",
+    ChartHeightRole.STANDARD: f"min-h-[{CHART_HEIGHT_PX[ChartHeightToken.STANDARD]}px]",
+    ChartHeightRole.HERO: f"min-h-[{CHART_HEIGHT_PX[ChartHeightToken.HERO]}px]",
 }
 
 
 def render_chart_grid(layout: ChartGridLayout = ChartGridLayout.PAIRED_TWO) -> ui.element:
     """Create a semantic responsive chart grid container."""
-    return ui.element("div").classes(_GRID_CLASSES[layout])
+    return ui.element("div").classes(chart_grid_classes(layout))
 
 
 def render_figure_spec(

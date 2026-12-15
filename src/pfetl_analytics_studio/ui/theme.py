@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from nicegui import ui
+from pfetl_analytics_studio.presentation.design_system import apply_design_system_theme
 
 
 class StudioColor(StrEnum):
@@ -224,15 +224,4 @@ _STUDIO_DARK_CSS = f"""
 
 def apply_studio_theme() -> None:
     """Apply PFETL Core-aligned dark theme tokens and stylesheet rules to active page."""
-    ui.dark_mode(True)
-    ui.colors(
-        primary=StudioColor.ACCENT,
-        secondary="#0EA5E9",
-        accent=StudioColor.RECOVERY,
-        dark=StudioColor.SIDEBAR,
-        positive=StudioColor.SUCCESS,
-        negative=StudioColor.ERROR,
-        info="#60A5FA",
-        warning=StudioColor.WARNING,
-    )
-    ui.add_head_html(_STUDIO_DARK_CSS)
+    apply_design_system_theme()
