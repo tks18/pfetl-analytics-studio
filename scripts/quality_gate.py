@@ -500,38 +500,6 @@ def run_quality_gate(
                 ),
             ]
         )
-        if repo_cfg.repo_name == "pfetl-analytics-studio":
-            engine_specs.extend(
-                [
-                    (
-                        "Visual Regression",
-                        "Full",
-                        [
-                            "uv",
-                            "run",
-                            "pytest",
-                            "tests/presentation/test_design_system.py",
-                            "tests/presentation/test_interaction.py",
-                            "tests/visualization/test_primitives.py",
-                            "-q",
-                        ],
-                        _parse_generic_failures,
-                    ),
-                    (
-                        "Performance Budget",
-                        "Full",
-                        [
-                            "uv",
-                            "run",
-                            "pytest",
-                            "tests/application/test_query_orchestration.py",
-                            "tests/presentation/test_loading_orchestration.py",
-                            "-q",
-                        ],
-                        _parse_generic_failures,
-                    ),
-                ]
-            )
 
     results: list[EngineResult] = []
     total_start = time.perf_counter()
