@@ -23,7 +23,7 @@ from pfetl_analytics_studio.analytics import (
     SqlQueryResult,
     SurfaceColumnFilter,
 )
-from pfetl_analytics_studio.analytics.explorer_queries import (
+from pfetl_analytics_studio.analytics.explorer.queries import (
     compile_guided_query,
     recommend_chart,
     validate_read_only_sql,

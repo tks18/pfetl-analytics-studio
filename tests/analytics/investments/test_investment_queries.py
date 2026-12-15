@@ -14,11 +14,13 @@ from pfetl_analytics_studio.analytics import (
     LotFilter,
     RealizedEventFilter,
 )
-from pfetl_analytics_studio.analytics.investments_models import InvestmentHoldingRow
-from pfetl_analytics_studio.analytics.investments_queries import (
+from pfetl_analytics_studio.analytics.investments.allocation.queries import (
     build_investment_kpis,
+)
+from pfetl_analytics_studio.analytics.investments.lots.queries import (
     query_lot_summary_and_kpis,
 )
+from pfetl_analytics_studio.analytics.investments.models import InvestmentHoldingRow
 from pfetl_analytics_studio.data import DuckDBReader, QueryCache, RunProvenance
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (

@@ -267,13 +267,14 @@ def test_overview_fy_filter_missing_rows_lock_and_no_run(
 
 
 def test_overview_module_never_touches_bronze_or_ui() -> None:
-    """Enforce Gold/Meta/CP boundary and headless purity on `analytics/overview.py`."""
+    """Enforce Gold/Meta/CP boundary and headless purity on `analytics/overview`."""
     src_path = (
-        Path(__file__).resolve().parents[2]
+        Path(__file__).resolve().parents[3]
         / "src"
         / "pfetl_analytics_studio"
         / "analytics"
-        / "overview.py"
+        / "overview"
+        / "service.py"
     )
     content = src_path.read_text(encoding="utf-8")
     assert "bronze." not in content.lower()

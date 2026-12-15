@@ -12,8 +12,8 @@ import duckdb
 import pytest
 
 from pfetl_analytics_studio.analytics import WealthAnalytics
-from pfetl_analytics_studio.analytics.wealth_models import WealthMonthlyPoint
-from pfetl_analytics_studio.analytics.wealth_queries import build_wealth_kpis
+from pfetl_analytics_studio.analytics.wealth.models import WealthMonthlyPoint
+from pfetl_analytics_studio.analytics.wealth.queries import build_wealth_kpis
 from pfetl_analytics_studio.data import DuckDBReader
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (
@@ -270,14 +270,14 @@ def test_wealth_stock_latest_attribution_and_asset_drill(tmp_path: Path) -> None
 
 def test_wealth_module_never_touches_bronze_or_ui() -> None:
     """Enforce Gold/Silver boundary and headless purity on Wealth analytics modules."""
-    for name in ("wealth.py", "wealth_queries.py"):
-        src_path = (
-            Path(__file__).resolve().parents[2]
-            / "src"
-            / "pfetl_analytics_studio"
-            / "analytics"
-            / name
-        )
+    pkg_root = (
+        Path(__file__).resolve().parents[3]
+        / "src"
+        / "pfetl_analytics_studio"
+        / "analytics"
+        / "wealth"
+    )
+    for src_path in sorted(pkg_root.rglob("*.py")):
         content = src_path.read_text(encoding="utf-8")
         assert "bronze." not in content.lower()
         tree = ast.parse(content, filename=str(src_path))

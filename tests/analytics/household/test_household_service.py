@@ -540,20 +540,14 @@ def test_household_expense_totals_real_growth_and_silver_drill(tmp_path: Path) -
 
 def test_household_module_never_touches_bronze_or_ui() -> None:
     """Enforce Gold/Silver boundary and headless purity on household analytics modules."""
-    for name in (
-        "household.py",
-        "household_queries.py",
-        "household_expense_queries.py",
-        "household_budget_cashflow_queries.py",
-        "household_transaction_queries.py",
-    ):
-        src_path = (
-            Path(__file__).resolve().parents[2]
-            / "src"
-            / "pfetl_analytics_studio"
-            / "analytics"
-            / name
-        )
+    pkg_root = (
+        Path(__file__).resolve().parents[3]
+        / "src"
+        / "pfetl_analytics_studio"
+        / "analytics"
+        / "household"
+    )
+    for src_path in sorted(pkg_root.rglob("*.py")):
         content = src_path.read_text(encoding="utf-8")
         assert "bronze." not in content.lower()
         tree = ast.parse(content, filename=str(src_path))

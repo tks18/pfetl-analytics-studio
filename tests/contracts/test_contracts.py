@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from scripts import audit_typing_debt as debt_auditor
 
 from pfetl_analytics_studio.contracts import (
     CurrencyCode,
@@ -35,7 +36,6 @@ from pfetl_analytics_studio.contracts.narrowing import (
     narrow_json_value,
     narrow_tabular_row,
 )
-from scripts import audit_typing_debt as debt_auditor
 
 
 def test_json_narrowing_accepts_nested_payloads_and_rejects_objects() -> None:
