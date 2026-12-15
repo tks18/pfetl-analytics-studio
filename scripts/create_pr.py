@@ -26,6 +26,11 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
 
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._repo_config import discover_repo
+
 console = Console()
 
 if sys.platform == "win32":
@@ -38,12 +43,8 @@ if sys.platform == "win32":
 
 
 def get_project_root() -> Path:
-    """Find project root by inspecting parents for pyproject.toml."""
-    current = Path(__file__).resolve().parent
-    for p in [current, *current.parents]:
-        if (p / "pyproject.toml").exists() or (p / "CHANGELOG.md").exists():
-            return p
-    return current.parent
+    """Find project root dynamically using repository discovery."""
+    return discover_repo().repo_root
 
 
 def parse_changelog(filepath: Path) -> list[dict[str, str]]:
@@ -81,7 +82,9 @@ def load_audit_report(root_dir: Path, force_run: bool = False) -> dict[str, Any]
 
         exit_code = run_quality_gate(tier="full", export="all", quiet=True)
         if exit_code != 0:
-            console.print("[yellow]Warning: Some quality gate engines failed during audit.[/yellow]")
+            console.print(
+                "[yellow]Warning: Some quality gate engines failed during audit.[/yellow]"
+            )
 
     if report_file.exists():
         try:
@@ -102,11 +105,63 @@ def load_audit_report(root_dir: Path, force_run: bool = False) -> dict[str, Any]
     }
 
 
+def _build_standard_summary(audit_data: dict[str, Any], engines: list[dict[str, Any]]) -> str:
+    """Construct dynamic verification summary from Quality Gate engine metrics."""
+    parts: list[str] = []
+    engine_names = {str(e.get("name", "")) for e in engines}
+
+    if "Mypy Typecheck" in engine_names and "Pyright Typecheck" in engine_names:
+        parts.append("strict type safety (Mypy + Pyright)")
+    elif "Mypy Typecheck" in engine_names:
+        parts.append("Mypy type safety")
+
+    pylint_score = str(audit_data.get("pylint_score") or "")
+    if not pylint_score:
+        for eng in engines:
+            if eng.get("name") == "Pylint Deep Analysis":
+                metrics = eng.get("metrics") or {}
+                if isinstance(metrics, dict) and metrics.get("score_label"):
+                    pylint_score = str(metrics["score_label"])
+                elif eng.get("summary"):
+                    pylint_score = str(eng["summary"])
+                break
+    if pylint_score:
+        parts.append(f"Pylint {pylint_score}")
+
+    pytest_metrics = audit_data.get("pytest_metrics")
+    if not isinstance(pytest_metrics, dict) or not pytest_metrics:
+        for eng in engines:
+            if eng.get("name") == "Pytest Suite" and isinstance(eng.get("metrics"), dict):
+                pytest_metrics = eng["metrics"]
+                break
+    if isinstance(pytest_metrics, dict) and pytest_metrics:
+        passed = int(pytest_metrics.get("passed", 0))
+        failed = int(pytest_metrics.get("failed", 0))
+        skipped = int(pytest_metrics.get("skipped", 0))
+        errors = int(pytest_metrics.get("errors", 0))
+        total = int(pytest_metrics.get("total", passed + failed + skipped + errors))
+        test_str = f"{passed}/{total} Pytest passed"
+        if failed:
+            test_str += f", {failed} failed"
+        if errors:
+            test_str += f", {errors} errors"
+        if skipped:
+            test_str += f", {skipped} skipped"
+        parts.append(test_str)
+
+    if not parts:
+        active_count = sum(
+            1 for e in engines if str(e.get("status", "")).upper() not in ("INACTIVE", "SKIPPED")
+        )
+        return f"{active_count} active quality engine(s) verified."
+    return ", ".join(parts) + "."
+
+
 def format_audit_markdown(audit_data: dict[str, Any], head_branch: str, base_branch: str) -> str:
     """Format Quality Gate audit metrics into a GitHub Markdown table."""
-    engines = audit_data.get("engines", [])
+    engines: list[dict[str, Any]] = audit_data.get("engines", [])
     all_passed = audit_data.get("all_passed", True)
-    total_duration = audit_data.get("total_duration_seconds", 0.0)
+    total_duration = float(audit_data.get("total_duration_seconds", 0.0))
     timestamp = audit_data.get("timestamp", "N/A")
 
     lines: list[str] = [
@@ -118,15 +173,42 @@ def format_audit_markdown(audit_data: dict[str, Any], head_branch: str, base_bra
     ]
 
     for eng in engines:
-        name = eng.get("name", "Unknown")
-        tier = eng.get("tier", "Full")
-        duration = eng.get("duration_seconds", 0.0)
+        name = str(eng.get("name", "Unknown"))
+        tier = str(eng.get("tier", "Full"))
+        duration = float(eng.get("duration_seconds", 0.0))
         issues = eng.get("issue_count", 0)
-        passed = eng.get("passed", True)
-        status_badge = "✅ PASS" if passed else "❌ FAIL"
-        lines.append(f"| {name} | {tier} | {duration:.2f}s | {issues} | {status_badge} |")
+        passed = bool(eng.get("passed", True))
+        raw_status = str(eng.get("status") or ("PASS" if passed else "FAIL")).upper()
 
-    overall_badge = "🟢 **ALL QUALITY ENGINES PASSED**" if all_passed else "🔴 **QUALITY GATE ISSUES DETECTED**"
+        if raw_status == "INACTIVE":
+            status_badge = "⏸️ INACTIVE"
+            duration_str = "—"
+            issues_str = "—"
+        elif raw_status == "SKIPPED":
+            status_badge = "⏭️ SKIPPED"
+            duration_str = "—"
+            issues_str = "—"
+        elif raw_status == "PASS" or passed:
+            status_badge = "✅ PASS"
+            duration_str = f"{duration:.2f}s"
+            issues_str = str(issues)
+        else:
+            status_badge = "❌ FAIL"
+            duration_str = f"{duration:.2f}s"
+            issues_str = str(issues)
+
+        summary = str(eng.get("summary") or "").strip()
+        display_name = f"{name} ({summary})" if summary else name
+        lines.append(
+            f"| {display_name} | {tier} | {duration_str} | {issues_str} | {status_badge} |"
+        )
+
+    overall_badge = (
+        "🟢 **ALL ACTIVE QUALITY ENGINES PASSED**"
+        if all_passed
+        else "🔴 **QUALITY GATE ISSUES DETECTED**"
+    )
+    standard_line = _build_standard_summary(audit_data, engines)
 
     lines.extend(
         [
@@ -134,7 +216,7 @@ def format_audit_markdown(audit_data: dict[str, Any], head_branch: str, base_bra
             f"> **Gate Status:** {overall_badge} (Total: {total_duration:.2f}s)  ",
             f"> **Audit Timestamp:** `{timestamp}`  ",
             f"> **Branch Flow:** `{head_branch}` ➔ `{base_branch}`  ",
-            "> **Standard:** 100% strict type safety (Mypy + Pyright), 10.00/10 Pylint score, 90/90 Pytest passed.",
+            f"> **Standard:** {standard_line}",
         ]
     )
 
@@ -205,7 +287,9 @@ def create_or_update_pr(
         return 0
 
     if not check_gh_cli():
-        console.print("[bold red]Error: GitHub CLI (gh) is not installed or authenticated.[/bold red]")
+        console.print(
+            "[bold red]Error: GitHub CLI (gh) is not installed or authenticated.[/bold red]"
+        )
         console.print("[dim]Run 'gh auth login' to authenticate with your GitHub account.[/dim]")
         return 1
 
@@ -219,7 +303,9 @@ def create_or_update_pr(
         if existing_pr:
             pr_number = str(existing_pr.get("number", ""))
             pr_url = str(existing_pr.get("url", ""))
-            console.print(f"[bold cyan]Found open PR #{pr_number}. Updating title and description...[/bold cyan]")
+            console.print(
+                f"[bold cyan]Found open PR #{pr_number}. Updating title and description...[/bold cyan]"
+            )
             cmd = [
                 "gh",
                 "pr",
@@ -231,10 +317,14 @@ def create_or_update_pr(
                 temp_body_path,
             ]
             subprocess.run(cmd, cwd=repo_dir, check=True)
-            console.print(f"[bold green]✔ Successfully updated PR #{pr_number}:[/bold green] {pr_url}")
+            console.print(
+                f"[bold green]✔ Successfully updated PR #{pr_number}:[/bold green] {pr_url}"
+            )
             return 0
 
-        console.print(f"[bold cyan]Creating new pull request from '{head}' into '{base}'...[/bold cyan]")
+        console.print(
+            f"[bold cyan]Creating new pull request from '{head}' into '{base}'...[/bold cyan]"
+        )
         cmd = [
             "gh",
             "pr",
@@ -254,7 +344,9 @@ def create_or_update_pr(
         proc = subprocess.run(cmd, cwd=repo_dir, capture_output=True, text=True, check=True)
         new_url = proc.stdout.strip()
         console.print(f"[bold green]✔ Successfully created Pull Request:[/bold green] {new_url}")
-        console.print("[bold cyan]Please review and merge the PR on GitHub to publish the release.[/bold cyan]")
+        console.print(
+            "[bold cyan]Please review and merge the PR on GitHub to publish the release.[/bold cyan]"
+        )
         return 0
 
     except subprocess.CalledProcessError as e:
@@ -266,6 +358,7 @@ def create_or_update_pr(
 
 def main(cli_args: list[str] | None = None) -> int:
     """CLI Entrypoint for PR generation."""
+    repo_cfg = discover_repo()
     parser = argparse.ArgumentParser(
         prog="poe pr",
         description="Automated GitHub Pull Request Generator with Quality Gate Certification.",
@@ -285,14 +378,14 @@ def main(cli_args: list[str] | None = None) -> int:
     parser.add_argument(
         "--base",
         type=str,
-        default="master",
-        help="Base/target branch to merge into (default: master).",
+        default=repo_cfg.default_base_branch,
+        help=f"Base/target branch to merge into (default: {repo_cfg.default_base_branch}).",
     )
     parser.add_argument(
         "--head",
         type=str,
-        default="dev",
-        help="Head/source branch containing release changes (default: dev).",
+        default=repo_cfg.current_branch,
+        help=f"Head/source branch containing release changes (default: {repo_cfg.current_branch}).",
     )
     parser.add_argument(
         "--version",
@@ -317,7 +410,6 @@ def main(cli_args: list[str] | None = None) -> int:
         help="Force a fresh execution of the full Quality Gate before building PR.",
     )
 
-
     args = parser.parse_args(cli_args)
     root_dir = get_project_root()
     changelog_path = root_dir / "CHANGELOG.md"
@@ -336,7 +428,9 @@ def main(cli_args: list[str] | None = None) -> int:
         clean_target = args.version.lstrip("v")
         target_entry = next((r for r in releases if r["version"].lstrip("v") == clean_target), None)
         if not target_entry:
-            console.print(f"[bold red]Error: Version '{args.version}' not found in CHANGELOG.md[/bold red]")
+            console.print(
+                f"[bold red]Error: Version '{args.version}' not found in CHANGELOG.md[/bold red]"
+            )
             return 1
     else:
         target_entry = releases[0]
