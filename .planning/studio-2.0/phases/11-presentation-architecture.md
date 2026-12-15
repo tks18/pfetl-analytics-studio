@@ -263,19 +263,19 @@ Do not redesign analytics in the reference.
 
 ## 22. Acceptance criteria
 
-- [ ] presentation package structure established;
-- [ ] page.py ownership standard implemented;
-- [ ] reusable state components exist;
-- [ ] async loading pattern standardized;
-- [ ] event payload narrowing standardized;
-- [ ] one reference page migrated;
-- [ ] presentation contains no raw SQL;
-- [ ] presentation contains no direct DB readers;
-- [ ] no raw Plotly construction in migrated reference page;
-- [ ] component tests exist;
-- [ ] page smoke tests exist;
-- [ ] no analytical behaviour changed;
-- [ ] full quality gate passes.
+- [x] presentation package structure established;
+- [x] page.py ownership standard implemented;
+- [x] reusable state components exist;
+- [x] async loading pattern standardized;
+- [x] event payload narrowing standardized;
+- [x] one reference page migrated;
+- [x] presentation contains no raw SQL;
+- [x] presentation contains no direct DB readers;
+- [x] no raw Plotly construction in migrated reference page;
+- [x] component tests exist;
+- [x] page smoke tests exist;
+- [x] no analytical behaviour changed;
+- [x] full quality gate passes.
 
 ## 23. Completion evidence
 

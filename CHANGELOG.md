@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.2...1.4.3) (2026-12-15)
+
+
+### Features 🔥
+
+* **presentation:** add reusable components and async loader ([f69834c](https://github.com/tks18/pfetl-analytics-studio/commit/f69834c78288c266ee74d1eaa7b94d05cc747c89))
+
+
+### Code Refactoring 🖌
+
+* **presentation:** migrate overview reference page and registry ([5c161ee](https://github.com/tks18/pfetl-analytics-studio/commit/5c161eeb7ba252de11a5616ffb419d08b39eb751))
+
+
+### Tests 🧪
+
+* **presentation:** add component and overview reference page tests ([622f262](https://github.com/tks18/pfetl-analytics-studio/commit/622f2622b43edbd058a74875216ab8842e183206))
+
+
+### Docs 📃
+
+* **planning:** mark phase 11 presentation architecture complete ([5cc7647](https://github.com/tks18/pfetl-analytics-studio/commit/5cc7647ccea5f45e2f9686e2bc51d99ae8caa1b8))
+
 ### [1.4.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.1...1.4.2) (2026-12-15)
 
 
