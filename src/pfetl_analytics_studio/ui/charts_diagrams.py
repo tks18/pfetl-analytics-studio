@@ -6,7 +6,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pfetl_analytics_studio.contracts import JsonValue, VisualId
 from pfetl_analytics_studio.ui.charts import (
     ChartInteractionMode,
     chart_config,
@@ -19,11 +18,6 @@ from pfetl_analytics_studio.ui.theme import (
     CHART_SERIES_COLORS,
     ChartColorRole,
     StudioColor,
-)
-from pfetl_analytics_studio.visualization.primitives import (
-    FlowLink,
-    FlowNode,
-    build_flow_sankey,
 )
 
 
@@ -86,22 +80,6 @@ def build_sankey_figure(
     valid_links = [lnk for lnk in links if lnk.value > 0]
     if not nodes or not valid_links:
         return None
-    flow_nodes = [FlowNode(node_id=f"n{i}", label=n.label) for i, n in enumerate(nodes)]
-    flow_links = [
-        FlowLink(source_id=f"n{lnk.source}", target_id=f"n{lnk.target}", value=lnk.value)
-        for lnk in valid_links
-        if 0 <= lnk.source < len(nodes) and 0 <= lnk.target < len(nodes)
-    ]
-    base_fig = build_flow_sankey(
-        visual_id=VisualId("legacy_sankey"),
-        title="",
-        nodes=flow_nodes,
-        links=flow_links,
-        interaction_mode=interaction_mode,
-        height=height,
-    )
-    if base_fig.is_empty:
-        return None
     node_colors = [
         n.color or CHART_SERIES_COLORS[i % len(CHART_SERIES_COLORS)] for i, n in enumerate(nodes)
     ]
@@ -114,29 +92,41 @@ def build_sankey_figure(
         )
         for lnk in valid_links
     ]
-    trace = dict(base_fig.data[0])
-    node_val = trace.get("node")
-    if isinstance(node_val, dict):
-        trace["node"] = {
-            **node_val,
-            "pad": 16,
-            "line": {"color": "rgba(255, 255, 255, 0.14)", "width": 0.8},
-            "color": list[JsonValue](node_colors),
-            "hovertemplate": "<b>%{label}</b><br>Total: %{value:,.0f}<extra></extra>",
+    traces: list[dict[str, Any]] = [
+        {
+            "type": "sankey",
+            "arrangement": "snap",
+            "node": {
+                "pad": 16,
+                "thickness": 18,
+                "line": {"color": "rgba(255, 255, 255, 0.14)", "width": 0.8},
+                "label": [n.label for n in nodes],
+                "color": node_colors,
+                "hovertemplate": "<b>%{label}</b><br>Total: %{value:,.0f}<extra></extra>",
+            },
+            "link": {
+                "source": [lnk.source for lnk in valid_links],
+                "target": [lnk.target for lnk in valid_links],
+                "value": [round(lnk.value, 2) for lnk in valid_links],
+                "color": [lnk.color for lnk in valid_links],
+                "customdata": link_labels,
+                "hovertemplate": "%{source.label} → %{target.label}<br><b>%{customdata}</b><extra></extra>",
+            },
         }
-    link_val = trace.get("link")
-    if isinstance(link_val, dict):
-        trace["link"] = {
-            **link_val,
-            "color": list[JsonValue]([lnk.color for lnk in valid_links]),
-            "customdata": list[JsonValue](link_labels),
-            "hovertemplate": "%{source.label} → %{target.label}<br><b>%{customdata}</b><extra></extra>",
-        }
+    ]
     return {
-        "data": [trace],
+        "data": traces,
         "layout": {
-            **base_fig.layout,
+            "height": height,
             "margin": {"l": 12, "r": 12, "t": 16, "b": 16},
+            "paper_bgcolor": "rgba(0,0,0,0)",
+            "plot_bgcolor": "rgba(0,0,0,0)",
+            "font": {"color": StudioColor.TEXT.value, "size": 12},
+            "hoverlabel": {
+                "bgcolor": "#0F172A",
+                "bordercolor": "rgba(148, 163, 184, 0.42)",
+                "font": {"color": StudioColor.TEXT.value, "size": 12},
+            },
         },
         "config": chart_config(interaction_mode),
     }
