@@ -19,7 +19,7 @@ import io
 from collections.abc import Generator
 from typing import Any, Literal, cast
 
-from pfetl_analytics_studio.analytics.household_models import (
+from pfetl_analytics_studio.analytics.household.models import (
     HouseholdTransactionDetail,
     HouseholdTransactionPage,
     HouseholdTransactionQuery,
@@ -28,8 +28,12 @@ from pfetl_analytics_studio.analytics.household_models import (
     TxAccountPoint,
     TxDailyPoint,
 )
-from pfetl_analytics_studio.analytics.overview_models import as_date, as_float
-from pfetl_analytics_studio.analytics.overview_queries import table_exists, table_has_column
+from pfetl_analytics_studio.analytics.shared import (
+    as_date,
+    as_float,
+    table_exists,
+    table_has_column,
+)
 from pfetl_analytics_studio.data import DuckDBQueryPort
 from pfetl_analytics_studio.data.duckdb_reader import DuckDBSession
 

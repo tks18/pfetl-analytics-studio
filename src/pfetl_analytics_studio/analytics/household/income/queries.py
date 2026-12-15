@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from pfetl_analytics_studio.analytics.household_models import (
+from pfetl_analytics_studio.analytics.household.models import (
     IncomeAccountMixPoint,
     IncomeCategoryRow,
     IncomeGroupRow,
@@ -25,8 +25,13 @@ from pfetl_analytics_studio.analytics.household_models import (
     IncomeTransactionPage,
     IncomeTransactionRow,
 )
-from pfetl_analytics_studio.analytics.overview_models import as_date, as_float, slice_filters
-from pfetl_analytics_studio.analytics.overview_queries import table_exists, table_has_column
+from pfetl_analytics_studio.analytics.shared import (
+    as_date,
+    as_float,
+    slice_filters,
+    table_exists,
+    table_has_column,
+)
 from pfetl_analytics_studio.data import DuckDBQueryPort
 from pfetl_analytics_studio.semantic import FilterField, FilterSet, compile_filter_clause
 

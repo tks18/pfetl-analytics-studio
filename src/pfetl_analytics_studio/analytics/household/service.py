@@ -19,15 +19,17 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
-from pfetl_analytics_studio.analytics.household_budget_cashflow_queries import (
+from pfetl_analytics_studio.analytics.household.budget.queries import (
     build_budget_kpis,
-    build_cashflow_kpis,
     load_rules_budget_overlay,
     query_budget_variance_series,
+)
+from pfetl_analytics_studio.analytics.household.cashflow.queries import (
+    build_cashflow_kpis,
     query_cashflow_activity_series,
     query_transfer_transactions,
 )
-from pfetl_analytics_studio.analytics.household_expense_queries import (
+from pfetl_analytics_studio.analytics.household.expense.queries import (
     query_expense_account_mix,
     query_expense_category_breakdown,
     query_expense_efficiency,
@@ -36,7 +38,15 @@ from pfetl_analytics_studio.analytics.household_expense_queries import (
     query_expense_real_growth,
     query_expense_transactions,
 )
-from pfetl_analytics_studio.analytics.household_models import (
+from pfetl_analytics_studio.analytics.household.income.queries import (
+    query_income_account_mix_and_taxability,
+    query_income_budget,
+    query_income_category_breakdown,
+    query_income_efficiency,
+    query_income_monthly_series,
+    query_income_transactions,
+)
+from pfetl_analytics_studio.analytics.household.models import (
     ExpenseAccountMixPoint,
     ExpenseCategoryRow,
     ExpenseGroupRow,
@@ -54,35 +64,25 @@ from pfetl_analytics_studio.analytics.household_models import (
     IncomeTransactionPage,
     TransferTransactionPage,
 )
-from pfetl_analytics_studio.analytics.household_queries import (
-    query_income_account_mix_and_taxability,
-    query_income_budget,
-    query_income_category_breakdown,
-    query_income_efficiency,
-    query_income_monthly_series,
-    query_income_transactions,
-)
-from pfetl_analytics_studio.analytics.household_transaction_queries import (
+from pfetl_analytics_studio.analytics.household.transactions.queries import (
     export_transactions_csv as _export_transactions_csv,
 )
-from pfetl_analytics_studio.analytics.household_transaction_queries import (
+from pfetl_analytics_studio.analytics.household.transactions.queries import (
     query_household_transaction_detail,
     query_household_transactions,
     stream_household_transactions,
 )
 from pfetl_analytics_studio.analytics.overview import OverviewService
-from pfetl_analytics_studio.analytics.overview_models import (
+from pfetl_analytics_studio.analytics.shared import (
     OverviewBreakupItem,
     OverviewKPI,
     OverviewRunHealth,
     as_date,
     as_float,
     chart_window_start,
+    enrich_meta_counts,
     is_partial_month_selection,
     month_overlaps_period,
-)
-from pfetl_analytics_studio.analytics.overview_queries import (
-    enrich_meta_counts,
     reset_catalog_snapshot,
     use_catalog_snapshot,
 )
