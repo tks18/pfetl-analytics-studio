@@ -12,10 +12,10 @@ def create_default_page_registry() -> PageRegistry:
     from pfetl_analytics_studio.pages.household import render_household_page
     from pfetl_analytics_studio.pages.investments import render_investments_page
     from pfetl_analytics_studio.pages.operations import render_operations_page
-    from pfetl_analytics_studio.pages.overview import render_overview_page
     from pfetl_analytics_studio.pages.reports import render_reports_page
     from pfetl_analytics_studio.pages.tax import render_tax_page
     from pfetl_analytics_studio.pages.wealth import render_wealth_page
+    from pfetl_analytics_studio.presentation.pages.overview import render_overview_page
 
     def _overview(ctx: AppContext, session: AppSessionManager) -> None:
         render_overview_page(ctx, cache=session.cache)
