@@ -33,6 +33,7 @@ from pfetl_analytics_studio.contracts.identifiers import (
     RunId,
     SavedViewId,
     SurfaceId,
+    VisualId,
 )
 from pfetl_analytics_studio.contracts.json import JsonObject, JsonScalar, JsonValue
 from pfetl_analytics_studio.contracts.query import QueryParams, QueryScalar
@@ -53,6 +54,7 @@ __all__ = [
     "ProfileId",
     "QueryParams",
     "QueryScalar",
+    "VisualId",
     "RatioValue",
     "ReportId",
     "RunId",

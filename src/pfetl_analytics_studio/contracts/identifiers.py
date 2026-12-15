@@ -23,6 +23,7 @@ DatasetId = NewType("DatasetId", str)
 SurfaceId = NewType("SurfaceId", str)
 ReportId = NewType("ReportId", str)
 SavedViewId = NewType("SavedViewId", str)
+VisualId = NewType("VisualId", str)
 
 type BlockId = str
 type CurrencyCode = str
@@ -43,4 +44,5 @@ __all__ = [
     "RunId",
     "SavedViewId",
     "SurfaceId",
+    "VisualId",
 ]
