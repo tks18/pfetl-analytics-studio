@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from pfetl_analytics_studio.analytics import HouseholdAnalytics, OverviewService
-from pfetl_analytics_studio.analytics.overview.models import OverviewSnapshot
+from pfetl_analytics_studio.analytics.overview_models import OverviewSnapshot
 from pfetl_analytics_studio.reports.comparison import kpi_items_from_overview_kpis
 from pfetl_analytics_studio.reports.models import (
     ChartBlock,

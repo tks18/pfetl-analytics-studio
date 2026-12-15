@@ -21,7 +21,7 @@ def test_quality_gate_propagates_failure_and_reports_inactive_gates(
         stream_output: bool = False,
     ) -> qg.EngineResult:
         _ = (command, parser_fn, stream_output)
-        passed = name != "Architecture Audit"
+        passed = name != "Mypy Typecheck"
         return qg.EngineResult(
             name=name,
             tier=tier,
@@ -59,10 +59,7 @@ def test_quality_gate_propagates_failure_and_reports_inactive_gates(
     assert exit_code == 1
     payload = json.loads(out_json.read_text(encoding="utf-8"))
     names = {e["name"]: e for e in payload["engines"]}
-    assert "Doc Audit" in names
-    assert "Architecture Audit" in names
-    assert "Typing Debt Audit" in names
-    assert names["Visual Regression"]["status"] == "PASS"
-    assert names["Visual Regression"]["tier"] == "Full"
-    assert names["Performance Budget"]["status"] == "PASS"
-    assert names["Performance Budget"]["tier"] == "Full"
+    assert "Ruff Check" in names
+    assert "Pytest Suite" in names
+    assert "Visual Regression" not in names
+    assert "Performance Budget" not in names

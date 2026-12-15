@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from pfetl_analytics_studio.analytics import InvestmentAnalytics, WealthAnalytics
-from pfetl_analytics_studio.analytics.investments.models import (
+from pfetl_analytics_studio.analytics.investments_models import (
     AllocationDimension,
     FxExposureRow,
 )
