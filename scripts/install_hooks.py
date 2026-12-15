@@ -16,23 +16,32 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._repo_config import discover_repo
+
+_REPO_CFG = discover_repo()
+ROOT_DIR = _REPO_CFG.repo_root
 TRACKED_HOOKS_DIR = ROOT_DIR / ".githooks"
 GIT_DIR = ROOT_DIR / ".git"
 GIT_HOOKS_DIR = GIT_DIR / "hooks"
 
-PRE_COMMIT_SCRIPT = """#!/usr/bin/env sh
-# Personal Finance ETL - Pre-Commit Quality Gate (Fast Tier)
-# Runs Ruff Check, Ruff Format Check, and Mypy Typecheck (< 2s).
-echo "[Quality Gate] Running Pre-Commit Fast Verification (Ruff + Mypy)..."
+_FAST_CMD = "uv run poe audit:fast" if _REPO_CFG.has_poe else "uv run python scripts/quality_gate.py --tier fast"
+_FULL_CMD = "uv run poe audit:full" if _REPO_CFG.has_poe else "uv run python scripts/quality_gate.py --tier full --export all"
+_FIX_HINT = "uv run poe audit:fix" if _REPO_CFG.has_poe else "uv run python scripts/quality_gate.py --tier fast --fix"
 
-uv run poe audit-fast
+PRE_COMMIT_SCRIPT = f"""#!/usr/bin/env sh
+# {_REPO_CFG.repo_name} - Pre-Commit Quality Gate (Fast Tier)
+echo "[Quality Gate] Running Pre-Commit Fast Verification..."
+
+{_FAST_CMD}
 EXIT_CODE=$?
 
 if [ $EXIT_CODE -ne 0 ]; then
     echo ""
     echo "[Quality Gate] [FAIL] Pre-commit checks failed."
-    echo "[Quality Gate] Fix issues or run 'uv run poe audit-fast:fix' to auto-fix formatting."
+    echo "[Quality Gate] Fix issues or run '{_FIX_HINT}' to auto-fix formatting."
     exit $EXIT_CODE
 fi
 
@@ -40,12 +49,11 @@ echo "[Quality Gate] [PASS] Pre-commit checks passed cleanly."
 exit 0
 """
 
-PRE_PUSH_SCRIPT = """#!/usr/bin/env sh
-# Personal Finance ETL - Pre-Push Quality Gate (Full Tier)
-# Runs Ruff, Format, Mypy, Pyright, Pylint, and Pytest before pushing.
+PRE_PUSH_SCRIPT = f"""#!/usr/bin/env sh
+# {_REPO_CFG.repo_name} - Pre-Push Quality Gate (Full Tier)
 echo "[Quality Gate] Running Pre-Push Full Verification..."
 
-uv run poe audit-full
+{_FULL_CMD}
 EXIT_CODE=$?
 
 if [ $EXIT_CODE -ne 0 ]; then

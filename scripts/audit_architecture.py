@@ -21,13 +21,19 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._repo_config import discover_repo
+
 if sys.platform == "win32":
     reconfig_out = getattr(sys.stdout, "reconfigure", None)
     if callable(reconfig_out):
         reconfig_out(encoding="utf-8", errors="replace")
 
-SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "pfetl_analytics_studio"
-PACKAGE_PREFIX = "pfetl_analytics_studio"
+_REPO_CFG = discover_repo()
+SRC_ROOT = _REPO_CFG.src_root
+PACKAGE_PREFIX = _REPO_CFG.package_name
 
 _DATA_CONCRETE_READERS = (
     "data.duckdb_reader",

@@ -547,9 +547,19 @@ def run_upfront_quality_gate() -> bool:
     bool
         True if all checks pass cleanly, False otherwise.
     """
-    console.print("\n[bold cyan]Running Upfront Quality Gate Verification (Ruff + Mypy)...[/bold cyan]")
+    console.print("\n[bold cyan]Running Upfront Quality Gate Verification (Fast Tier)...[/bold cyan]")
+    try:
+        from scripts._repo_config import discover_repo
+
+        gate_cmd = (
+            ["uv", "run", "poe", "audit:fast"]
+            if discover_repo().has_poe
+            else ["uv", "run", "python", "scripts/quality_gate.py", "--tier", "fast"]
+        )
+    except Exception:  # noqa: BLE001
+        gate_cmd = ["uv", "run", "poe", "audit:fast"]
     proc = subprocess.run(
-        ["uv", "run", "poe", "audit-fast"],
+        gate_cmd,
         capture_output=True,
         text=True,
         encoding="utf-8",

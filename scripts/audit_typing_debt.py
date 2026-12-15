@@ -27,14 +27,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._repo_config import discover_repo
+
 if sys.platform == "win32":
     reconfig_out = getattr(sys.stdout, "reconfigure", None)
     if callable(reconfig_out):
         reconfig_out(encoding="utf-8", errors="replace")
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_ROOT = ROOT_DIR / "src" / "pfetl_analytics_studio"
-DEFAULT_BASELINE_PATH = ROOT_DIR / ".planning" / "studio-2.0" / "typing-debt-baseline.json"
+_REPO_CFG = discover_repo()
+ROOT_DIR = _REPO_CFG.repo_root
+SRC_ROOT = _REPO_CFG.src_root
+DEFAULT_BASELINE_PATH = _REPO_CFG.typing_baseline_path or (
+    ROOT_DIR / ".planning" / "studio-2.0" / "typing-debt-baseline.json"
+)
 DEFAULT_ALLOWLIST_PATH = ROOT_DIR / ".planning" / "studio-2.0" / "typing-suppression-allowlist.json"
 
 _CHECKER_TO_DEBT_KIND: dict[str, str] = {
@@ -144,7 +152,13 @@ def _infer_owner_phase(rel_posix: str, code: str) -> str:
     if "overview" in rel_posix:
         return "Phase 19-21"
     if "household" in rel_posix or any(
-        k in rel_posix for k in ("charts_income", "charts_expense", "charts_budget_cashflow", "charts_transactions")
+        k in rel_posix
+        for k in (
+            "charts_income",
+            "charts_expense",
+            "charts_budget_cashflow",
+            "charts_transactions",
+        )
     ):
         return "Phase 22-27"
     if "wealth" in rel_posix:
