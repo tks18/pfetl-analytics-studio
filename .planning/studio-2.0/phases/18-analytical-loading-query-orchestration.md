@@ -414,21 +414,21 @@ Create a Gate A completion report containing:
 
 ## 30. Acceptance criteria
 
-- [ ] performance baseline captured;
-- [ ] query-budget framework defined;
-- [ ] shared-snapshot pattern implemented;
-- [ ] lazy-loading pattern implemented;
-- [ ] progressive rendering pattern implemented;
-- [ ] cache semantics preserved;
-- [ ] stale-result protection exists;
-- [ ] drill queries bounded;
-- [ ] transaction/evidence initial loads bounded;
-- [ ] query-count tests exist;
-- [ ] performance instrumentation exists;
-- [ ] Gate A audit report produced;
-- [ ] no Core correctness compromise;
-- [ ] full quality gate passes;
-- [ ] Gate A formally passes.
+- [x] performance baseline captured;
+- [x] query-budget framework defined;
+- [x] shared-snapshot pattern implemented;
+- [x] lazy-loading pattern implemented;
+- [x] progressive rendering pattern implemented;
+- [x] cache semantics preserved;
+- [x] stale-result protection exists;
+- [x] drill queries bounded;
+- [x] transaction/evidence initial loads bounded;
+- [x] query-count tests exist;
+- [x] performance instrumentation exists;
+- [x] Gate A audit report produced;
+- [x] no Core correctness compromise;
+- [x] full quality gate passes;
+- [x] Gate A formally passes.
 
 ## 31. Completion evidence
 

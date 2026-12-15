@@ -501,21 +501,36 @@ def run_quality_gate(
             ]
         )
         if repo_cfg.repo_name == "pfetl-analytics-studio":
-            engine_specs.append(
-                (
-                    "Visual Regression",
-                    "Full",
-                    [
-                        "uv",
-                        "run",
-                        "pytest",
-                        "tests/presentation/test_design_system.py",
-                        "tests/presentation/test_interaction.py",
-                        "tests/visualization/test_primitives.py",
-                        "-q",
-                    ],
-                    _parse_generic_failures,
-                )
+            engine_specs.extend(
+                [
+                    (
+                        "Visual Regression",
+                        "Full",
+                        [
+                            "uv",
+                            "run",
+                            "pytest",
+                            "tests/presentation/test_design_system.py",
+                            "tests/presentation/test_interaction.py",
+                            "tests/visualization/test_primitives.py",
+                            "-q",
+                        ],
+                        _parse_generic_failures,
+                    ),
+                    (
+                        "Performance Budget",
+                        "Full",
+                        [
+                            "uv",
+                            "run",
+                            "pytest",
+                            "tests/application/test_query_orchestration.py",
+                            "tests/presentation/test_loading_orchestration.py",
+                            "-q",
+                        ],
+                        _parse_generic_failures,
+                    ),
+                ]
             )
 
     results: list[EngineResult] = []
@@ -537,11 +552,7 @@ def run_quality_gate(
             console.print(f"  {status_label} {name:<22} ({res.duration_seconds:.2f}s)")
 
     total_duration = time.perf_counter() - total_start
-    scheduled_gates: tuple[tuple[str, str], ...] = (
-        (("Performance Budget (Ph 18)", "Full"),)
-        if repo_cfg.repo_name == "pfetl-analytics-studio"
-        else ()
-    )
+    scheduled_gates: tuple[tuple[str, str], ...] = ()
     if tier == "full" and scheduled_gates:
         inactive_gates = [
             EngineResult(

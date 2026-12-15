@@ -19,6 +19,10 @@ from pfetl_analytics_studio.data.duckdb.contracts import (
     TypedDuckDBQueryPort,
     validate_identifier,
 )
+from pfetl_analytics_studio.data.duckdb.instrumentation import (
+    InstrumentedQueryPort,
+    QueryExecutionMetric,
+)
 from pfetl_analytics_studio.data.duckdb.reader import DuckDBReader
 from pfetl_analytics_studio.data.duckdb.session import DuckDBSession
 
@@ -28,6 +32,8 @@ __all__ = [
     "DuckDBReader",
     "DuckDBSession",
     "DuckDBSessionPort",
+    "InstrumentedQueryPort",
+    "QueryExecutionMetric",
     "TypedDuckDBQueryPort",
     "validate_identifier",
 ]

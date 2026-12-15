@@ -19,7 +19,12 @@ from __future__ import annotations
 
 from pfetl_analytics_studio.presentation.components.async_loader import (
     AsyncSectionStatus,
+    LazyTabController,
+    LoadingPhase,
+    SectionLoadOptions,
+    SectionTask,
     run_async_section,
+    run_progressive_sections,
 )
 from pfetl_analytics_studio.presentation.components.cards import (
     BadgeTone,
@@ -109,12 +114,16 @@ __all__ = [
     "InsightItem",
     "InteractionDispatcher",
     "KpiViewModel",
+    "LazyTabController",
+    "LoadingPhase",
     "LocalInteractionState",
     "MethodologyInfo",
     "PageStateKind",
     "ProvenanceSummary",
     "ScopedSelection",
+    "SectionLoadOptions",
     "SectionMeta",
+    "SectionTask",
     "TableColumnSpec",
     "TableConfig",
     "VisualActionKind",
@@ -151,6 +160,7 @@ __all__ = [
     "render_table_panel",
     "render_workspace_header",
     "run_async_section",
+    "run_progressive_sections",
     "status_badge",
     "unavailable_state_panel",
 ]
