@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.3.7](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.6...1.3.7) (2026-12-15)
+
+
+### Code Refactoring 🖌
+
+* **callers:** migrate application/runtime and audit boundaries ([0ef2e42](https://github.com/tks18/pfetl-analytics-studio/commit/0ef2e42756bb10231c8af32ad001ed761d97f6ae))
+* **persistence:** add facade, package exports, and state shim ([6400573](https://github.com/tks18/pfetl-analytics-studio/commit/64005737f670eab8576d9f804736f8712b756fb3))
+* **persistence:** extract database, migrations, errors, models ([0d4c38f](https://github.com/tks18/pfetl-analytics-studio/commit/0d4c38fe736370341d79fcdbeb4f264c543b8ae8))
+* **persistence:** extract five typed sqlite repositories ([14f419a](https://github.com/tks18/pfetl-analytics-studio/commit/14f419a3da1f63ae3c3c63021f2db7d04da44880))
+
+
+### Tests 🧪
+
+* **persistence:** add migration, repository, and boundary tests ([935915a](https://github.com/tks18/pfetl-analytics-studio/commit/935915aa1711d39d9ec6f523d1a6fb8061457a3f))
+
+
+### Others 🔧
+
+* **planning:** update typing baseline and phase 09 checklist ([39bc437](https://github.com/tks18/pfetl-analytics-studio/commit/39bc43725b8a093470f51ca064c427e323589d6c))
+
 ### [1.3.6](https://github.com/tks18/pfetl-analytics-studio/compare/1.3.5...1.3.6) (2026-12-14)
 
 
