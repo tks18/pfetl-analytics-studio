@@ -2,6 +2,7 @@
 
 Owns
 ----
+- `TooltipLayer` (`PRIMARY`, `CONTEXT`, `CHANGE`, `METHODOLOGY`).
 - `TooltipFieldSpec` and `TooltipSpec` models describing hover intent, comparison fields,
   completeness indicators, and methodology notes.
 
@@ -12,9 +13,20 @@ Does not own
 
 from __future__ import annotations
 
+from enum import StrEnum
+
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from pfetl_analytics_studio.visualization.contracts.semantics import ValueSemantic
+
+
+class TooltipLayer(StrEnum):
+    """Analytical information layers supported inside structured hover tooltips."""
+
+    PRIMARY = "primary"
+    CONTEXT = "context"
+    CHANGE = "change"
+    METHODOLOGY = "methodology"
 
 
 class TooltipFieldSpec(BaseModel):
@@ -26,8 +38,10 @@ class TooltipFieldSpec(BaseModel):
     label: str
     value_key: str
     semantic: ValueSemantic = ValueSemantic.CATEGORY
+    layer: TooltipLayer = TooltipLayer.PRIMARY
     format_pattern: str = ""
-    null_label: str = "N/A"
+    comparison_label: str | None = None
+    null_label: str = "Unavailable"
     emphasized: bool = False
     is_comparison: bool = False
 
@@ -63,4 +77,4 @@ class TooltipSpec(BaseModel):
         return self
 
 
-__all__ = ["TooltipFieldSpec", "TooltipSpec"]
+__all__ = ["TooltipFieldSpec", "TooltipLayer", "TooltipSpec"]

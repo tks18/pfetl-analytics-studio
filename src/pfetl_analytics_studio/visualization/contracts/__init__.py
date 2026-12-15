@@ -31,9 +31,13 @@ from pfetl_analytics_studio.visualization.contracts.figure import (
 )
 from pfetl_analytics_studio.visualization.contracts.interaction import (
     ClickAction,
+    DrillTargetSpec,
+    FilterMappingSpec,
     InteractionSpec,
+    PersistenceScope,
     ResetBehavior,
     SelectionMode,
+    SelectionScope,
 )
 from pfetl_analytics_studio.visualization.contracts.semantics import (
     AxisSemantics,
@@ -43,20 +47,26 @@ from pfetl_analytics_studio.visualization.contracts.semantics import (
 )
 from pfetl_analytics_studio.visualization.contracts.tooltip import (
     TooltipFieldSpec,
+    TooltipLayer,
     TooltipSpec,
 )
 
 __all__ = [
     "AxisSemantics",
     "ClickAction",
+    "DrillTargetSpec",
     "EmptyVisualReason",
     "EmptyVisualState",
     "FigureSpec",
+    "FilterMappingSpec",
     "InteractionSpec",
+    "PersistenceScope",
     "ResetBehavior",
     "SelectionMode",
+    "SelectionScope",
     "SemanticColorRole",
     "TooltipFieldSpec",
+    "TooltipLayer",
     "TooltipSpec",
     "ValueSemantic",
     "VisualFamily",
