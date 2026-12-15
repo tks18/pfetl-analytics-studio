@@ -7,17 +7,17 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pfetl_analytics_studio.analytics.fire_models import (
+from pfetl_analytics_studio.analytics.fire.models import (
     FireMonthlyPoint,
     SimulationRunRecord,
 )
-from pfetl_analytics_studio.analytics.overview_models import (
+from pfetl_analytics_studio.analytics.shared import (
     OverviewBreakupItem,
     OverviewKPI,
     as_date,
     as_float,
+    table_exists,
 )
-from pfetl_analytics_studio.analytics.overview_queries import table_exists
 from pfetl_analytics_studio.data import DuckDBQueryPort
 from pfetl_analytics_studio.semantic import MetricFormat
 

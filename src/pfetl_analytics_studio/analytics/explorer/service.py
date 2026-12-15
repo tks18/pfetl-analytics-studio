@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
 
-from pfetl_analytics_studio.analytics.explorer_models import (
+from pfetl_analytics_studio.analytics.explorer.models import (
     CatalogBrowseResult,
     CatalogFilter,
     GuidedQuery,
@@ -28,7 +28,7 @@ from pfetl_analytics_studio.analytics.explorer_models import (
     SurfaceColumnFilter,
     TablePreviewResult,
 )
-from pfetl_analytics_studio.analytics.explorer_queries import (
+from pfetl_analytics_studio.analytics.explorer.queries import (
     build_catalog_coverage,
     compile_guided_query,
     execute_read_only_sql,

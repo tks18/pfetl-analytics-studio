@@ -17,15 +17,16 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from pfetl_analytics_studio.analytics.overview_models import (
+from pfetl_analytics_studio.analytics.shared import (
     OverviewBreakupItem,
     OverviewKPI,
     as_date,
     as_float,
     slice_filters,
+    table_exists,
+    table_has_column,
 )
-from pfetl_analytics_studio.analytics.overview_queries import table_exists, table_has_column
-from pfetl_analytics_studio.analytics.wealth_models import (
+from pfetl_analytics_studio.analytics.wealth.models import (
     AssetGroupMixRow,
     WealthAssetRow,
     WealthMonthlyPoint,

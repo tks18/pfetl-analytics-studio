@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from pfetl_analytics_studio.analytics.fire_models import (
+from pfetl_analytics_studio.analytics.fire.models import (
     FireSummarySnapshot,
     SimulationHistorySnapshot,
     SimulationRunRecord,
 )
-from pfetl_analytics_studio.analytics.fire_queries import (
+from pfetl_analytics_studio.analytics.fire.queries import (
     build_fire_kpis,
     query_cp_simulation_runs,
     query_fire_history,
@@ -17,7 +17,7 @@ from pfetl_analytics_studio.analytics.fire_queries import (
     query_latest_simulation_meta,
 )
 from pfetl_analytics_studio.analytics.overview import OverviewService
-from pfetl_analytics_studio.analytics.overview_queries import (
+from pfetl_analytics_studio.analytics.shared import (
     reset_catalog_snapshot,
     use_catalog_snapshot,
 )

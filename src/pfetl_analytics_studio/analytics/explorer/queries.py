@@ -20,7 +20,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from pfetl_analytics_studio.analytics.explorer_models import (
+from pfetl_analytics_studio.analytics.explorer.models import (
     CatalogCoverageSummary,
     CatalogFilter,
     ChartRecommendation,

@@ -14,18 +14,16 @@ Does not own
 from __future__ import annotations
 
 from pfetl_analytics_studio.analytics.overview import OverviewService
-from pfetl_analytics_studio.analytics.overview_models import (
+from pfetl_analytics_studio.analytics.shared import (
     chart_window_start,
+    enrich_meta_counts,
     is_partial_month_selection,
     month_overlaps_period,
-)
-from pfetl_analytics_studio.analytics.overview_queries import (
-    enrich_meta_counts,
     reset_catalog_snapshot,
     table_exists,
     use_catalog_snapshot,
 )
-from pfetl_analytics_studio.analytics.wealth_models import (
+from pfetl_analytics_studio.analytics.wealth.models import (
     AssetBreakdownSnapshot,
     CurrencyExposureRow,
     NetWorthAttributionSnapshot,
@@ -33,7 +31,7 @@ from pfetl_analytics_studio.analytics.wealth_models import (
     WealthMonthlyPoint,
     WealthSummarySnapshot,
 )
-from pfetl_analytics_studio.analytics.wealth_queries import (
+from pfetl_analytics_studio.analytics.wealth.queries import (
     build_wealth_kpis,
     query_wealth_asset_breakdown,
     query_wealth_asset_history,

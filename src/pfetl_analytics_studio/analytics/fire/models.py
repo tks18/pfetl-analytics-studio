@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from pfetl_analytics_studio.analytics.overview_models import OverviewKPI
+from pfetl_analytics_studio.analytics.shared import OverviewKPI
 
 
 class FireMonthlyPoint(BaseModel):
