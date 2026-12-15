@@ -1,22 +1,19 @@
-"""DuckDB SQL queries for Tax Analytics."""
+"""Read-only Gold & Silver SQL queries for Tax FY position and income breakdown."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from pfetl_analytics_studio.analytics.overview_models import (
+from pfetl_analytics_studio.analytics.shared import (
     OverviewBreakupItem,
     OverviewKPI,
     as_date,
     as_float,
+    table_exists,
 )
-from pfetl_analytics_studio.analytics.overview_queries import table_exists
-from pfetl_analytics_studio.analytics.tax_models import (
-    TaxEventFilter,
-    TaxEventRow,
+from pfetl_analytics_studio.analytics.tax.models import (
     TaxFYParameters,
     TaxIncomeBreakdownRow,
-    TaxReconciliationRow,
 )
 from pfetl_analytics_studio.data import DuckDBQueryPort
 from pfetl_analytics_studio.semantic import MetricFormat
@@ -368,140 +365,3 @@ def query_tax_income_breakdown(
             )
         )
     return tuple(filtered), src_types, heads
-
-
-def query_tax_reconciliation(
-    duck_reader: DuckDBQueryPort,
-    fy: str,
-) -> tuple[TaxReconciliationRow, ...]:
-    """Query `gold.tax_reconciliation` for `fy`."""
-    if not table_exists(duck_reader, "gold", "tax_reconciliation"):
-        return ()
-    rows = duck_reader.fetch_all(
-        'SELECT * FROM gold.tax_reconciliation WHERE "FY" = ? ORDER BY ABS(COALESCE("Tax_Event_Amount", 0.0)) DESC;',
-        (fy,),
-    )
-    return tuple(
-        TaxReconciliationRow(
-            fy=str(r.get("FY") or fy),
-            tax_sub_head=str(r.get("Tax_Sub_Head") or ""),
-            ledger_tax_event_amount=as_float(r.get("Ledger_Tax_Event_Amount")) or 0.0,
-            excluded_non_taxable_amount=as_float(r.get("Excluded_Non_Taxable_Amount")) or 0.0,
-            excluded_non_taxable_event_count=int(r.get("Excluded_Non_Taxable_Event_Count") or 0),
-            excluded_investment_ledger_amount=as_float(r.get("Excluded_Investment_Ledger_Amount"))
-            or 0.0,
-            excluded_investment_ledger_event_count=int(
-                r.get("Excluded_Investment_Ledger_Event_Count") or 0
-            ),
-            quant_realized_gain_loss=as_float(r.get("Quant_Realized_Gain_Loss")) or 0.0,
-            estimated_investment_tax=as_float(r.get("Estimated_Investment_Tax")) or 0.0,
-            estimated_investment_tax_complete=bool(r.get("Estimated_Investment_Tax_Complete")),
-            estimated_ledger_tax=as_float(r.get("Estimated_Ledger_Tax")) or 0.0,
-            estimated_ledger_tax_complete=bool(r.get("Estimated_Ledger_Tax_Complete")),
-            total_indicative_tax_liability=(
-                as_float(r.get("Total_Indicative_Tax_Liability"))
-                or (
-                    (as_float(r.get("Estimated_Ledger_Tax")) or 0.0)
-                    + (as_float(r.get("Estimated_Investment_Tax")) or 0.0)
-                )
-                if r.get("Total_Indicative_Tax_Liability") is not None
-                else (
-                    (as_float(r.get("Estimated_Ledger_Tax")) or 0.0)
-                    + (as_float(r.get("Estimated_Investment_Tax")) or 0.0)
-                )
-            ),
-            indicative_net_tax_payable=(
-                as_float(r.get("Indicative_Net_Tax_Payable"))
-                or (
-                    (as_float(r.get("Estimated_Ledger_Tax")) or 0.0)
-                    + (as_float(r.get("Estimated_Investment_Tax")) or 0.0)
-                    + (as_float(r.get("Tax_Credit_Amount")) or 0.0)
-                )
-                if r.get("Indicative_Net_Tax_Payable") is not None
-                else (
-                    (as_float(r.get("Estimated_Ledger_Tax")) or 0.0)
-                    + (as_float(r.get("Estimated_Investment_Tax")) or 0.0)
-                    + (as_float(r.get("Tax_Credit_Amount")) or 0.0)
-                )
-            ),
-            total_tax_estimate_complete=bool(r.get("Total_Tax_Estimate_Complete"))
-            if r.get("Total_Tax_Estimate_Complete") is not None
-            else (
-                bool(r.get("Estimated_Ledger_Tax_Complete"))
-                and bool(r.get("Estimated_Investment_Tax_Complete"))
-            ),
-            ledger_tax_estimate_count=int(r.get("Ledger_Tax_Estimate_Count") or 0),
-            ledger_tax_estimate_missing_count=int(r.get("Ledger_Tax_Estimate_Missing_Count") or 0),
-            estimated_tax_event_count=int(r.get("Estimated_Tax_Event_Count") or 0),
-            estimated_tax_missing_count=int(r.get("Estimated_Tax_Missing_Count") or 0),
-            tax_credit_amount=as_float(r.get("Tax_Credit_Amount")) or 0.0,
-            tax_event_amount=as_float(r.get("Tax_Event_Amount")) or 0.0,
-            investment_source_difference_inr=as_float(r.get("Investment_Source_Difference_INR"))
-            or 0.0,
-            ledger_event_count=int(r.get("Ledger_Event_Count") or 0),
-            quant_event_count=int(r.get("Quant_Event_Count") or 0),
-            tax_credit_event_count=int(r.get("Tax_Credit_Event_Count") or 0),
-            check_required_count=int(r.get("Check_Required_Count") or 0),
-        )
-        for r in rows
-    )
-
-
-def query_tax_events(
-    duck_reader: DuckDBQueryPort,
-    fy: str,
-    filter_spec: TaxEventFilter,
-) -> tuple[TaxEventRow, ...]:
-    """Query `silver.fact_tax_events` for `fy` with optional filters."""
-    if not table_exists(duck_reader, "silver", "fact_tax_events"):
-        return ()
-    clauses: list[str] = ['"FY" = ?']
-    params: list[Any] = [fy]
-    if filter_spec.source_type:
-        clauses.append('"Source_Type" = ?')
-        params.append(filter_spec.source_type)
-    if filter_spec.income_head:
-        clauses.append('"Income_Head" = ?')
-        params.append(filter_spec.income_head)
-    if filter_spec.tax_sub_head:
-        clauses.append('"Tax_Sub_Head" = ?')
-        params.append(filter_spec.tax_sub_head)
-    if filter_spec.tax_status:
-        clauses.append('"Tax_Status" = ?')
-        params.append(filter_spec.tax_status)
-    if filter_spec.search and filter_spec.search.strip():
-        pat = f"%{filter_spec.search.strip().lower()}%"
-        clauses.append(
-            '(LOWER("Tax_Event_ID") LIKE ? OR LOWER("Source_ID") LIKE ? '
-            'OR LOWER("Tax_Sub_Head") LIKE ? OR LOWER(COALESCE("ISIN", \'\')) LIKE ?)'
-        )
-        params.extend([pat, pat, pat, pat])
-
-    rows = duck_reader.fetch_all(
-        f"""
-        SELECT * FROM silver.fact_tax_events
-        WHERE {" AND ".join(clauses)}
-        ORDER BY "Event_Date" DESC, "Tax_Event_ID" ASC;
-        """,
-        params,
-    )
-    return tuple(
-        TaxEventRow(
-            tax_event_id=str(r.get("Tax_Event_ID") or ""),
-            fy=str(r.get("FY") or fy),
-            event_date=as_date(r.get("Event_Date")),
-            source_type=str(r.get("Source_Type") or ""),
-            source_id=str(r.get("Source_ID") or ""),
-            income_head=str(r.get("Income_Head") or ""),
-            tax_sub_head=str(r.get("Tax_Sub_Head") or ""),
-            amount_inr=as_float(r.get("Amount_INR")) or 0.0,
-            applied_rate=as_float(r.get("Applied_Rate")),
-            estimated_tax=as_float(r.get("Estimated_Tax")),
-            currency_id=str(r.get("CURRENCY_ID") or "INR_INR"),
-            tax_status=str(r.get("Tax_Status") or ""),
-            tax_status_reason=str(r.get("Tax_Status_Reason") or ""),
-            isin=str(r.get("ISIN") or ""),
-            lot_id=str(r.get("Lot_ID") or ""),
-        )
-        for r in rows
-    )

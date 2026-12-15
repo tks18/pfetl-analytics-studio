@@ -6,14 +6,15 @@ All outputs carry `indicative=True` metadata for non-statutory disclaimers.
 from __future__ import annotations
 
 from pfetl_analytics_studio.analytics.investments import InvestmentAnalytics
-from pfetl_analytics_studio.analytics.investments_models import LotFilter
+from pfetl_analytics_studio.analytics.investments.models import LotFilter
 from pfetl_analytics_studio.analytics.overview import OverviewService
-from pfetl_analytics_studio.analytics.overview_models import as_float
-from pfetl_analytics_studio.analytics.overview_queries import (
+from pfetl_analytics_studio.analytics.shared import (
+    as_float,
     reset_catalog_snapshot,
     use_catalog_snapshot,
 )
-from pfetl_analytics_studio.analytics.tax_models import (
+from pfetl_analytics_studio.analytics.tax.events.queries import query_tax_events
+from pfetl_analytics_studio.analytics.tax.models import (
     TaxEventFilter,
     TaxEventsSnapshot,
     TaxFYSummarySnapshot,
@@ -22,15 +23,16 @@ from pfetl_analytics_studio.analytics.tax_models import (
     TaxIncomeBreakdownSnapshot,
     TaxReconciliationSnapshot,
 )
-from pfetl_analytics_studio.analytics.tax_queries import (
+from pfetl_analytics_studio.analytics.tax.position.queries import (
     build_tax_kpis,
     query_all_fy_summaries,
     query_available_tax_fys,
     query_fy_parameters,
-    query_tax_events,
     query_tax_income_breakdown,
-    query_tax_reconciliation,
     resolve_prior_fy,
+)
+from pfetl_analytics_studio.analytics.tax.reconciliation.queries import (
+    query_tax_reconciliation,
 )
 from pfetl_analytics_studio.data import (
     CatalogSnapshot,

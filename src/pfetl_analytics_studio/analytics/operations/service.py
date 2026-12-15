@@ -6,7 +6,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, cast
 
-from pfetl_analytics_studio.analytics.operations_models import (
+from pfetl_analytics_studio.analytics.operations.forensics.queries import (
+    build_forensic_summary,
+    build_operation_tree,
+    filter_forensic_events,
+    normalize_forensic_events,
+)
+from pfetl_analytics_studio.analytics.operations.models import (
     ArtifactEventFilter,
     ArtifactEventsSnapshot,
     ForensicEventFilter,
@@ -25,29 +31,29 @@ from pfetl_analytics_studio.analytics.operations_models import (
     SourceRegistrySnapshot,
     WarehouseHealthSnapshot,
 )
-from pfetl_analytics_studio.analytics.operations_queries import (
-    build_forensic_summary,
-    build_operation_tree,
-    build_operations_kpis,
+from pfetl_analytics_studio.analytics.operations.providers.queries import (
     build_providers_kpis,
-    build_sources_kpis,
-    compute_structural_json_diff,
-    filter_forensic_events,
-    normalize_forensic_events,
-    query_artifact_events,
-    query_cp_runs_with_sync,
-    query_payload_availability,
-    query_payload_availability_map,
     query_provider_requests,
     query_run_failures,
+)
+from pfetl_analytics_studio.analytics.operations.runs.queries import (
+    build_operations_kpis,
+    query_cp_runs_with_sync,
+    query_warehouse_contracts,
+    query_warehouse_row_counts,
+)
+from pfetl_analytics_studio.analytics.operations.sources.queries import (
+    build_sources_kpis,
+    compute_structural_json_diff,
+    query_artifact_events,
+    query_payload_availability,
+    query_payload_availability_map,
     query_snapshot_payload,
     query_source_payload_bytes,
     query_source_registry,
-    query_warehouse_contracts,
-    query_warehouse_row_counts,
     stream_source_payload_to_file,
 )
-from pfetl_analytics_studio.analytics.overview_queries import (
+from pfetl_analytics_studio.analytics.shared import (
     reset_catalog_snapshot,
     use_catalog_snapshot,
 )
