@@ -19,7 +19,7 @@ from pfetl_analytics_studio.presentation.components.async_loader import (
     AsyncSectionStatus,
     run_async_section,
 )
-from pfetl_analytics_studio.presentation.components.charts import chart_panel
+from pfetl_analytics_studio.presentation.components.charts import chart_panel, render_figure_spec
 from pfetl_analytics_studio.presentation.components.events import (
     extract_event_value,
     extract_row_payload,
@@ -74,6 +74,7 @@ __all__ = [
     "loading_state_card",
     "locked_state_panel",
     "render_data_table",
+    "render_figure_spec",
     "render_provenance_strip",
     "render_section_header",
     "render_state_view",
