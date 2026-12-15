@@ -2,12 +2,12 @@
 
 Owns
 ----
-- ``CacheKey``, ``CacheKeyContributor``, ``CacheStats``, ``build_cache_key``,
-  and thread-safe LRU ``QueryCache``.
+- `CacheKey` and deterministic `build_cache_key` serializer.
+- Thread-safe LRU `QueryCache` ensuring run-level invalidation across PFETL executions.
 
 Does not own
--------------
-- Persistent disk caching, database connections, or semantic filter/period types.
+------------
+- Persistent disk caching or database connections (forbidden by README §20).
 """
 
 from __future__ import annotations
@@ -18,15 +18,10 @@ from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from threading import Lock
-from typing import Any, Protocol
+from typing import Any
 
-
-class CacheKeyContributor(Protocol):
-    """Structural protocol for period/filter objects contributing to cache keys."""
-
-    def cache_key(self) -> str:
-        """Return deterministic canonical string representation."""
-        ...
+from pfetl_analytics_studio.semantic.filters import FilterSet
+from pfetl_analytics_studio.semantic.periods import PeriodContext
 
 
 @dataclass(frozen=True)
@@ -57,11 +52,32 @@ def build_cache_key(
     profile_id: str,
     run_id: str,
     query_name: str,
-    period: CacheKeyContributor | None = None,
-    filters: CacheKeyContributor | None = None,
-    extra: Mapping[str, object] | None = None,
+    period: PeriodContext | None = None,
+    filters: FilterSet | None = None,
+    extra: Mapping[str, Any] | None = None,
 ) -> CacheKey:
-    """Construct a deterministic `CacheKey` encoding profile, run ID, and params."""
+    """Construct a deterministic `CacheKey` encoding profile, run ID, and semantic params.
+
+    Parameters
+    ----------
+    profile_id : str
+        Deterministic active profile identifier.
+    run_id : str
+        Active or latest successful PFETL run identifier (invalidates across runs).
+    query_name : str
+        Named analytical query identifier.
+    period : PeriodContext | None, optional
+        Resolved period context contributing start/end/comparison bounds.
+    filters : FilterSet | None, optional
+        Normalized domain filter set.
+    extra : Mapping[str, Any] | None, optional
+        Additional JSON-serializable query parameters (e.g., sort order, limit).
+
+    Returns
+    -------
+    CacheKey
+        Canonical hashable cache key.
+    """
     period_str = period.cache_key() if period is not None else "period:none"
     filter_str = filters.cache_key() if filters is not None else "filters:none"
     extra_str = (
@@ -83,6 +99,18 @@ class QueryCache:
     """Thread-safe bounded LRU in-memory cache preventing cross-run stale reads."""
 
     def __init__(self, max_entries: int = 256) -> None:
+        """Initialize bounded LRU cache.
+
+        Parameters
+        ----------
+        max_entries : int, optional
+            Maximum cached entries retained simultaneously, by default 256.
+
+        Raises
+        ------
+        ValueError
+            If `max_entries` is less than 1.
+        """
         if max_entries < 1:
             raise ValueError(f"max_entries must be >= 1, got {max_entries}.")
         self.max_entries = max_entries
@@ -102,7 +130,7 @@ class QueryCache:
             self._hits += 1
             return self._store[key]
 
-    def set(self, key: CacheKey, value: object) -> None:
+    def set(self, key: CacheKey, value: Any) -> None:
         """Insert or update `key` in cache, evicting oldest entries beyond `max_entries`."""
         with self._lock:
             if key in self._store:
@@ -112,22 +140,12 @@ class QueryCache:
                 self._store.popitem(last=False)
                 self._evictions += 1
 
-    def get_typed[T](self, key: CacheKey, expected_type: type[T]) -> T | None:
-        """Fetch cached value for ``key`` if it is an instance of ``expected_type``."""
-        with self._lock:
-            if key not in self._store:
-                self._misses += 1
-                return None
-            val: object = self._store[key]
-            if isinstance(val, expected_type):
-                self._store.move_to_end(key)
-                self._hits += 1
-                return val
-            self._misses += 1
-            return None
-
     def get_or_compute(self, key: CacheKey, factory: Callable[[], Any]) -> Any:
-        """Return cached entry if present; otherwise invoke `factory()` and cache result."""
+        """Return cached entry if present; otherwise invoke `factory()` and cache result.
+
+        Note that `factory()` runs outside the internal lock so nested/concurrent cache
+        lookups cannot deadlock.
+        """
         with self._lock:
             if key in self._store:
                 self._store.move_to_end(key)
@@ -169,12 +187,3 @@ class QueryCache:
                 evictions=self._evictions,
                 entries=len(self._store),
             )
-
-
-__all__ = [
-    "CacheKey",
-    "CacheKeyContributor",
-    "CacheStats",
-    "QueryCache",
-    "build_cache_key",
-]
