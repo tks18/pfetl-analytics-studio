@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.5.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.9...1.5.0) (2026-12-15)
+
+
+### Features 🔥
+
+* **application:** add query coordinator, context identity, and budgets ([1ad64be](https://github.com/tks18/pfetl-analytics-studio/commit/1ad64bef7f953936fad3cb5e6d76d7a1fd4bb29d))
+* **data:** add query-count and scan instrumentation port ([5a63390](https://github.com/tks18/pfetl-analytics-studio/commit/5a63390232938c5daa7ab778a66c504aabfb7a20))
+* **presentation:** add stale-safe async, lazy-tab, and progressive load ([6456fea](https://github.com/tks18/pfetl-analytics-studio/commit/6456fea6daedcc50acee3c0c2bc06dc92d6b87cf))
+
+
+### Others 🔧
+
+* **scripts:** promote performance budget quality gate ([006797b](https://github.com/tks18/pfetl-analytics-studio/commit/006797bf9d7eeca9ce7166df34d6d85da1a4d466))
+
+
+### Tests 🧪
+
+* **orchestration:** add query budget and lazy-loading tests ([8a4eed9](https://github.com/tks18/pfetl-analytics-studio/commit/8a4eed946040ce81165407dd45a2559ad798c8e6))
+
+
+### Docs 📃
+
+* **planning:** close gate a audit report and phase 18 checklist ([16acc49](https://github.com/tks18/pfetl-analytics-studio/commit/16acc49940d6a9e8eb124a460d24f21b4a1ff065))
+
 ### [1.4.9](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.8...1.4.9) (2026-12-15)
 
 
