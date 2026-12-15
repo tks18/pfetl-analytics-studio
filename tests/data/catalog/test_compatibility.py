@@ -37,7 +37,9 @@ def _entry_for(phys: str, extra_cols: tuple[str, ...] = ()) -> CatalogEntry:
 
 def test_compatibility_exact_match_and_additive_column_tolerance() -> None:
     entries = {
-        phys: _entry_for(phys, extra_cols=("additive_extra_col",) if phys == "gold.core_monthly_fact" else ())
+        phys: _entry_for(
+            phys, extra_cols=("additive_extra_col",) if phys == "gold.core_monthly_fact" else ()
+        )
         for phys in SURFACE_ATLAS
     }
     report = evaluate_compatibility(
@@ -51,7 +53,9 @@ def test_compatibility_exact_match_and_additive_column_tolerance() -> None:
 
 
 def test_compatibility_detects_missing_surface_column_and_unexpected_gold() -> None:
-    entries = {phys: _entry_for(phys) for phys in SURFACE_ATLAS if phys != "gold.wealth_fire_analytics"}
+    entries = {
+        phys: _entry_for(phys) for phys in SURFACE_ATLAS if phys != "gold.wealth_fire_analytics"
+    }
     entries["gold.unexpected_new_mart"] = CatalogEntry(
         schema_name="gold",
         table_name="unexpected_new_mart",

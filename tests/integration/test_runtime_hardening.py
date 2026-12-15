@@ -33,12 +33,12 @@ from pfetl_analytics_studio.analytics import (
     OperationsAnalytics,
     TaxAnalytics,
 )
-from pfetl_analytics_studio.analytics.investments_models import (
+from pfetl_analytics_studio.analytics.investments.lots.queries import (
+    _build_lot_where_clause,  # pyright: ignore[reportPrivateUsage]
+)
+from pfetl_analytics_studio.analytics.investments.models import (
     AllocationDimension,
     LotFilter,
-)
-from pfetl_analytics_studio.analytics.investments_queries import (
-    _build_lot_where_clause,  # pyright: ignore[reportPrivateUsage]
 )
 from pfetl_analytics_studio.context import AppContext, AppSessionManager
 from pfetl_analytics_studio.data import (

@@ -12,7 +12,7 @@ Does not own
 from __future__ import annotations
 
 from pfetl_analytics_studio.analytics.explorer import ExplorerAnalytics
-from pfetl_analytics_studio.analytics.explorer_models import (
+from pfetl_analytics_studio.analytics.explorer.models import (
     CatalogBrowseResult,
     CatalogCoverageSummary,
     CatalogFilter,
@@ -27,14 +27,14 @@ from pfetl_analytics_studio.analytics.explorer_models import (
     TablePreviewResult,
 )
 from pfetl_analytics_studio.analytics.fire import FireAnalytics
-from pfetl_analytics_studio.analytics.fire_models import (
+from pfetl_analytics_studio.analytics.fire.models import (
     FireMonthlyPoint,
     FireSummarySnapshot,
     SimulationHistorySnapshot,
     SimulationRunRecord,
 )
 from pfetl_analytics_studio.analytics.household import HouseholdAnalytics
-from pfetl_analytics_studio.analytics.household_models import (
+from pfetl_analytics_studio.analytics.household.models import (
     BudgetHealthFlags,
     BudgetMonthlyPoint,
     CashflowActivityPoint,
@@ -67,7 +67,7 @@ from pfetl_analytics_studio.analytics.household_models import (
     TxDailyPoint,
 )
 from pfetl_analytics_studio.analytics.investments import InvestmentAnalytics
-from pfetl_analytics_studio.analytics.investments_models import (
+from pfetl_analytics_studio.analytics.investments.models import (
     AllocationDimension,
     AllocationRow,
     AllocationSnapshot,
@@ -96,7 +96,7 @@ from pfetl_analytics_studio.analytics.investments_models import (
     TradeLineageTrace,
 )
 from pfetl_analytics_studio.analytics.operations import OperationsAnalytics
-from pfetl_analytics_studio.analytics.operations_models import (
+from pfetl_analytics_studio.analytics.operations.models import (
     ArtifactEventFilter,
     ArtifactEventRecord,
     ArtifactEventsSnapshot,
@@ -133,15 +133,17 @@ from pfetl_analytics_studio.analytics.overview import (
     CategoryBreakupPoint,
     FirePoint,
     NetWorthPoint,
-    OverviewBreakupItem,
-    OverviewKPI,
-    OverviewRunHealth,
     OverviewService,
     OverviewSnapshot,
     PortfolioPoint,
 )
+from pfetl_analytics_studio.analytics.shared import (
+    OverviewBreakupItem,
+    OverviewKPI,
+    OverviewRunHealth,
+)
 from pfetl_analytics_studio.analytics.tax import TaxAnalytics
-from pfetl_analytics_studio.analytics.tax_models import (
+from pfetl_analytics_studio.analytics.tax.models import (
     TaxEventFilter,
     TaxEventRow,
     TaxEventsSnapshot,
@@ -154,7 +156,7 @@ from pfetl_analytics_studio.analytics.tax_models import (
     TaxReconciliationSnapshot,
 )
 from pfetl_analytics_studio.analytics.wealth import WealthAnalytics
-from pfetl_analytics_studio.analytics.wealth_models import (
+from pfetl_analytics_studio.analytics.wealth.models import (
     AssetBreakdownSnapshot,
     AssetGroupMixRow,
     CurrencyExposureRow,

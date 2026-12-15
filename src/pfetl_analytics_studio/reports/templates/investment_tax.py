@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from pfetl_analytics_studio.analytics import InvestmentAnalytics, LotFilter, TaxAnalytics
-from pfetl_analytics_studio.analytics.tax_models import TaxEventFilter
+from pfetl_analytics_studio.analytics.tax.models import TaxEventFilter
 from pfetl_analytics_studio.reports.comparison import (
     comparison_period_context,
     format_delta_kpi_fields,

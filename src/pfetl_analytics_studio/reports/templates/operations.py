@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Any
 
 from pfetl_analytics_studio.analytics import FireAnalytics, OperationsAnalytics
-from pfetl_analytics_studio.analytics.operations_models import (
+from pfetl_analytics_studio.analytics.operations.models import (
     OperationRunRecord,
     ProviderRequestFilter,
     RunHistoryFilter,

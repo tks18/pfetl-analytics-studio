@@ -1,0 +1,367 @@
+"""Read-only Gold & Silver SQL queries for Tax FY position and income breakdown."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pfetl_analytics_studio.analytics.shared import (
+    OverviewBreakupItem,
+    OverviewKPI,
+    as_date,
+    as_float,
+    table_exists,
+)
+from pfetl_analytics_studio.analytics.tax.models import (
+    TaxFYParameters,
+    TaxIncomeBreakdownRow,
+)
+from pfetl_analytics_studio.data import DuckDBQueryPort
+from pfetl_analytics_studio.semantic import MetricFormat
+
+
+def query_available_tax_fys(duck_reader: DuckDBQueryPort) -> tuple[str, ...]:
+    """Return available FY strings ordered descending from Gold/Silver tax tables."""
+    if table_exists(duck_reader, "gold", "tax_financial_year_summary"):
+        rows = duck_reader.fetch_all(
+            'SELECT DISTINCT "FY" AS fy FROM gold.tax_financial_year_summary WHERE "FY" IS NOT NULL ORDER BY "FY" DESC;'
+        )
+        if rows:
+            return tuple(str(r["fy"]) for r in rows if r.get("fy"))
+    if table_exists(duck_reader, "silver", "ref_financial_year_parameters"):
+        rows = duck_reader.fetch_all(
+            'SELECT DISTINCT "FY" AS fy FROM silver.ref_financial_year_parameters WHERE "FY" IS NOT NULL ORDER BY "FY" DESC;'
+        )
+        return tuple(str(r["fy"]) for r in rows if r.get("fy"))
+    return ()
+
+
+def resolve_prior_fy(available_fys: tuple[str, ...], fy: str) -> str | None:
+    """Return the immediately preceding FY present in `available_fys` (ordered descending)."""
+    if not fy or not available_fys:
+        return None
+    if fy in available_fys:
+        idx = available_fys.index(fy)
+        if idx + 1 < len(available_fys):
+            return available_fys[idx + 1]
+        return None
+    return None
+
+
+def query_fy_parameters(duck_reader: DuckDBQueryPort, fy: str) -> TaxFYParameters | None:
+    """Fetch `silver.ref_financial_year_parameters` row for `fy`, or None if missing."""
+    if not fy or not table_exists(duck_reader, "silver", "ref_financial_year_parameters"):
+        return None
+    r = duck_reader.fetch_one(
+        'SELECT * FROM silver.ref_financial_year_parameters WHERE "FY" = ? LIMIT 1;',
+        (fy,),
+    )
+    if r is None:
+        return None
+    return TaxFYParameters(
+        fy=str(r.get("FY") or fy),
+        fy_start_date=as_date(r.get("FY_Start_Date")),
+        fy_end_date=as_date(r.get("FY_End_Date")),
+        debt_mf_cutoff_date=as_date(r.get("Debt_MF_Cutoff_Date")),
+        inflation_rate=as_float(r.get("Inflation_Rate")),
+        risk_free_rate=as_float(r.get("Risk_Free_Rate")),
+        equity_listed_ltcg=as_float(r.get("Equity_Listed_LTCG")),
+        equity_listed_stcg=as_float(r.get("Equity_Listed_STCG")),
+        equity_unlisted_ltcg=as_float(r.get("Equity_Unlisted_LTCG")),
+        equity_unlisted_stcg=as_float(r.get("Equity_Unlisted_STCG")),
+        equity_ltcg_exemption=int(r["Equity_LTCG_Exemption"])
+        if r.get("Equity_LTCG_Exemption") is not None
+        else None,
+        gold_ltcg=as_float(r.get("Gold_LTCG")),
+        gold_stcg=as_float(r.get("Gold_STCG")),
+        debt_mf_pre_cutoff_ltcg=as_float(r.get("Debt_MF_Pre_Cutoff_LTCG")),
+        debt_mf_pre_cutoff_stcg=as_float(r.get("Debt_MF_Pre_Cutoff_STCG")),
+        debt_mf_post_cutoff_ltcg=as_float(r.get("Debt_MF_Post_Cutoff_LTCG")),
+        debt_mf_post_cutoff_stcg=as_float(r.get("Debt_MF_Post_Cutoff_STCG")),
+        other_debt_ltcg=as_float(r.get("Other_Debt_LTCG")),
+        other_debt_stcg=as_float(r.get("Other_Debt_STCG")),
+        default_ltcg=as_float(r.get("Default_LTCG")),
+        default_stcg=as_float(r.get("Default_STCG")),
+        estimated_ordinary_income_tax_rate=as_float(r.get("Estimated_Ordinary_Income_Tax_Rate")),
+        remarks=str(r.get("Remarks") or ""),
+    )
+
+
+def query_all_fy_summaries(duck_reader: DuckDBQueryPort) -> tuple[dict[str, Any], ...]:
+    """Fetch all `gold.tax_financial_year_summary` rows ordered by FY ASC."""
+    if not table_exists(duck_reader, "gold", "tax_financial_year_summary"):
+        return ()
+    rows = duck_reader.fetch_all('SELECT * FROM gold.tax_financial_year_summary ORDER BY "FY" ASC;')
+    return tuple(dict(r) for r in rows)
+
+
+def _yoy_pct(cur: float, prev: float | None) -> float | None:
+    if prev is None or prev == 0.0:
+        return None
+    return (cur - prev) / abs(prev)
+
+
+def build_tax_kpis(
+    row: dict[str, Any],
+    prior_row: dict[str, Any] | None = None,
+) -> tuple[OverviewKPI, ...]:
+    """Build comprehensive KPIs from `gold.tax_financial_year_summary` with YoY deltas."""
+    fy = str(row.get("FY") or "")
+    prior_fy = str(prior_row.get("FY") or "") if prior_row else ""
+    d_lbl = f"vs FY {prior_fy}" if prior_fy else None
+
+    ledger_inc = as_float(row.get("Total_Ledger_Income")) or 0.0
+    inv_gl = as_float(row.get("Total_Investment_Gain_Loss")) or 0.0
+    tax_credits = as_float(row.get("Total_Tax_Credits")) or 0.0
+    est_inv_tax = as_float(row.get("Total_Estimated_Investment_Tax")) or 0.0
+    inv_cnt = int(row.get("Investment_Tax_Estimate_Count") or 0)
+    inv_miss = int(row.get("Investment_Tax_Estimate_Missing_Count") or 0)
+    inv_comp = bool(row.get("Investment_Tax_Estimate_Complete"))
+    est_led_tax = as_float(row.get("Total_Estimated_Ledger_Tax")) or 0.0
+    led_cnt = int(row.get("Ledger_Tax_Estimate_Count") or 0)
+    led_miss = int(row.get("Ledger_Tax_Estimate_Missing_Count") or 0)
+    led_comp = bool(row.get("Ledger_Tax_Estimate_Complete"))
+    total_ev = int(row.get("Total_Event_Count") or 0)
+    ready_cnt = int(row.get("Ready_Count") or 0)
+    check_cnt = int(row.get("Check_Required_Count") or 0)
+    unr_tax = as_float(row.get("Indicative_Unrealized_Tax_Liability")) or 0.0
+    harv_sav = as_float(row.get("Indicative_Harvestable_Tax_Savings")) or 0.0
+    net_exp = as_float(row.get("Indicative_Net_Tax_Exposure")) or 0.0
+
+    total_liab = as_float(row.get("Total_Indicative_Tax_Liability"))
+    if total_liab is None:
+        total_liab = est_led_tax + est_inv_tax
+    net_payable = as_float(row.get("Indicative_Net_Tax_Payable"))
+    if net_payable is None:
+        net_payable = total_liab + tax_credits
+    total_comp = (
+        bool(row.get("Total_Tax_Estimate_Complete"))
+        if row.get("Total_Tax_Estimate_Complete") is not None
+        else (led_comp and inv_comp)
+    )
+    income_base = max(0.0, ledger_inc + inv_gl)
+    eff_rate = (total_liab / income_base) if income_base > 0.0 else None
+
+    p_ledger_inc = as_float(prior_row.get("Total_Ledger_Income")) if prior_row else None
+    p_inv_gl = as_float(prior_row.get("Total_Investment_Gain_Loss")) if prior_row else None
+    p_credits = as_float(prior_row.get("Total_Tax_Credits")) if prior_row else None
+    p_est_inv = as_float(prior_row.get("Total_Estimated_Investment_Tax")) if prior_row else None
+    p_est_led = as_float(prior_row.get("Total_Estimated_Ledger_Tax")) if prior_row else None
+    p_total_liab = (
+        as_float(prior_row.get("Total_Indicative_Tax_Liability"))
+        if prior_row and prior_row.get("Total_Indicative_Tax_Liability") is not None
+        else ((p_est_led or 0.0) + (p_est_inv or 0.0) if prior_row is not None else None)
+    )
+    p_net_payable = (
+        as_float(prior_row.get("Indicative_Net_Tax_Payable"))
+        if prior_row and prior_row.get("Indicative_Net_Tax_Payable") is not None
+        else (p_total_liab + (p_credits or 0.0) if p_total_liab is not None else None)
+    )
+    p_unr = as_float(prior_row.get("Indicative_Unrealized_Tax_Liability")) if prior_row else None
+    p_ev = float(prior_row.get("Total_Event_Count") or 0) if prior_row else None
+
+    return (
+        OverviewKPI(
+            kpi_id="tax_net_payable",
+            label="Indicative Net Tax Payable",
+            value=net_payable,
+            format=MetricFormat.CURRENCY,
+            subtitle=f"Gross tax net of TDS/credits for FY {fy}",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(net_payable, p_net_payable),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            delta_positive_is_good=False,
+            available=True,
+            breakups=(
+                OverviewBreakupItem(label="Gross Tax", value=total_liab),
+                OverviewBreakupItem(label="Credits", value=tax_credits),
+            ),
+        ),
+        OverviewKPI(
+            kpi_id="tax_total_liability",
+            label="Total Indicative Tax Liability",
+            value=total_liab,
+            format=MetricFormat.CURRENCY,
+            subtitle="Complete" if total_comp else f"Incomplete ({led_miss + inv_miss} missing)",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(total_liab, p_total_liab),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            delta_positive_is_good=False,
+            available=True,
+            breakups=(
+                OverviewBreakupItem(label="Ledger Tax", value=est_led_tax),
+                OverviewBreakupItem(label="Inv. Tax", value=est_inv_tax),
+                OverviewBreakupItem(label="Eff. Rate", value=eff_rate, format=MetricFormat.PERCENT),
+            ),
+        ),
+        OverviewKPI(
+            kpi_id="tax_credits",
+            label="Total Tax Credits (TDS)",
+            value=tax_credits,
+            format=MetricFormat.CURRENCY,
+            subtitle="Recorded tax deductions & credits",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(
+                abs(tax_credits), abs(p_credits) if p_credits is not None else None
+            ),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            available=True,
+        ),
+        OverviewKPI(
+            kpi_id="tax_ledger_income",
+            label="Total Ledger Income",
+            value=ledger_inc,
+            format=MetricFormat.CURRENCY,
+            subtitle=f"Taxable ledger inflows for FY {fy}",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(ledger_inc, p_ledger_inc),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            available=True,
+        ),
+        OverviewKPI(
+            kpi_id="tax_inv_gain_loss",
+            label="Investment Realized Gain/Loss",
+            value=inv_gl,
+            format=MetricFormat.CURRENCY,
+            subtitle=f"Canonical FIFO realized P&L for FY {fy}",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(inv_gl, p_inv_gl),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            available=True,
+        ),
+        OverviewKPI(
+            kpi_id="tax_est_ledger",
+            label="Est. Ledger Tax",
+            value=est_led_tax,
+            format=MetricFormat.CURRENCY,
+            subtitle="Complete" if led_comp else f"Incomplete ({led_miss} missing)",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(est_led_tax, p_est_led),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            delta_positive_is_good=False,
+            available=True,
+            breakups=(
+                OverviewBreakupItem(
+                    label="Estimates", value=float(led_cnt), format=MetricFormat.INTEGER
+                ),
+                OverviewBreakupItem(
+                    label="Missing", value=float(led_miss), format=MetricFormat.INTEGER
+                ),
+            ),
+        ),
+        OverviewKPI(
+            kpi_id="tax_est_investment",
+            label="Est. Investment Tax",
+            value=est_inv_tax,
+            format=MetricFormat.CURRENCY,
+            subtitle="Complete" if inv_comp else f"Incomplete ({inv_miss} missing)",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(est_inv_tax, p_est_inv),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            delta_positive_is_good=False,
+            available=True,
+            breakups=(
+                OverviewBreakupItem(
+                    label="Estimates", value=float(inv_cnt), format=MetricFormat.INTEGER
+                ),
+                OverviewBreakupItem(
+                    label="Missing", value=float(inv_miss), format=MetricFormat.INTEGER
+                ),
+            ),
+        ),
+        OverviewKPI(
+            kpi_id="tax_net_exposure",
+            label="Indicative Net Exposure",
+            value=net_exp,
+            format=MetricFormat.CURRENCY,
+            subtitle="Unrealized tax net of harvestable savings",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(unr_tax, p_unr),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            delta_positive_is_good=False,
+            available=True,
+            breakups=(
+                OverviewBreakupItem(label="Unrealized", value=unr_tax),
+                OverviewBreakupItem(label="Harvest Save", value=harv_sav),
+            ),
+        ),
+        OverviewKPI(
+            kpi_id="tax_event_readiness",
+            label="Tax Events Readiness",
+            value=float(total_ev),
+            format=MetricFormat.INTEGER,
+            subtitle="Ready vs Check Required tax events",
+            source_table="gold.tax_financial_year_summary",
+            drill_route="/tax",
+            delta_value=_yoy_pct(float(total_ev), p_ev),
+            delta_format=MetricFormat.PERCENT,
+            delta_label=d_lbl,
+            available=True,
+            breakups=(
+                OverviewBreakupItem(
+                    label="Ready", value=float(ready_cnt), format=MetricFormat.INTEGER
+                ),
+                OverviewBreakupItem(
+                    label="Check Req", value=float(check_cnt), format=MetricFormat.INTEGER
+                ),
+            ),
+        ),
+    )
+
+
+def query_tax_income_breakdown(
+    duck_reader: DuckDBQueryPort,
+    fy: str,
+    *,
+    source_type: str | None = None,
+    income_head: str | None = None,
+) -> tuple[tuple[TaxIncomeBreakdownRow, ...], tuple[str, ...], tuple[str, ...]]:
+    """Query `gold.tax_income_breakdown` for `fy`."""
+    if not table_exists(duck_reader, "gold", "tax_income_breakdown"):
+        return (), (), ()
+    all_rows = duck_reader.fetch_all(
+        'SELECT * FROM gold.tax_income_breakdown WHERE "FY" = ? ORDER BY ABS(COALESCE("Event_Amount_INR", 0.0)) DESC;',
+        (fy,),
+    )
+    src_types = tuple(sorted({str(r["Source_Type"]) for r in all_rows if r.get("Source_Type")}))
+    heads = tuple(sorted({str(r["Income_Head"]) for r in all_rows if r.get("Income_Head")}))
+    filtered: list[TaxIncomeBreakdownRow] = []
+    for r in all_rows:
+        st = str(r.get("Source_Type") or "")
+        ih = str(r.get("Income_Head") or "")
+        if source_type and st != source_type:
+            continue
+        if income_head and ih != income_head:
+            continue
+        filtered.append(
+            TaxIncomeBreakdownRow(
+                fy=str(r.get("FY") or fy),
+                income_head=ih,
+                tax_sub_head=str(r.get("Tax_Sub_Head") or ""),
+                source_type=st,
+                event_amount_inr=as_float(r.get("Event_Amount_INR")) or 0.0,
+                estimated_tax_inr=as_float(r.get("Estimated_Tax_INR")) or 0.0,
+                estimated_tax_event_count=int(r.get("Estimated_Tax_Event_Count") or 0),
+                estimated_tax_missing_count=int(r.get("Estimated_Tax_Missing_Count") or 0),
+                estimated_tax_complete=bool(r.get("Estimated_Tax_Complete")),
+                event_count=int(r.get("Event_Count") or 0),
+                ready_count=int(r.get("Ready_Count") or 0),
+                check_required_count=int(r.get("Check_Required_Count") or 0),
+            )
+        )
+    return tuple(filtered), src_types, heads
