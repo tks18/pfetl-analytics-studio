@@ -1,9 +1,10 @@
-"""Reusable workspace headers, section headers, provenance strips, and KPI cards.
+"""Reusable workspace headers, section headers, methodology disclosure, and provenance strips.
 
 Owns
 ----
 - `SectionMeta` section metadata descriptor.
-- `render_workspace_header()`, `render_section_header()`, and `render_provenance_strip()`.
+- `render_workspace_header()`, `render_section_header()`, `render_methodology_disclosure()`,
+  `render_provenance_strip()`, and `render_provenance_bar()`.
 - Re-exported `BadgeTone`, `kpi_card`, and `status_badge` primitives.
 
 Does not own
@@ -18,6 +19,10 @@ from dataclasses import dataclass
 
 from nicegui import ui
 
+from pfetl_analytics_studio.presentation.components.models import (
+    MethodologyInfo,
+    ProvenanceSummary,
+)
 from pfetl_analytics_studio.ui.cards import BadgeTone, kpi_card, status_badge
 from pfetl_analytics_studio.ui.theme import StudioColor
 
@@ -87,6 +92,36 @@ def render_section_header(
     return row
 
 
+def render_methodology_disclosure(info: MethodologyInfo) -> ui.expansion:
+    """Render progressive methodology disclosure keeping primary view uncluttered."""
+    exp = ui.expansion("Methodology & Sources", icon="info_outline").classes(
+        "w-full text-xs rounded-xl"
+    )
+    with exp:
+        with ui.column().classes("gap-1.5 py-1"):
+            ui.label(info.definition).classes("text-xs").style(f"color: {StudioColor.TEXT}")
+            if info.source_tables:
+                ui.label(f"Sources: {', '.join(info.source_tables)}").classes(
+                    "text-xs font-mono"
+                ).style(f"color: {StudioColor.MUTED}")
+            meta_parts: list[str] = []
+            if info.period_label:
+                meta_parts.append(f"Period: {info.period_label}")
+            if info.comparison_basis:
+                meta_parts.append(f"Comparison: {info.comparison_basis}")
+            if meta_parts:
+                ui.label(" · ".join(meta_parts)).classes("text-xs").style(
+                    f"color: {StudioColor.DIM}"
+                )
+            if info.completeness_caveat:
+                ui.label(f"Caveat: {info.completeness_caveat}").classes("text-xs").style(
+                    f"color: {StudioColor.WARNING}"
+                )
+            if info.is_indicative:
+                status_badge("Indicative Estimate", tone=BadgeTone.WARNING)
+    return exp
+
+
 def render_provenance_strip(
     *,
     period_label: str,
@@ -121,10 +156,29 @@ def render_provenance_strip(
     return row
 
 
+def render_provenance_bar(summary: ProvenanceSummary) -> ui.row:
+    """Render standardized compact provenance bar from a typed ``ProvenanceSummary``."""
+    row = render_provenance_strip(
+        period_label=summary.period_label or "Active Session",
+        as_of_label=summary.as_of_label,
+        run_id=summary.run_id,
+        compatibility_status=summary.compatibility_status,
+    )
+    with row:
+        with ui.row().classes("items-center gap-2"):
+            if summary.core_version:
+                status_badge(f"Core {summary.core_version}", tone=BadgeTone.NEUTRAL)
+            if summary.drift_status and summary.drift_status != "MATCH":
+                status_badge(f"Drift: {summary.drift_status}", tone=BadgeTone.WARNING)
+    return row
+
+
 __all__ = [
     "BadgeTone",
     "SectionMeta",
     "kpi_card",
+    "render_methodology_disclosure",
+    "render_provenance_bar",
     "render_provenance_strip",
     "render_section_header",
     "render_workspace_header",

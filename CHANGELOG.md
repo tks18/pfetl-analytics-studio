@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.7](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.6...1.4.7) (2026-12-15)
+
+
+### Features 🔥
+
+* **presentation:** add chart grid methodology table filter and dialog ([ea116ea](https://github.com/tks18/pfetl-analytics-studio/commit/ea116eab31a96088cce4de40c29078309e32439a))
+* **presentation:** add KPI comparison insight and card components ([73b7456](https://github.com/tks18/pfetl-analytics-studio/commit/73b74565fbfb7c19a2450b28f07b6708e00bee60))
+* **presentation:** add typed analytical component view models ([94d4f4c](https://github.com/tks18/pfetl-analytics-studio/commit/94d4f4c653752c7258b734e9df95eb8d470a7819))
+
+
+### Code Refactoring 🖌
+
+* **presentation:** adopt KpiViewModel strip in overview page ([91071c1](https://github.com/tks18/pfetl-analytics-studio/commit/91071c1263f61d9005a87b0c976ec3378101e7f2))
+
 ### [1.4.6](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.5...1.4.6) (2026-12-15)
 
 
