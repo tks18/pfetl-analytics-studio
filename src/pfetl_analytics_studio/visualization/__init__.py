@@ -1,8 +1,9 @@
-"""Framework-independent visualization contracts and visual builders.
+"""Framework-independent visualization contracts and typed Plotly adapter.
 
 Owns
 ----
 - Typed visualization contracts (`visualization.contracts`).
+- Typed Plotly adapter, tokens, formatters, layout, and static export (`visualization.plotly`).
 
 Does not own
 ------------
@@ -33,6 +34,13 @@ from pfetl_analytics_studio.visualization.contracts import (
     build_target_progress_figure_spec,
     build_trend_figure_spec,
 )
+from pfetl_analytics_studio.visualization.plotly import (
+    PlotlyFigure,
+    StaticExportError,
+    compile_figure_spec,
+    compile_interaction_metadata,
+    export_figure_bytes,
+)
 
 __all__ = [
     "AxisSemantics",
@@ -41,9 +49,11 @@ __all__ = [
     "EmptyVisualState",
     "FigureSpec",
     "InteractionSpec",
+    "PlotlyFigure",
     "ResetBehavior",
     "SelectionMode",
     "SemanticColorRole",
+    "StaticExportError",
     "TooltipFieldSpec",
     "TooltipSpec",
     "ValueSemantic",
@@ -55,4 +65,7 @@ __all__ = [
     "build_risk_reward_figure_spec",
     "build_target_progress_figure_spec",
     "build_trend_figure_spec",
+    "compile_figure_spec",
+    "compile_interaction_metadata",
+    "export_figure_bytes",
 ]

@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.5](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.4...1.4.5) (2026-12-15)
+
+
+### Features 🔥
+
+* **visualization:** add plotly tokens formatting and layout defaults ([dc7cb0d](https://github.com/tks18/pfetl-analytics-studio/commit/dc7cb0ddeeccca24200e4ffcfbb53d2920aa94ed))
+* **visualization:** add typed traces PlotlyFigure adapter and exporter ([27791c8](https://github.com/tks18/pfetl-analytics-studio/commit/27791c8b14fdaeb6c8c3763d114362def8f3d6d4))
+
+
+### Code Refactoring 🖌
+
+* **presentation:** compile FigureSpec via typed plotly adapter ([85326bc](https://github.com/tks18/pfetl-analytics-studio/commit/85326bc2423f87b3542e8aed1e7813f5ba30475d))
+
+
+### Tests 🧪
+
+* **visualization:** add plotly adapter traces and static export tests ([6a8e469](https://github.com/tks18/pfetl-analytics-studio/commit/6a8e469d5eb0150935d0c0e141cda464a28a740f))
+
+
+### Docs 📃
+
+* **planning:** mark phase 13 plotly adapter complete ([b197f04](https://github.com/tks18/pfetl-analytics-studio/commit/b197f042342f34510e4c9ab8c80a5ea76d8ece09))
+
 ### [1.4.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.3...1.4.4) (2026-12-15)
 
 

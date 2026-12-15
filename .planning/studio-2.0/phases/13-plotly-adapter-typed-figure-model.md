@@ -233,19 +233,19 @@ Avoid serialization/deserialization cycles inside normal page rendering.
 
 ## 18. Acceptance criteria
 
-- [ ] public figure model is typed;
-- [ ] raw dict is no longer public visualization contract;
-- [ ] layout defaults centralized;
-- [ ] Plotly formatting centralized;
-- [ ] semantic color roles mapped centrally;
-- [ ] tooltip compilation centralized where practical;
-- [ ] interaction metadata preserved;
-- [ ] exporters can serialize figures;
-- [ ] Kaleido/static exports still work;
-- [ ] dynamic typing quarantined;
-- [ ] no category-C suppressions;
-- [ ] representative charts render identically or intentionally equivalently;
-- [ ] full quality gate passes.
+- [x] public figure model is typed;
+- [x] raw dict is no longer public visualization contract;
+- [x] layout defaults centralized;
+- [x] Plotly formatting centralized;
+- [x] semantic color roles mapped centrally;
+- [x] tooltip compilation centralized where practical;
+- [x] interaction metadata preserved;
+- [x] exporters can serialize figures;
+- [x] Kaleido/static exports still work;
+- [x] dynamic typing quarantined;
+- [x] no category-C suppressions;
+- [x] representative charts render identically or intentionally equivalently;
+- [x] full quality gate passes.
 
 ## 19. Completion evidence
 
