@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.3...1.4.4) (2026-12-15)
+
+
+### Features 🔥
+
+* **contracts:** add VisualId semantic identifier ([53f718e](https://github.com/tks18/pfetl-analytics-studio/commit/53f718e113dc110cd87603d04be8baf05af6b12f))
+* **presentation,reports:** wire FigureSpec dual consumers ([68ea3b0](https://github.com/tks18/pfetl-analytics-studio/commit/68ea3b000f704ad88c69ff5b2bcc71f908833d51))
+* **visualization:** add framework-neutral FigureSpec contracts ([81353ac](https://github.com/tks18/pfetl-analytics-studio/commit/81353ac08f73d8e7bde3af1f40f89e695548deac))
+
+
+### Tests 🧪
+
+* **visualization:** add contract and dual-consumer tests ([aa6b542](https://github.com/tks18/pfetl-analytics-studio/commit/aa6b5421d459bc73021ccac75d4be6f8e62f87b9))
+
+
+### Docs 📃
+
+* **planning:** mark phase 12 visualization contracts complete ([8404556](https://github.com/tks18/pfetl-analytics-studio/commit/8404556914506912e725191eb1f93f9ab7fb1713))
+
 ### [1.4.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.2...1.4.3) (2026-12-15)
 
 
