@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.8](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.7...1.4.8) (2026-12-15)
+
+
+### Features 🔥
+
+* **presentation:** add authoritative design_system tokens and layout ([26f5545](https://github.com/tks18/pfetl-analytics-studio/commit/26f5545e916114210fed6fcfe53004e1070667bc))
+
+
+### Code Refactoring 🖌
+
+* **presentation,ui:** delegate theme and chart grid tokens ([545a160](https://github.com/tks18/pfetl-analytics-studio/commit/545a16061c320f3453baeee56bd88be31b9e7083))
+
+
+### Tests 🧪
+
+* **presentation:** add design system and visual-regression baseline ([ad6e7e4](https://github.com/tks18/pfetl-analytics-studio/commit/ad6e7e448eed31fbb0a65f664c3cd6528a69f21f))
+
+
+### Docs 📃
+
+* **planning:** mark phase 16 design system complete ([5b344a8](https://github.com/tks18/pfetl-analytics-studio/commit/5b344a881791c0625e1a70eadde572e8898409fb))
+
 ### [1.4.7](https://github.com/tks18/pfetl-analytics-studio/compare/1.4.6...1.4.7) (2026-12-15)
 
 
