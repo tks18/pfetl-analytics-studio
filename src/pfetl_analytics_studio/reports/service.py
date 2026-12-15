@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 from pfetl_analytics_studio import __version__ as STUDIO_VERSION
 from pfetl_analytics_studio.analytics import ExplorerAnalytics
-from pfetl_analytics_studio.analytics.explorer.models import GuidedQueryResult, SqlQueryResult
+from pfetl_analytics_studio.analytics.explorer_models import GuidedQueryResult, SqlQueryResult
 from pfetl_analytics_studio.context import AppContext
 from pfetl_analytics_studio.data import (
     DuckDBReader,

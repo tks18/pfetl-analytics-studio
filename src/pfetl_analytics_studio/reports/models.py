@@ -19,7 +19,6 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from pfetl_analytics_studio.semantic import FilterSet, PeriodContext, PeriodRequest
-from pfetl_analytics_studio.visualization import FigureSpec
 
 CurrencyMode = Literal["base", "local"]
 
@@ -282,25 +281,6 @@ class RenderedChartBlock(BaseModel):
     figure_dict: dict[str, Any] = Field(default_factory=dict)
     source_tables: tuple[str, ...] = ()
     caption: str = ""
-
-    @classmethod
-    def from_figure_spec(
-        cls,
-        *,
-        block_id: str,
-        source_id: str,
-        spec: FigureSpec,
-        caption: str = "",
-    ) -> RenderedChartBlock:
-        """Construct a headless report chart block from a typed ``FigureSpec``."""
-        return cls(
-            block_id=block_id,
-            source_id=source_id,
-            title=spec.title or str(spec.visual_id),
-            figure_dict=dict(spec.payload),
-            source_tables=tuple(str(s) for s in spec.source_surfaces),
-            caption=caption or spec.subtitle,
-        )
 
 
 class RenderedTableBlock(BaseModel):

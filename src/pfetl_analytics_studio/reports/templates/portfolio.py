@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from pfetl_analytics_studio.analytics import InvestmentAnalytics
-from pfetl_analytics_studio.analytics.investments.models import AllocationDimension
+from pfetl_analytics_studio.analytics.investments_models import AllocationDimension
 from pfetl_analytics_studio.reports.comparison import (
     build_period_comparison_bar_figure,
     comparison_period_context,
