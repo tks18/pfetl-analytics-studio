@@ -3,7 +3,8 @@
 **Golden-master product baseline:** `v1.5.2`  
 **Planning branch:** `studio-structural-refactor-programme`  
 **Programme type:** structural/code-quality refactor only  
-**Product-change budget:** **ZERO**
+**Product-change budget:** **ZERO**  
+**Planning QA:** **PASS — 0 open blockers**
 
 ## Mission
 
@@ -181,6 +182,7 @@ It is not implemented inside this programme.
 | `target-package-architecture.md` | target ownership model |
 | `debt-baseline.md` | typing/suppression/structural debt classification |
 | `phases/*.md` | implementation-grade phase specifications |
+| `qa/planning-qa-closeout.md` | formal planning QA, resolved findings, residual risks, and implementation-readiness certification |
 
 ## 12-phase programme
 
