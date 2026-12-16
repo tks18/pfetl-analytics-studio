@@ -238,3 +238,17 @@ Required:
 - [ ] Semantic layer remains presentation-independent.
 - [ ] No metric, dataset, period, or filter behaviour changed.
 - [ ] Full regression suite passes.
+## 16. Completion evidence
+
+Record:
+
+- final semantic package tree;
+- dataset registry snapshot comparison;
+- metric registry snapshot comparison;
+- period-resolution matrix result;
+- filter compilation parity result;
+- typing-debt delta for semantic modules;
+- compatibility exports retained/removed;
+- focused and full test results;
+- implementation commit SHA.
+
