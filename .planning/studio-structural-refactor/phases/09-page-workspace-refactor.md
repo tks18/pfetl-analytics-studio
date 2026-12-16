@@ -382,3 +382,16 @@ If Gate B detects visual divergence, Phase 10 does not begin until resolved.
 - [ ] No new query/analytical logic exists in presentation.
 - [ ] Visual baselines pass.
 - [ ] Gate B certifies no intentional product change.
+## 14. Completion evidence
+
+For every workspace record:
+
+- original page module(s) and final owners;
+- route/tab/section-order parity result;
+- visible-copy parity result;
+- interaction/async smoke result;
+- representative visual-regression result;
+- compatibility page entry points retained/removed.
+
+Phase-level completion records Gate B certification, full quality-gate result, and implementation commit SHA.
+
