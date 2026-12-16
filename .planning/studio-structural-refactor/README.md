@@ -192,7 +192,7 @@ It is not implemented inside this programme.
 | 04 | Shared contracts | state JSON shapes, tabular rows, query ports, framework boundaries |
 | 05 | Data & Catalog | `catalog.py`, readers, cache/export/data boundaries |
 | 06 | Semantic | `periods.py`, datasets, metrics, filters, guided metrics |
-| 07 | Analytics | Overview, Household, Investments, Operations first; all domains migrated |
+| 07 | Analytics | all domains migrated in risk-managed order; largest decompositions are Household, Investments, Operations, and Overview |
 | 08 | UI & Charts | `charts.py`, Investments/Wealth/Tax charts, components/theme |
 | 09 | Pages | oversized workspace modules and page packages |
 | 10 | State/App/Runtime | `state.py`, `app.py`, `context.py`, CLI/server/tray/profile |
