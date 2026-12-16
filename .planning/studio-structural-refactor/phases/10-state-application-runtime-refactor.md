@@ -268,3 +268,17 @@ Shell/runtime:
 - [ ] CLI/server/tray behaviour is unchanged.
 - [ ] No enterprise orchestration framework introduced.
 - [ ] Full regression suite passes.
+## 14. Completion evidence
+
+Record:
+
+- final persistence/application/runtime package tree;
+- `studio.sqlite` compatibility result against an existing baseline database fixture;
+- AppContext/session transition parity result;
+- route metadata comparison;
+- CLI/server/tray/profile smoke results;
+- persistence typing-debt delta;
+- compatibility façade decisions;
+- full quality-gate result;
+- implementation commit SHA.
+
