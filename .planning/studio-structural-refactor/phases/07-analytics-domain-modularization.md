@@ -403,3 +403,17 @@ Additional Operations tests:
 - [ ] No new analytics/KPIs are introduced.
 - [ ] No presentation dependency appears in analytics.
 - [ ] Full regression suite passes.
+## 15. Completion evidence
+
+For each analytics domain record:
+
+- original modules and final owners;
+- service/model parity result;
+- representative SQL/result parity result;
+- null/order/filter/comparison parity result;
+- compatibility imports retained/removed;
+- typing-debt delta;
+- focused test count/result.
+
+Phase-level completion also records the full quality-gate result and implementation commit SHA.
+
