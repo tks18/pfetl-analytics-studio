@@ -169,3 +169,15 @@ If Gate A fails, Phase 05 does not begin.
 - [ ] Period/query behaviour is unchanged.
 - [ ] Full regression suite passes.
 - [ ] Gate A report certifies zero intentional product change.
+## 12. Completion evidence
+
+Record:
+
+- contracts added and their justified consumers;
+- internal `Any` sites removed or narrowed;
+- approved external/framework dynamic boundaries;
+- serialization compatibility evidence;
+- focused contract-test results;
+- full quality-gate result;
+- Gate A certification path and commit SHA.
+
