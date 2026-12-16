@@ -216,3 +216,16 @@ unless an import path update is mechanically required.
 - [ ] No new `Any` debt is introduced.
 - [ ] Focused + full regression suites pass.
 - [ ] No product-visible difference.
+## 16. Completion evidence
+
+Record:
+
+- current→final data/catalog module mapping;
+- catalog surface count and snapshot parity result;
+- compatibility/drift/provenance parity result;
+- reader read-only/lock-behaviour test result;
+- typing-debt delta for data modules;
+- compatibility façades retained, with removal owner if temporary;
+- focused and full test results;
+- implementation commit SHA.
+
