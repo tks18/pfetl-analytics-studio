@@ -250,3 +250,20 @@ This prevents "one last improvement" from restarting active development indefini
 The programme is successful only if this statement is true:
 
 > PFETL Analytics Studio after the refactor is the same v1.5.2 product to its user, but its implementation has clearer ownership, smaller responsibility units, stronger internal typing, better documentation, and lower maintenance friction.
+## 15. Completion evidence
+
+The final Gate C report is the authoritative completion artifact and must include:
+
+- baseline tag and baseline commit;
+- final implementation commit;
+- final source tree/module counts;
+- complete quality-gate results;
+- test count and status;
+- typing/suppression debt baseline→final delta;
+- structural hotspot baseline→final delta;
+- golden-master visual/analytical/semantic/persistence/runtime/report results;
+- list of intentionally retained compatibility seams;
+- list of approved external/framework typing exceptions;
+- explicit certification that no intentional product change occurred;
+- explicit programme-close/freeze statement.
+
