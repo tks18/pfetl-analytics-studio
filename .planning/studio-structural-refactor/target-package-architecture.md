@@ -91,9 +91,9 @@ data      semantic
        ↑
 presentation
 
-reports may consume stable analytics/semantic contracts and presentation-neutral chart outputs already present in the product.
+reports may consume stable analytics/semantic outputs and reuse the existing chart builders required by current report behaviour. This programme does not require a new presentation-neutral chart contract.
 runtime composes the application but does not own domain behaviour.
-persistence remains independent of presentation details.
+persistence remains independent of NiceGUI and page-rendering details.
 ```
 
 Exact boundary rules should be derived from existing behaviour during Phase 02 and enforced only where useful.
