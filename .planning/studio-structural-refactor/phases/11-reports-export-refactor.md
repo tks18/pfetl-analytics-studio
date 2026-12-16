@@ -242,3 +242,16 @@ Required:
 - [ ] No report redesign.
 - [ ] No second visualization architecture.
 - [ ] Full regression suite passes.
+## 16. Completion evidence
+
+Record:
+
+- final report/export package tree;
+- report registry/template inventory comparison;
+- representative export comparison for PDF, PPTX, XLSX, CSV, PNG, and SVG;
+- report-service/provenance parity result;
+- report-history persistence parity result;
+- compatibility façades retained/removed;
+- focused and full test results;
+- implementation commit SHA.
+
