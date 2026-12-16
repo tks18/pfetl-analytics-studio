@@ -304,3 +304,17 @@ Do not accept a difference because the new output is "better".
 - [ ] NiceGUI dynamism is localized.
 - [ ] No chart, colour, tooltip, layout, title, annotation, or interaction changes.
 - [ ] Full visual and functional regression suites pass.
+## 15. Completion evidence
+
+Record:
+
+- final component/chart package tree;
+- chart builders moved or split, by original function name;
+- normalized Plotly payload parity result;
+- theme/CSS parity result;
+- representative visual-regression result;
+- framework-boundary typing exceptions retained;
+- compatibility imports retained/removed;
+- focused and full test results;
+- implementation commit SHA.
+
