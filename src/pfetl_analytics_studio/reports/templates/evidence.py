@@ -379,7 +379,8 @@ def _exec_freshness_timeline_chart(ctx: ReportSourceContext, block_id: str) -> R
 
 SOURCE_EVIDENCE_CHANGE_DEF = ReportDefinition(
     id="source_evidence_change",
-    name="Source Evidence & Change Report",
+    name="Source Evidence & Change Review",
+    display_order=14,
     description=(
         "Source registry freshness, artifact added/changed/removed/replayed/converged events, "
         "content hashes, affected tables, and retained-payload availability without embedding binary bytes."
@@ -390,7 +391,7 @@ SOURCE_EVIDENCE_CHANGE_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="evidence_title",
-            title="Source Evidence & Change Report",
+            title="Source Evidence & Change Review",
             subtitle="Artifact Registry, Lifecycle Convergence & Retained-Payload Availability",
         ),
         ProvenanceBlock(
@@ -401,7 +402,7 @@ SOURCE_EVIDENCE_CHANGE_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="evidence_kpis",
             source_id="evidence.kpis",
-            title="Source Evidence Headline",
+            title="Source Evidence & Freshness KPIs",
             required=True,
         ),
         NarrativeBlock(
@@ -414,19 +415,19 @@ SOURCE_EVIDENCE_CHANGE_DEF = ReportDefinition(
         ),
         PageBreakBlock(block_id="evidence_pb_1"),
         ChartBlock(
+            block_id="evidence_freshness_chart",
+            source_id="evidence.freshness_timeline_chart",
+            title="Source File Freshness Timeline",
+        ),
+        ChartBlock(
             block_id="evidence_cat_chart",
             source_id="evidence.category_freshness_chart",
-            title="Source Registry by Category",
+            title="Registered Source Evidence by Category",
         ),
         ChartBlock(
             block_id="evidence_events_chart",
             source_id="evidence.artifact_events_chart",
-            title="Artifact Change & Convergence Breakdown",
-        ),
-        ChartBlock(
-            block_id="evidence_freshness_chart",
-            source_id="evidence.freshness_timeline_chart",
-            title="Source File Freshness Timeline",
+            title="How Source Artifacts Changed & Converged",
         ),
         PageBreakBlock(block_id="evidence_pb_2"),
         TableBlock(

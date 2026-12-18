@@ -375,7 +375,8 @@ def _exec_fx_impact_chart(ctx: ReportSourceContext, block_id: str) -> RenderedCh
 
 MULTI_CURRENCY_EXPOSURE_REVIEW_DEF = ReportDefinition(
     id="multi_currency_exposure_review",
-    name="Multi-Currency Exposure Review",
+    name="Currency & FX Exposure Review",
+    display_order=12,
     description=(
         "Latest-close / custom FX deck: base vs local values, current & blended FX rates, "
         "currency appreciation, local vs base XIRR, and country exposure."
@@ -386,7 +387,7 @@ MULTI_CURRENCY_EXPOSURE_REVIEW_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="fx_title",
-            title="Multi-Currency Exposure Review",
+            title="Currency & FX Exposure Review",
             subtitle="Base vs Local Valuation, FX Appreciation & FX XIRR Impact",
         ),
         ProvenanceBlock(block_id="fx_provenance", show_snapshots=True, show_disclaimer=True),
@@ -401,18 +402,18 @@ MULTI_CURRENCY_EXPOSURE_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="fx_kpis",
             source_id="currency.kpis",
-            title="Multi-Currency Exposure KPIs",
+            title="Currency Exposure & FX Impact KPIs",
         ),
         PageBreakBlock(block_id="pb_fx_1"),
         ChartBlock(
             block_id="fx_chart",
             source_id="currency.exposure_chart",
-            title="Currency Allocation (Base Value)",
+            title="Where Wealth Is Exposed by Currency",
         ),
         ChartBlock(
             block_id="fx_impact_chart",
             source_id="currency.fx_impact_chart",
-            title="Local vs Base XIRR & FX Impact",
+            title="Return Before vs After FX Translation",
         ),
         PageBreakBlock(block_id="pb_fx_2"),
         TableBlock(

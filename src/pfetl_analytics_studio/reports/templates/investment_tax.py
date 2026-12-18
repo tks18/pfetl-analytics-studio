@@ -429,7 +429,8 @@ def _exec_maturing_ltcg_chart(ctx: ReportSourceContext, block_id: str) -> Render
 
 INVESTMENT_TAX_HARVESTING_DEF = ReportDefinition(
     id="investment_tax_harvesting",
-    name="Investment Tax & Harvesting",
+    name="Investment Tax & Harvesting Review",
+    display_order=9,
     description=(
         "FY & latest-close tax harvesting deck: realized gains/tax separated from "
         "unrealized tax-if-sold, harvestable losses, LTCG maturity, and prioritized lots."
@@ -440,7 +441,7 @@ INVESTMENT_TAX_HARVESTING_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="tax_inv_title",
-            title="Investment Tax & Harvesting",
+            title="Investment Tax & Harvesting Review",
             subtitle="Indicative / Estimated Tax Exposure & Lot-Level Harvesting Deck",
         ),
         ProvenanceBlock(block_id="tax_inv_prov", show_snapshots=True, show_disclaimer=True),
@@ -455,19 +456,9 @@ INVESTMENT_TAX_HARVESTING_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="tax_inv_kpis",
             source_id="tax_inv.kpis",
-            title="Investment Tax & Harvesting KPIs (Indicative)",
+            title="Investment Tax, Maturity & Harvesting KPIs",
         ),
         PageBreakBlock(block_id="pb_tax_inv_1"),
-        ChartBlock(
-            block_id="tax_inv_chart",
-            source_id="tax_inv.harvest_chart",
-            title="Top Harvestable Loss Lots (Indicative)",
-        ),
-        ChartBlock(
-            block_id="tax_inv_realized_fy_chart",
-            source_id="tax_inv.realized_fy_chart",
-            title="Realized LTCG vs STCG P&L by FY",
-        ),
         ChartBlock(
             block_id="tax_inv_holding_split_chart",
             source_id="tax_inv.holding_split_chart",
@@ -477,6 +468,16 @@ INVESTMENT_TAX_HARVESTING_DEF = ReportDefinition(
             block_id="tax_inv_maturing_chart",
             source_id="tax_inv.maturing_ltcg_chart",
             title="STCG Lots Maturing to LTCG (<= 90 Days)",
+        ),
+        ChartBlock(
+            block_id="tax_inv_chart",
+            source_id="tax_inv.harvest_chart",
+            title="Highest-Priority Tax-Loss Harvesting Lots",
+        ),
+        ChartBlock(
+            block_id="tax_inv_realized_fy_chart",
+            source_id="tax_inv.realized_fy_chart",
+            title="Realized LTCG vs STCG P&L by FY",
         ),
         PageBreakBlock(block_id="pb_tax_inv_2"),
         TableBlock(

@@ -431,7 +431,8 @@ def _exec_forensic_workers_chart(ctx: ReportSourceContext, block_id: str) -> Ren
 
 RUN_FORENSIC_DEF = ReportDefinition(
     id="run_forensic",
-    name="Run Forensic Report",
+    name="Run Forensic Review",
+    display_order=15,
     description=(
         "Single-run forensic telemetry: severity/code/outcome counts, stage timeline, "
         "slowest emitted operations, parent-child lineage, failures, and sequence-ordered appendix."
@@ -442,7 +443,7 @@ RUN_FORENSIC_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="forensic_title",
-            title="PFETL Run Forensic Report",
+            title="Run Forensic Review",
             subtitle="Structured Execution Telemetry, Lineage & Emitted Diagnostics",
         ),
         ProvenanceBlock(
@@ -453,25 +454,25 @@ RUN_FORENSIC_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="forensic_kpis",
             source_id="forensic.kpis",
-            title="Run Forensic Headline",
+            title="Run Forensic Health",
             required=True,
         ),
         PageBreakBlock(block_id="forensic_pb_1"),
         ChartBlock(
             block_id="forensic_sev_chart",
             source_id="forensic.severity_outcome_chart",
-            title="Event Counts by Severity & Outcome",
+            title="Failures, Warnings & Outcomes",
         ),
         ChartBlock(
             block_id="forensic_stage_chart",
             source_id="forensic.stage_timeline_chart",
-            title="Stage Timeline & Rows Emitted",
+            title="Pipeline Stage Activity & Rows Emitted",
         ),
         PageBreakBlock(block_id="forensic_pb_2"),
         ChartBlock(
             block_id="forensic_slow_chart",
             source_id="forensic.slow_ops_chart",
-            title="Slow Emitted Operations (duration_ms)",
+            title="Slowest Emitted Operations",
         ),
         ChartBlock(
             block_id="forensic_workers_chart",

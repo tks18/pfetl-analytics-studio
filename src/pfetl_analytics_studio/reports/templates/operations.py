@@ -665,7 +665,8 @@ def _exec_ops_top_tables_chart(ctx: ReportSourceContext, block_id: str) -> Rende
 
 DATA_HEALTH_OPERATIONS_DEF = ReportDefinition(
     id="data_health_operations",
-    name="Data Health & PFETL Operations",
+    name="PFETL Operations & Data Health",
+    display_order=13,
     description=(
         "Pipeline run success, sync health, source freshness, provider attempts, failure domains, "
         "warehouse contracts, snapshot shifts, and simulation status."
@@ -676,7 +677,7 @@ DATA_HEALTH_OPERATIONS_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="ops_title",
-            title="Data Health & PFETL Operations Report",
+            title="PFETL Operations & Data Health",
             subtitle="Control Plane Lifecycle, Sync Telemetry & Warehouse Contract Health",
         ),
         ProvenanceBlock(
@@ -687,7 +688,7 @@ DATA_HEALTH_OPERATIONS_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="ops_kpis",
             source_id="ops.health_kpis",
-            title="Operational Health Headline",
+            title="Run & Warehouse Health",
             required=True,
         ),
         NarrativeBlock(
@@ -700,25 +701,25 @@ DATA_HEALTH_OPERATIONS_DEF = ReportDefinition(
         ),
         PageBreakBlock(block_id="ops_pb_1"),
         ChartBlock(
+            block_id="ops_status_matrix_chart",
+            source_id="ops.status_matrix_chart",
+            title="Run Status x Commit State Matrix",
+        ),
+        ChartBlock(
             block_id="ops_run_trend",
             source_id="ops.run_trend_chart",
-            title="Run Duration & Snapshot Change Trend",
+            title="Run Time & Snapshot Change Trend",
         ),
         ChartBlock(
             block_id="ops_sync_chart",
             source_id="ops.sync_outcome_chart",
-            title="Sync Outcome Breakdown",
+            title="Source Sync Outcomes",
         ),
         PageBreakBlock(block_id="ops_pb_2"),
         ChartBlock(
             block_id="ops_wh_chart",
             source_id="ops.warehouse_health_chart",
             title="Warehouse Contract Health by Layer",
-        ),
-        ChartBlock(
-            block_id="ops_status_matrix_chart",
-            source_id="ops.status_matrix_chart",
-            title="Run Status x Commit State Matrix",
         ),
         ChartBlock(
             block_id="ops_top_tables_chart",
