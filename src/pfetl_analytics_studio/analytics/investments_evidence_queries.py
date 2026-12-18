@@ -212,7 +212,7 @@ def build_realized_recon_kpis(
     return (
         OverviewKPI(
             kpi_id="real_proceeds",
-            label="Realized Sale Proceeds",
+            label="Sale Proceeds",
             value=proceeds,
             format=MetricFormat.CURRENCY,
             subtitle="Gross disposal proceeds across realized events",
@@ -232,7 +232,7 @@ def build_realized_recon_kpis(
         ),
         OverviewKPI(
             kpi_id="real_net_pnl",
-            label="Net Realized Gain/Loss",
+            label="Net Realized Gain / Loss",
             value=net_gl,
             format=MetricFormat.CURRENCY,
             subtitle="Canonical realized P&L before tax",
@@ -252,7 +252,7 @@ def build_realized_recon_kpis(
         ),
         OverviewKPI(
             kpi_id="real_ltcg",
-            label="LTCG Realized P&L",
+            label="Realized LTCG P&L",
             value=ltcg_gl,
             format=MetricFormat.CURRENCY,
             subtitle="Long-term realized capital gains/losses",
@@ -262,7 +262,7 @@ def build_realized_recon_kpis(
         ),
         OverviewKPI(
             kpi_id="real_stcg",
-            label="STCG Realized P&L",
+            label="Realized STCG P&L",
             value=stcg_gl,
             format=MetricFormat.CURRENCY,
             subtitle="Short-term realized capital gains/losses",
@@ -282,7 +282,7 @@ def build_realized_recon_kpis(
         ),
         OverviewKPI(
             kpi_id="real_events_count",
-            label="Realized Events / Sales",
+            label="Realized Sales",
             value=float(len(realized_rows)),
             format=MetricFormat.INTEGER,
             subtitle="FIFO disposal events linked to sales",
@@ -312,7 +312,7 @@ def build_realized_recon_kpis(
         ),
         OverviewKPI(
             kpi_id="recon_cost_adj",
-            label="Net Cost Basis Adj.",
+            label="Net Cost-Basis Adjustment",
             value=net_cost_adj,
             format=MetricFormat.CURRENCY,
             subtitle="Audit evidence cost basis adjustment total",
@@ -586,7 +586,7 @@ def query_market_evidence(
     kpis = (
         OverviewKPI(
             kpi_id="ev_latest_price",
-            label="Latest Closing Price",
+            label="Latest Instrument Close",
             value=latest_mkt.closing_price if latest_mkt else None,
             format=MetricFormat.CURRENCY,
             subtitle=f"Provider: {latest_mkt.data_provider or '—'}"
@@ -636,7 +636,7 @@ def query_market_evidence(
         ),
         OverviewKPI(
             kpi_id="ev_obs_count",
-            label="Total Observations",
+            label="Evidence Observations",
             value=float(total_obs),
             format=MetricFormat.INTEGER,
             subtitle="Market + Benchmark + FX data points",
@@ -657,7 +657,7 @@ def query_market_evidence(
         ),
         OverviewKPI(
             kpi_id="ev_imputed_count",
-            label="Imputed Points",
+            label="Imputed Observations",
             value=float(imputed_cnt),
             format=MetricFormat.INTEGER,
             delta_value=imp_pct,
@@ -670,7 +670,7 @@ def query_market_evidence(
         ),
         OverviewKPI(
             kpi_id="ev_gap_count",
-            label="Closure Gap Points",
+            label="Closure Gaps",
             value=float(gap_cnt),
             format=MetricFormat.INTEGER,
             delta_value=gap_pct,
