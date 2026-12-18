@@ -135,10 +135,10 @@ def build_fire_kpis(
     implied_wealth = max(latest.target_fi_today - latest.fi_gap, 0.0)
     prior_implied = max(prior.target_fi_today - prior.fi_gap, 0.0) if prior else None
 
-    return (
+    cards = (
         OverviewKPI(
             kpi_id="fire_target_today",
-            label="Target FI Corpus (Today)",
+            label="Target FI Corpus",
             value=latest.target_fi_today,
             format=MetricFormat.CURRENCY,
             delta_value=(latest.target_fi_today - prior.target_fi_today) if prior else None,
@@ -159,7 +159,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_implied_wealth",
-            label="Current Wealth (FIRE Base)",
+            label="Current FI Wealth",
             value=implied_wealth,
             format=MetricFormat.CURRENCY,
             delta_value=(implied_wealth - prior_implied) if prior_implied is not None else None,
@@ -186,7 +186,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_coverage",
-            label="FI Coverage %",
+            label="FI Coverage",
             value=latest.current_fi_coverage_pct,
             format=MetricFormat.PERCENT,
             delta_value=(
@@ -218,7 +218,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_gap",
-            label="FI Corpus Gap",
+            label="Remaining FI Gap",
             value=latest.fi_gap,
             format=MetricFormat.CURRENCY,
             delta_value=(latest.fi_gap - prior.fi_gap) if prior else None,
@@ -240,7 +240,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_years_p50",
-            label=f"Years to FI (P50: {proj_str})",
+            label="Years to FI (P50)",
             value=latest.years_to_fi_p50,
             format=MetricFormat.NUMBER,
             delta_value=(
@@ -255,7 +255,7 @@ def build_fire_kpis(
             delta_format=MetricFormat.NUMBER,
             delta_label=comp_label,
             delta_positive_is_good=False,
-            subtitle="Median Monte Carlo horizon to Financial Independence",
+            subtitle=f"Median projected time to financial independence ({proj_str})",
             source_table="gold.wealth_fire_analytics",
             as_of_date=as_of,
             drill_route="/fire",
@@ -280,7 +280,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_probability",
-            label="Success Probability %",
+            label="Success Probability",
             value=latest.probability_of_success_pct,
             format=MetricFormat.PERCENT,
             delta_value=(
@@ -314,7 +314,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_runway_p50",
-            label="Post-Retire Runway (P50)",
+            label="Retirement Runway (P50)",
             value=latest.runway_months_base_p50,
             format=MetricFormat.NUMBER,
             unit_suffix="m",
@@ -347,7 +347,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_avg_income",
-            label="Monthly Income (Latest)",
+            label="Latest Monthly Income",
             value=latest.total_income,
             format=MetricFormat.CURRENCY,
             delta_value=(latest.total_income - prior.total_income) if prior else None,
@@ -374,7 +374,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_avg_spend",
-            label="Trailing 12M Avg Spend",
+            label="12M Avg Spending",
             value=latest.trailing_12m_avg_spend,
             format=MetricFormat.CURRENCY,
             delta_value=(
@@ -399,7 +399,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_avg_savings",
-            label="Trailing 12M Avg Savings",
+            label="12M Avg Savings",
             value=latest.trailing_12m_avg_savings,
             format=MetricFormat.CURRENCY,
             delta_value=(
@@ -430,7 +430,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_wealth_velocity",
-            label="Wealth Velocity (Monthly)",
+            label="Monthly Wealth Velocity",
             value=latest.wealth_velocity,
             format=MetricFormat.CURRENCY,
             delta_value=(
@@ -463,7 +463,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_terminal_p50",
-            label="Terminal Wealth (P50 Nominal)",
+            label="Terminal Wealth (P50)",
             value=latest.terminal_wealth_nominal_p50,
             format=MetricFormat.CURRENCY,
             delta_value=(
@@ -489,6 +489,20 @@ def build_fire_kpis(
                 ),
             ),
         ),
+    )
+    return (
+        cards[1],
+        cards[0],
+        cards[2],
+        cards[3],
+        cards[4],
+        cards[5],
+        cards[6],
+        cards[11],
+        cards[7],
+        cards[8],
+        cards[9],
+        cards[10],
     )
 
 

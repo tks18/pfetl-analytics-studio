@@ -59,9 +59,9 @@ def _has_running_loop() -> bool:
 
 
 _SUB_TABS: tuple[tuple[str, str, str], ...] = (
-    ("trajectory", "FI Trajectory & Targets", "trending_up"),
-    ("runway", "Runway, Savings & Velocity", "speed"),
-    ("provenance", "Simulation Provenance & Rules", "verified"),
+    ("trajectory", "FI Progress & Projection", "trending_up"),
+    ("runway", "Savings Engine & Runway", "speed"),
+    ("provenance", "Model Inputs & Provenance", "verified"),
 )
 
 _RAW_DICT_KEYS: frozenset[str] = frozenset(
@@ -184,46 +184,46 @@ def _render_trajectory_tab(snap: FireSummarySnapshot) -> None:
     gauge_fig = build_fire_milestones_gauge_figure(snap.latest, currency_id=snap.currency_id)
     if gauge_fig is not None:
         chart_panel(
-            title="FI Milestones Progress Gauge",
-            subtitle="Lean FI (purple) → Coast FI (blue) → 100% Target FI (green) progress",
+            title="How Far Along the FI Journey Are You?",
+            subtitle="Progress through Lean FI → Coast FI → Full Target FI.",
             figure=gauge_fig,
             source_caption="Source: gold.wealth_fire_analytics",
         )
     with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4"):
         chart_panel(
-            title="FI Corpus Targets vs Current Wealth",
-            subtitle="Target FI, Coast FI, Lean FI, and FIRE-base net worth progression",
-            figure=build_fire_corpus_targets_figure(pts, currency_id=snap.currency_id),
-            source_caption="Source: gold.wealth_fire_analytics",
-        )
-        chart_panel(
-            title="FI Corpus Gap & Coverage %",
-            subtitle="Remaining corpus gap (bars) and coverage ratio (line)",
+            title="FI Coverage & Remaining Gap",
+            subtitle="Current coverage ratio alongside the remaining corpus required.",
             figure=build_fire_gap_coverage_figure(pts, currency_id=snap.currency_id),
             source_caption="Source: gold.wealth_fire_analytics",
         )
         chart_panel(
-            title="Monte Carlo Months to FI (P10 / P50 / P90)",
-            subtitle="Stochastic completion horizon envelope vs linear projection",
+            title="Current Wealth vs FI Milestone Targets",
+            subtitle="FIRE-base wealth compared with Lean, Coast and full FI targets.",
+            figure=build_fire_corpus_targets_figure(pts, currency_id=snap.currency_id),
+            source_caption="Source: gold.wealth_fire_analytics",
+        )
+        chart_panel(
+            title="How Quickly Is the FI Gap Closing?",
+            subtitle="Projected years to FI paired with monthly gap compression.",
+            figure=build_fire_horizon_years_figure(pts, currency_id=snap.currency_id),
+            source_caption="Source: gold.wealth_fire_analytics",
+        )
+        chart_panel(
+            title="Range of Possible Time to FI",
+            subtitle="Monte Carlo P10 / P50 / P90 completion horizon versus the linear projection.",
             figure=build_fire_monte_carlo_band_figure(pts),
             source_caption="Source: gold.wealth_fire_analytics",
         )
         chart_panel(
-            title="Monte Carlo Success Probability",
-            subtitle="Simulated trajectory success rate against 85% comfort floor",
+            title="Probability of Reaching FI",
+            subtitle="Simulated success rate through time against the 85% comfort floor.",
             figure=build_fire_probability_trend_figure(pts),
             source_caption="Source: gold.wealth_fire_analytics",
         )
         chart_panel(
-            title="Terminal Wealth (P50) vs Future Nominal Target",
-            subtitle="Median end-of-horizon corpus compared with inflation-adjusted FI target",
+            title="Terminal Wealth vs Future FI Target",
+            subtitle="Median end-of-horizon wealth compared with the inflation-adjusted FI target.",
             figure=build_fire_future_terminal_figure(pts, currency_id=snap.currency_id),
-            source_caption="Source: gold.wealth_fire_analytics",
-        )
-        chart_panel(
-            title="Years to FI (P50) & Monthly Gap Delta",
-            subtitle="Projected horizon in years paired with monthly FI gap compression",
-            figure=build_fire_horizon_years_figure(pts, currency_id=snap.currency_id),
             source_caption="Source: gold.wealth_fire_analytics",
         )
     if pts:
@@ -422,27 +422,27 @@ def _render_sensitivity_sandbox(snap: FireSummarySnapshot) -> None:
 
             with out_row:
                 kpi_card(
-                    title="Scenario Target FI",
+                    title="Scenario FI Target",
                     value=format_currency(scenario_target, snap.currency_id),
-                    subtitle=f"Canonical: {format_currency(base_target, snap.currency_id)}",
+                    subtitle=f"Canonical baseline: {format_currency(base_target, snap.currency_id)}",
                     icon="flag",
                 )
                 kpi_card(
                     title="Scenario FI Coverage",
                     value=format_percent(scenario_cov),
-                    subtitle=f"Canonical: {format_percent(cov_ratio)}",
+                    subtitle=f"Canonical baseline: {format_percent(cov_ratio)}",
                     icon="pie_chart",
                 )
                 kpi_card(
-                    title="Scenario Linear Months to FI",
+                    title="Scenario Time to FI",
                     value=months_txt,
-                    subtitle=f"Monthly savings: {format_currency(monthly_contrib, snap.currency_id)}",
+                    subtitle=f"Uses monthly savings of {format_currency(monthly_contrib, snap.currency_id)}.",
                     icon="schedule",
                 )
                 kpi_card(
                     title="Scenario Retirement Runway",
                     value=format_months(scen_runway),
-                    subtitle=f"Canonical Linear: {format_months(base_runway)}",
+                    subtitle=f"Canonical linear baseline: {format_months(base_runway)}",
                     icon="timelapse",
                 )
             with chart_box:
@@ -451,8 +451,8 @@ def _render_sensitivity_sandbox(snap: FireSummarySnapshot) -> None:
                     min(360, int(round((latest.years_to_fi_p50 or 10.0) * 12.0))),
                 )
                 chart_panel(
-                    title=f"Scenario vs Canonical Trajectory ({scen_horizon // 12}-Year Arithmetic Preview)",
-                    subtitle="Compares baseline compounding against your interactive sensitivity levers",
+                    title="What Changes Under This Scenario?",
+                    subtitle="Compares the canonical trajectory with the interactive assumptions over the selected horizon.",
                     figure=build_fire_scenario_projection_figure(
                         base_corpus=base_corpus,
                         base_target=base_target,
@@ -478,39 +478,39 @@ def _render_runway_tab(snap: FireSummarySnapshot) -> None:
     with ui.column().classes("w-full gap-4"):
         with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4"):
             chart_panel(
-                title="Portfolio Runway Comparison (Months)",
-                subtitle="Linear vs Base (P50) vs Stressed (P10) survival horizon",
-                figure=build_fire_runway_comparison_figure(pts),
-                source_caption="Source: gold.wealth_fire_analytics",
-            )
-            chart_panel(
-                title="Savings Rate vs Required & SWR",
-                subtitle="Actual vs required savings rate and implied withdrawal rate",
+                title="Are You Saving Fast Enough for FI?",
+                subtitle="Actual savings rate versus the modeled required savings rate and implied withdrawal rate.",
                 figure=build_fire_savings_rate_figure(pts),
                 source_caption="Source: gold.wealth_fire_analytics",
             )
             chart_panel(
-                title="Trailing Spend vs Savings Engine",
-                subtitle="6M and 12M rolling spend compared with savings capacity",
-                figure=build_fire_spend_vs_savings_figure(pts, currency_id=snap.currency_id),
-                source_caption="Source: gold.wealth_fire_analytics",
-            )
-            chart_panel(
-                title="Wealth Velocity & 3Y Real CAGR",
-                subtitle="Monthly wealth velocity paired with FI velocity and 3Y real CAGR",
-                figure=build_fire_velocity_accel_figure(pts, currency_id=snap.currency_id),
-                source_caption="Source: gold.wealth_fire_analytics",
-            )
-            chart_panel(
-                title="Monthly Income vs Trailing Spend",
-                subtitle="Total & cash income inputs compared against trailing 12M spend",
+                title="Income vs Sustainable Spending Base",
+                subtitle="Monthly total/cash income compared with trailing 12M spending.",
                 figure=build_fire_income_vs_spend_figure(pts, currency_id=snap.currency_id),
                 source_caption="Source: gold.wealth_fire_analytics",
             )
             chart_panel(
-                title="Wealth Acceleration & Assumed Real Return",
-                subtitle="Month-over-month velocity change paired with real return assumption",
+                title="Spending vs Savings Capacity",
+                subtitle="6M and 12M rolling spending compared with the savings engine.",
+                figure=build_fire_spend_vs_savings_figure(pts, currency_id=snap.currency_id),
+                source_caption="Source: gold.wealth_fire_analytics",
+            )
+            chart_panel(
+                title="How Fast Is Wealth Compounding?",
+                subtitle="Monthly wealth velocity, FI velocity and 3Y real CAGR.",
+                figure=build_fire_velocity_accel_figure(pts, currency_id=snap.currency_id),
+                source_caption="Source: gold.wealth_fire_analytics",
+            )
+            chart_panel(
+                title="Is Wealth Accumulation Accelerating?",
+                subtitle="Month-over-month wealth-velocity change alongside the assumed real return.",
                 figure=build_fire_acceleration_cagr_figure(pts, currency_id=snap.currency_id),
+                source_caption="Source: gold.wealth_fire_analytics",
+            )
+            chart_panel(
+                title="How Long Could the Portfolio Sustain Retirement?",
+                subtitle="Linear, Base (P50) and Stressed (P10) runway in months.",
+                figure=build_fire_runway_comparison_figure(pts),
                 source_caption="Source: gold.wealth_fire_analytics",
             )
         _render_sensitivity_sandbox(snap)
