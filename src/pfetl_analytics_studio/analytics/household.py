@@ -368,7 +368,7 @@ class HouseholdAnalytics:
         )
         total_card = OverviewKPI(
             kpi_id="income_total",
-            label="Total Net Income",
+            label="Net Income",
             value=net_inc,
             format=MetricFormat.CURRENCY,
             subtitle=f"As of {as_of.isoformat()}" if as_of else "Net household income",
@@ -400,7 +400,7 @@ class HouseholdAnalytics:
         )
         gross_card = OverviewKPI(
             kpi_id="income_gross_deductions",
-            label="Gross vs Deductions",
+            label="Gross Income & Deductions",
             value=gross_val,
             format=MetricFormat.CURRENCY,
             subtitle="Gross positive inflows before TDS & PF",
@@ -497,7 +497,7 @@ class HouseholdAnalytics:
         is_vol = bud.get("is_volatile")
         budget_card = OverviewKPI(
             kpi_id="income_budget",
-            label="Budget vs Actual Income",
+            label="Income vs Plan",
             value=actual_bud if actual_bud is not None else net_inc,
             format=MetricFormat.CURRENCY,
             subtitle="Cash income vs smoothed budget target",
@@ -540,7 +540,7 @@ class HouseholdAnalytics:
         )
         tax_card = OverviewKPI(
             kpi_id="income_taxability",
-            label="Income Taxability Mix",
+            label="Taxable Income Mix",
             value=tax_sum.taxable_share_pct,
             format=MetricFormat.PERCENT,
             subtitle="Taxable vs exempt/EPF classification",
@@ -555,7 +555,7 @@ class HouseholdAnalytics:
         act_dep = as_float(el.get("Active_Income_Dependency_Pct"))
         dep_card = OverviewKPI(
             kpi_id="income_active_dependency",
-            label="Active Dependency",
+            label="Active Income Dependency",
             value=act_dep,
             format=MetricFormat.PERCENT,
             subtitle="Share of income reliant on active work",
@@ -584,7 +584,7 @@ class HouseholdAnalytics:
         top_grp = bundle.group_rows[0] if bundle.group_rows else None
         conc_card = OverviewKPI(
             kpi_id="income_concentration",
-            label="Source Concentration",
+            label="Income Concentration",
             value=top1_share,
             format=MetricFormat.PERCENT,
             subtitle=(
@@ -622,7 +622,7 @@ class HouseholdAnalytics:
         )
         cash_card = OverviewKPI(
             kpi_id="income_cash_mix",
-            label="Cash vs Non-Cash",
+            label="Cash Realization",
             value=cash_inc,
             format=MetricFormat.CURRENCY,
             subtitle="Immediately spendable cash vs EPF/accrued",
@@ -643,8 +643,8 @@ class HouseholdAnalytics:
         )
 
         return (
-            (total_card, budget_card, passive_card, active_card, gross_card, tax_card),
-            (dep_card, conc_card, cash_card),
+            (total_card, active_card, passive_card, gross_card, budget_card),
+            (dep_card, conc_card, cash_card, tax_card),
         )
 
     @classmethod
@@ -917,7 +917,7 @@ class HouseholdAnalytics:
         nc_exp = as_float(ef.get("non_cash_exp"))
         total_card = OverviewKPI(
             kpi_id="expense_total",
-            label="Total Expense",
+            label="Total Spending",
             value=tot_exp,
             format=MetricFormat.CURRENCY,
             subtitle=f"As of {as_of.isoformat()}" if as_of else "Total household spend",
@@ -980,7 +980,7 @@ class HouseholdAnalytics:
             noncore_breakups.append(OverviewBreakupItem(label="Inv-Tagged", value=inv_amt))
         noncore_card = OverviewKPI(
             kpi_id="expense_non_core",
-            label="Non-Core & Lifestyle",
+            label="Lifestyle & Discretionary",
             value=noncore_exp,
             format=MetricFormat.CURRENCY,
             subtitle="Discretionary lifestyle, dining, gadgets & travel",
@@ -1028,7 +1028,7 @@ class HouseholdAnalytics:
         cpi_yoy = as_float(rc.get("cpi_yoy"))
         real_card = OverviewKPI(
             kpi_id="expense_real_growth",
-            label="Real Core Growth",
+            label="Real Core Spend Growth",
             value=real_growth,
             format=MetricFormat.PERCENT,
             subtitle="Inflation-adjusted core spend trajectory",
@@ -1072,7 +1072,7 @@ class HouseholdAnalytics:
         ann_burn = (tot_exp / n_months * 12.0) if tot_exp is not None and n_months > 0 else None
         nw_card = OverviewKPI(
             kpi_id="expense_to_nw",
-            label="Expense / Net Worth",
+            label="Spend-to-Net-Worth",
             value=exp_to_nw,
             format=MetricFormat.PERCENT,
             subtitle="Monthly spend relative to market net worth",
@@ -1125,7 +1125,7 @@ class HouseholdAnalytics:
         top_acc = acc_mix[0] if acc_mix else None
         acc_card = OverviewKPI(
             kpi_id="expense_funding_source",
-            label="Top Funding Source",
+            label="Primary Funding Source",
             value=top_acc.share_pct if top_acc else None,
             format=MetricFormat.PERCENT,
             subtitle=f"Top: {top_acc.account_name}" if top_acc else "No Silver expense txns",
@@ -1145,8 +1145,8 @@ class HouseholdAnalytics:
         )
 
         return (
-            (total_card, real_card, core_card, noncore_card, cash_card, fv_card),
-            (nw_card, conc_card, acc_card),
+            (total_card, core_card, noncore_card, fv_card, cash_card),
+            (real_card, nw_card, conc_card, acc_card),
         )
 
     @classmethod
