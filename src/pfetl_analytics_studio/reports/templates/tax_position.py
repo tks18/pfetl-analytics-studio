@@ -383,6 +383,7 @@ def _exec_tax_readiness_chart(ctx: ReportSourceContext, block_id: str) -> Render
 TAX_POSITION_REVIEW_DEF = ReportDefinition(
     id="tax_position_review",
     name="Tax Position Review",
+    display_order=10,
     description=(
         "Selected FY tax evidence deck: ledger income, investment gain/loss, tax credits, "
         "estimate completeness flags, head breakdown, and ledger-vs-quant reconciliation."
@@ -408,33 +409,33 @@ TAX_POSITION_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="tax_pos_kpis",
             source_id="tax_pos.kpis",
-            title="FY Tax Position & Completeness (Indicative)",
+            title="Tax Payable, Credits & Completeness",
         ),
         PageBreakBlock(block_id="pb_tax_pos_1"),
         ChartBlock(
             block_id="tax_pos_chart",
             source_id="tax_pos.head_breakdown_chart",
-            title="Income Head & Sub-Head Tax Breakdown",
-        ),
-        ChartBlock(
-            block_id="tax_pos_fy_trend_chart",
-            source_id="tax_pos.fy_trend_chart",
-            title="Multi-FY Tax & Income Trend",
+            title="Where the Tax Liability Comes From",
         ),
         ChartBlock(
             block_id="tax_pos_comp_donut_chart",
             source_id="tax_pos.comp_donut_chart",
-            title="FY Tax Composition",
+            title="What Makes Up This Year’s Tax",
+        ),
+        ChartBlock(
+            block_id="tax_pos_fy_trend_chart",
+            source_id="tax_pos.fy_trend_chart",
+            title="How Income & Tax Are Trending",
         ),
         ChartBlock(
             block_id="tax_pos_recon_bridge_chart",
             source_id="tax_pos.recon_bridge_chart",
-            title="Ledger vs Quant Reconciliation Bridge",
+            title="Ledger vs Quant Tax Reconciliation",
         ),
         ChartBlock(
             block_id="tax_pos_readiness_chart",
             source_id="tax_pos.readiness_chart",
-            title="Event Readiness by Sub-Head",
+            title="Tax Evidence Completeness by Sub-Head",
         ),
         PageBreakBlock(block_id="pb_tax_pos_2"),
         TableBlock(

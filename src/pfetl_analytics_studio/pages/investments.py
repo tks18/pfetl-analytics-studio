@@ -75,11 +75,11 @@ from pfetl_analytics_studio.ui import (
 )
 
 _SUB_TABS: tuple[tuple[str, str, str], ...] = (
-    ("overview", "Overview & Allocation", "pie_chart"),
-    ("performance", "Performance & Benchmarks", "show_chart"),
-    ("lots", "Lot Explorer", "inventory_2"),
+    ("overview", "Portfolio & Allocation", "pie_chart"),
+    ("performance", "Performance & Benchmark", "show_chart"),
+    ("lots", "Tax Lots", "inventory_2"),
     ("realized", "Realized & Reconciliation", "fact_check"),
-    ("evidence", "Market Evidence", "candlestick_chart"),
+    ("evidence", "Market Data Evidence", "candlestick_chart"),
 )
 
 _SUB_DIMENSION_OPTIONS: dict[str, str] = {
@@ -434,8 +434,8 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                     hist_fig = build_inv_isin_history_figure(detail.history, currency_id)
                     if hist_fig is not None:
                         chart_panel(
-                            title="Monthly Book vs Market Value",
-                            subtitle="",
+                            title="Instrument Cost vs Market Value Over Time",
+                            subtitle="Monthly cost basis and market value within the Instrument Detail dialog.",
                             figure=hist_fig,
                             source_caption="Source: gold.investment_portfolio_summary",
                         )
@@ -477,65 +477,65 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
         with alloc_container:
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
-                    "Portfolio XIRR vs Benchmark Gauge",
-                    build_inv_alpha_gauge_figure(snapshot),
-                )
-                _render_chart_card(
-                    "Currency × Class × Sector Sunburst",
-                    build_inv_currency_sector_sunburst_figure(snapshot.holdings, currency_id),
-                )
-                _render_chart_card(
-                    f"Allocation by {effective_label}",
+                    "Where the Portfolio Is Invested",
                     build_inv_allocation_treemap_figure(
                         alloc_rows, currency_id, dimension_label=effective_label
                     ),
                 )
                 _render_chart_card(
-                    f"Invested vs Current ({effective_label})",
+                    "Portfolio Exposure by Currency, Class & Sector",
+                    build_inv_currency_sector_sunburst_figure(snapshot.holdings, currency_id),
+                )
+                _render_chart_card(
+                    f"Capital Invested vs Current Value ({effective_label})",
                     build_inv_allocation_bars_figure(
                         alloc_rows, currency_id, dimension_label=effective_label
                     ),
                 )
                 _render_chart_card(
-                    f"Weight % vs XIRR % ({effective_label})",
-                    build_inv_class_drift_figure(alloc_rows, dimension_label=effective_label),
+                    "Largest Portfolio Holdings",
+                    build_inv_holdings_top_figure(snapshot.holdings, currency_id, limit=12),
                 )
                 _render_chart_card(
-                    f"P&L Decomposition ({effective_label})",
+                    f"What Drove Portfolio P&L? ({effective_label})",
                     build_inv_pnl_decomposition_figure(
                         alloc_rows, currency_id, dimension_label=effective_label
                     ),
                 )
                 _render_chart_card(
-                    "Top Holdings by Market Value",
-                    build_inv_holdings_top_figure(snapshot.holdings, currency_id, limit=12),
+                    "Portfolio Return vs Benchmark",
+                    build_inv_alpha_gauge_figure(snapshot),
                 )
                 _render_chart_card(
-                    "Risk-Return Scatter (Weight % vs XIRR %)",
-                    build_inv_risk_return_scatter_figure(snapshot.holdings, currency_id),
-                )
-                _render_chart_card(
-                    "Class Drift: Actual vs Target Weight %",
-                    build_inv_class_target_drift_figure(snapshot.holdings),
-                )
-                _render_chart_card(
-                    "Top Unrealized Gainers vs Losers",
-                    build_inv_gainers_losers_figure(snapshot.holdings, currency_id),
-                )
-                _render_chart_card(
-                    "Tax-Loss Harvesting Candidates",
-                    build_inv_tax_harvest_figure(snapshot.holdings, currency_id),
-                )
-                _render_chart_card(
-                    "Active Alpha by Holding (vs Benchmark)",
+                    "Where Active Alpha Comes From",
                     build_inv_active_alpha_figure(snapshot.holdings),
                 )
                 _render_chart_card(
-                    "Portfolio LTCG Maturity Ladder",
+                    "Risk vs Return Across Holdings",
+                    build_inv_risk_return_scatter_figure(snapshot.holdings, currency_id),
+                )
+                _render_chart_card(
+                    f"Weight vs Return by Asset Class ({effective_label})",
+                    build_inv_class_drift_figure(alloc_rows, dimension_label=effective_label),
+                )
+                _render_chart_card(
+                    "Allocation Drift vs Target",
+                    build_inv_class_target_drift_figure(snapshot.holdings),
+                )
+                _render_chart_card(
+                    "Largest Unrealized Winners & Losers",
+                    build_inv_gainers_losers_figure(snapshot.holdings, currency_id),
+                )
+                _render_chart_card(
+                    "Tax-Loss Harvesting Opportunities",
+                    build_inv_tax_harvest_figure(snapshot.holdings, currency_id),
+                )
+                _render_chart_card(
+                    "When Positions Become LTCG-Mature",
                     build_inv_ltcg_maturity_ladder_figure(snapshot, currency_id),
                 )
                 _render_chart_card(
-                    "Unrealized Tax If Sold (LTCG vs STCG)",
+                    "Indicative Tax Exposure If Sold",
                     build_inv_tax_if_sold_figure(snapshot, currency_id),
                 )
 
@@ -860,38 +860,38 @@ def _render_performance_tab(
 
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
-                    "Portfolio XIRR vs Benchmark XIRR",
+                    "Portfolio Return vs Benchmark",
                     build_inv_perf_xirr_vs_bm_figure(snap.history),
                 )
                 _render_chart_card(
-                    "Asset P&L vs Forex P&L",
-                    build_inv_perf_asset_vs_fx_pnl_figure(snap.history, currency_id),
+                    "Is Active Alpha Improving?",
+                    build_inv_perf_alpha_trend_figure(snap.history),
                 )
                 _render_chart_card(
-                    "Historical Max Drawdown",
+                    "How Deep Were Portfolio Drawdowns?",
                     build_inv_perf_drawdown_figure(snap.history),
                 )
                 _render_chart_card(
-                    f"Segment XIRR vs Benchmark ({dim_label})",
+                    "Risk-Adjusted Return Map",
+                    build_inv_perf_risk_return_quadrant_figure(snap.isin_perf_rows, currency_id),
+                )
+                _render_chart_card(
+                    f"Which Segments Beat Their Benchmark? ({dim_label})",
                     build_inv_perf_segment_alpha_figure(
                         snap.segment_rows, dimension_label=dim_label
                     ),
                 )
                 _render_chart_card(
-                    "Country / Currency FX Impact",
+                    "Asset Return vs Currency Effect",
+                    build_inv_perf_asset_vs_fx_pnl_figure(snap.history, currency_id),
+                )
+                _render_chart_card(
+                    "Where FX Helped or Hurt Returns",
                     build_inv_perf_fx_impact_figure(snap.fx_country_rows or snap.fx_currency_rows),
                 )
                 _render_chart_card(
                     "Portfolio Concentration Ladder",
                     build_inv_perf_concentration_figure(snap.concentration),
-                )
-                _render_chart_card(
-                    "Active Alpha Trend (vs Benchmark)",
-                    build_inv_perf_alpha_trend_figure(snap.history),
-                )
-                _render_chart_card(
-                    "Risk-Adjusted Return (XIRR % vs Max Drawdown %)",
-                    build_inv_perf_risk_return_quadrant_figure(snap.isin_perf_rows, currency_id),
                 )
 
             _render_segment_perf_table(snap.segment_rows, currency_id, dim_label)
@@ -1225,36 +1225,36 @@ def _render_lots_tab(  # pylint: disable=too-many-statements
 
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
-                    "LTCG-Mature Portfolio Share Gauge",
+                    "How Much of the Portfolio Is LTCG-Mature?",
                     build_lot_ltcg_gauge_figure(snap.summary),
-                )
-                _render_chart_card(
-                    "Tax Harvesting Priority Quadrant (Days to LTCG vs P/L %)",
-                    build_lot_harvest_priority_quadrant_figure(snap.chart_rows, currency_id),
                 )
                 _render_chart_card(
                     "LTCG vs STCG Market Value",
                     build_lot_holding_type_split_figure(snap.summary, currency_id),
                 )
                 _render_chart_card(
-                    "Lots by Harvest Recommendation",
-                    build_lot_harvest_rec_figure(snap.chart_rows, currency_id),
-                )
-                _render_chart_card(
-                    "STCG Lots Maturing to LTCG",
+                    "When STCG Lots Become LTCG",
                     build_lot_days_to_ltcg_figure(snap.chart_rows, currency_id),
                 )
                 _render_chart_card(
-                    "Lot Age vs XIRR %",
-                    build_lot_alpha_scatter_figure(snap.chart_rows, currency_id),
+                    "Tax-Harvesting Priority Map",
+                    build_lot_harvest_priority_quadrant_figure(snap.chart_rows, currency_id),
                 )
                 _render_chart_card(
-                    "Pre-Tax vs After-Tax P/L (Top 10 Lots)",
+                    "Lots by Harvesting Recommendation",
+                    build_lot_harvest_rec_figure(snap.chart_rows, currency_id),
+                )
+                _render_chart_card(
+                    "Pre-Tax vs After-Tax Lot Outcome",
                     build_lot_pre_vs_after_tax_figure(snap.chart_rows, currency_id),
                 )
                 _render_chart_card(
-                    "Lot Gain vs Loss by Asset Class",
+                    "Lot Gains & Losses by Asset Class",
                     build_lot_gain_loss_by_class_figure(snap.chart_rows, currency_id),
+                )
+                _render_chart_card(
+                    "Lot Age vs Investment Return",
+                    build_lot_alpha_scatter_figure(snap.chart_rows, currency_id),
                 )
 
             cols = [

@@ -402,16 +402,16 @@ def _render_catalog_overview(browse: CatalogBrowseResult) -> None:
     cov = browse.coverage
     with ui.element("div").classes("studio-kpi-grid w-full"):
         kpi_card(
-            title="Expected Atlas Surfaces",
+            title="Expected Data Surfaces",
             value=str(cov.total_expected),
-            subtitle="20 Bronze · 24 Silver · 22 Gold · 6 Meta · 10 CP",
+            subtitle="20 Bronze · 24 Silver · 22 Gold · 6 Meta · 10 Control Plane.",
             status_pill="Atlas",
             status_pill_tone=BadgeTone.INFO,
         )
         kpi_card(
-            title="Discovered Surfaces",
+            title="Available Surfaces",
             value=str(cov.total_discovered),
-            subtitle=f"Filtered view: {len(browse.entries)} surfaces",
+            subtitle=f"Filtered view: {len(browse.entries)} discovered surfaces.",
             status_pill=cov.compatibility_status.value,
             status_pill_tone=(
                 BadgeTone.SUCCESS
@@ -420,51 +420,51 @@ def _render_catalog_overview(browse: CatalogBrowseResult) -> None:
             ),
         )
         kpi_card(
-            title="Gold & Silver Surfaces",
+            title="Analytical & Drill Surfaces",
             value=str(
                 cov.layer_counts.get(SurfaceLayer.GOLD, 0)
                 + cov.layer_counts.get(SurfaceLayer.SILVER, 0)
             ),
-            subtitle="Analytical marts & canonical drill facts",
+            subtitle="Gold analytical marts and canonical Silver drill facts.",
             status_pill="Warehouse",
             status_pill_tone=BadgeTone.SUCCESS,
         )
         kpi_card(
-            title="Bronze & Control Plane",
+            title="Evidence & Control Surfaces",
             value=str(
                 cov.layer_counts.get(SurfaceLayer.BRONZE, 0)
                 + cov.layer_counts.get(SurfaceLayer.CONTROL_PLANE, 0)
             ),
-            subtitle="Raw evidence & operational audit tables",
+            subtitle="Raw evidence, lineage and operational audit tables.",
             status_pill="Evidence",
             status_pill_tone=BadgeTone.NEUTRAL,
         )
 
     with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-3"):
         chart_panel(
-            title="82-Surface Atlas Sunburst (Layer × Surface)",
-            subtitle="Interactive hierarchy sized by row volume across Bronze, Silver, Gold, Meta & CP",
-            figure=build_catalog_lineage_sunburst_figure(browse.entries),
-            source_caption="Source: PFETLCatalog + meta.m_Table_Row_Counts",
-            interaction_mode="analytical",
-        )
-        chart_panel(
-            title="Warehouse Lineage Flow (Bronze → Silver → Gold)",
-            subtitle="Surface progression from raw ingestion to conformed Silver, Gold marts & Audit",
+            title="How Data Flows From Raw Evidence to Analytics",
+            subtitle="Surface progression from Bronze ingestion through Silver conformance to Gold marts and Audit.",
             figure=build_catalog_lineage_sankey_figure(cov),
             source_caption="Source: PFETLCatalog + meta.m_Data_Contracts",
             interaction_mode="analytical",
         )
         chart_panel(
-            title="Surface Coverage by Layer",
-            subtitle="Distribution across Bronze, Silver, Gold, Meta, and Control Plane",
+            title="Explore the PFETL Data Atlas",
+            subtitle="Interactive Layer × Surface hierarchy sized by row volume across Bronze, Silver, Gold, Meta and Control Plane.",
+            figure=build_catalog_lineage_sunburst_figure(browse.entries),
+            source_caption="Source: PFETLCatalog + meta.m_Table_Row_Counts",
+            interaction_mode="analytical",
+        )
+        chart_panel(
+            title="How the Data Estate Is Distributed by Layer",
+            subtitle="Surface coverage across Bronze, Silver, Gold, Meta and Control Plane.",
             figure=build_catalog_layer_usage_figure(cov),
             source_caption="Source: PFETLCatalog + meta.m_Data_Contracts",
             interaction_mode="analytical",
         )
         chart_panel(
-            title="Largest Warehouse Surfaces by Row Count",
-            subtitle="Top 12 populated surfaces in the active profile",
+            title="Largest Available Data Surfaces",
+            subtitle="Top populated surfaces by row count in the active profile.",
             figure=build_catalog_top_tables_figure(browse.entries),
             source_caption="Source: meta.m_Table_Row_Counts & SQLite CP",
             interaction_mode="analytical",
@@ -1232,10 +1232,10 @@ def render_explorer_page(context: AppContext) -> None:
     catalog_snapshot = context.catalog_snapshot
 
     with ui.tabs().classes("w-full") as tabs:
-        cat_tab = ui.tab("catalog", label="Data Catalog (82 Surfaces)", icon="dataset")
-        guided_tab = ui.tab("guided", label="Guided Analytics", icon="query_stats")
-        saved_tab = ui.tab("saved", label="Saved Views", icon="bookmarks")
-        sql_tab = ui.tab("sql", label="Advanced SQL (Read-Only)", icon="terminal")
+        cat_tab = ui.tab("catalog", label="Data Atlas", icon="dataset")
+        guided_tab = ui.tab("guided", label="Guided Analysis", icon="query_stats")
+        saved_tab = ui.tab("saved", label="Saved Analyses", icon="bookmarks")
+        sql_tab = ui.tab("sql", label="SQL Workbench (Read-Only)", icon="terminal")
 
     refresh_saved_ref: list[Callable[[], Any]] = []
     refresh_sql_ref: list[Callable[[], Any]] = []

@@ -623,7 +623,7 @@ def build_budget_kpis(
 
     inc_card = OverviewKPI(
         kpi_id="budget_actual_income",
-        label="Actual vs Budget Income",
+        label="Income vs Plan",
         value=act_inc if any(r.actual_income is not None for r in rows) else None,
         format=MetricFormat.CURRENCY,
         delta_value=inc_var_pct,
@@ -642,7 +642,7 @@ def build_budget_kpis(
     )
     core_card = OverviewKPI(
         kpi_id="budget_core_spend",
-        label="Core Expense vs Target",
+        label="Core Spending vs Plan",
         value=act_core if any(r.actual_core is not None for r in rows) else None,
         format=MetricFormat.CURRENCY,
         subtitle=(
@@ -669,7 +669,7 @@ def build_budget_kpis(
     )
     nc_card = OverviewKPI(
         kpi_id="budget_non_core_spend",
-        label="Non-Core vs Target",
+        label="Lifestyle Spend vs Plan",
         value=act_nc if any(r.actual_non_core is not None for r in rows) else None,
         format=MetricFormat.CURRENCY,
         subtitle=(
@@ -700,7 +700,7 @@ def build_budget_kpis(
     )
     inv_card = OverviewKPI(
         kpi_id="budget_investment_funding",
-        label="Investment vs Target",
+        label="Investing vs Plan",
         value=act_inv if any(r.actual_investment is not None for r in rows) else None,
         format=MetricFormat.CURRENCY,
         subtitle=(
@@ -779,7 +779,7 @@ def build_cashflow_kpis(
 
     op_card = OverviewKPI(
         kpi_id="cashflow_operating",
-        label="Net Operating Cashflow",
+        label="Operating Cash Flow",
         value=net_op,
         format=MetricFormat.CURRENCY,
         delta_value=op_delta,
@@ -804,7 +804,7 @@ def build_cashflow_kpis(
     )
     inv_fin_card = OverviewKPI(
         kpi_id="cashflow_investing_financing",
-        label="Investing & Financing",
+        label="Investing & Financing Flow",
         value=net_inv + net_fin,
         format=MetricFormat.CURRENCY,
         subtitle="Net capital deployment & debt flows",
@@ -867,4 +867,4 @@ def build_cashflow_kpis(
             ),
         ),
     )
-    return (op_card, inv_fin_card, rec_card, move_card)
+    return (op_card, move_card, inv_fin_card, rec_card)

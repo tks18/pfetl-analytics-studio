@@ -268,23 +268,23 @@ def render_realized_tab(  # pylint: disable=too-many-statements
 
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
-                    "Realized LTCG vs STCG P&L by FY",
+                    "Realized Gains & Losses by Financial Year",
                     build_inv_realized_fy_pnl_figure(snap.realized_rows, currency_id),
                 )
                 _render_chart_card(
-                    "Top 10 Disposals: Pre-Tax P&L vs Est. Tax",
+                    "How Much Tax Reduced Realized Gains?",
                     build_inv_realized_tax_drag_figure(snap.realized_rows, currency_id),
                 )
                 _render_chart_card(
-                    "Realized Asset vs Forex P&L by FY",
+                    "Realized Return: Asset vs FX",
                     build_inv_realized_asset_vs_fx_figure(snap.realized_rows, currency_id),
                 )
                 _render_chart_card(
-                    "Proceeds by Tax & Holding Type",
+                    "Sale Proceeds by Tax & Holding Type",
                     build_inv_realized_tax_type_donut_figure(snap.realized_rows, currency_id),
                 )
                 _render_chart_card(
-                    "Reconciliation Cost Basis Adjustments",
+                    "Cost-Basis Reconciliation Adjustments",
                     build_inv_recon_adjustments_figure(snap.reconciliation_groups, currency_id),
                 )
                 _render_chart_card(
@@ -498,29 +498,29 @@ def render_evidence_tab(
 
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
-                    "Instrument Closing Price & Provenance",
+                    "Instrument Price & Provenance",
                     build_inv_evidence_price_figure(snap.market_points, currency_id),
+                )
+                _render_chart_card(
+                    "Benchmark Level & Provenance",
+                    build_inv_evidence_benchmark_figure(snap.benchmark_points),
+                )
+                _render_chart_card(
+                    "FX Rate & Provenance",
+                    build_inv_evidence_fx_figure(snap.fx_points),
+                )
+                _render_chart_card(
+                    "Instrument vs Benchmark on a Common Base",
+                    build_inv_evidence_normalized_index_figure(
+                        snap.market_points, snap.benchmark_points
+                    ),
                 )
                 _render_chart_card(
                     "Instrument Market Value vs Cost Basis",
                     build_inv_evidence_value_area_figure(snap.market_points, currency_id),
                 )
                 _render_chart_card(
-                    "Benchmark Close & Provenance",
-                    build_inv_evidence_benchmark_figure(snap.benchmark_points),
-                )
-                _render_chart_card(
-                    "Daily FX Rate & Provenance",
-                    build_inv_evidence_fx_figure(snap.fx_points),
-                )
-                _render_chart_card(
-                    "Normalized Index (Base = 100): Instrument vs Benchmark",
-                    build_inv_evidence_normalized_index_figure(
-                        snap.market_points, snap.benchmark_points
-                    ),
-                )
-                _render_chart_card(
-                    "Observation Provenance (Observed vs Imputed vs Gap)",
+                    "Observed, Imputed & Gap Evidence Mix",
                     build_inv_evidence_provenance_bar_figure(
                         snap.market_points, snap.benchmark_points, snap.fx_points
                     ),

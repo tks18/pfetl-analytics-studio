@@ -2,6 +2,88 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.5.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.3...1.5.4) (2026-12-18)
+
+
+### Docs 📃
+
+* add page / kpi reorganization docs ([25aa2fb](https://github.com/tks18/pfetl-analytics-studio/commit/25aa2fbe6b0b7295ba566e2eb8991c9db3b3119e))
+
+
+### Features 🔥
+
+* **explorer:** rename explorer tabs and reorder catalog charts ([3156459](https://github.com/tks18/pfetl-analytics-studio/commit/31564597069211cf1d3942d13ff25f1d06eb2a23))
+* **fire:** reorganize FIRE tabs, KPIs, sandbox, and charts ([b25f8ea](https://github.com/tks18/pfetl-analytics-studio/commit/b25f8ea6e07787aaf68f687460f0d0571a6e7b6e))
+* **household:** reorder and relabel household analytics KPIs ([ee5b2ff](https://github.com/tks18/pfetl-analytics-studio/commit/ee5b2ff805c6dd5ba635b9623de0213474911550))
+* **household:** reorganize household tabs, charts, and ledger labels ([1e5f0a9](https://github.com/tks18/pfetl-analytics-studio/commit/1e5f0a9091e7b8a0eb5a73069d2ce40f956d236e))
+* **investments:** reorder and relabel investment KPIs ([6aa4b67](https://github.com/tks18/pfetl-analytics-studio/commit/6aa4b67a7d0f0fe958e3c6c6588268001782afa4))
+* **investments:** reorganize investment tabs and 43 charts ([1a7a3b8](https://github.com/tks18/pfetl-analytics-studio/commit/1a7a3b86618de590f25eea7ab3613c1a2e16e08c))
+* **operations:** reorganize operations tabs, KPIs, and 17 charts ([548de78](https://github.com/tks18/pfetl-analytics-studio/commit/548de78436bce2db110cd91fce6ad1413bcdf266))
+* **overview:** reorder and relabel overview KPIs and charts ([6295cdc](https://github.com/tks18/pfetl-analytics-studio/commit/6295cdcb846635f587aa1f545588e90ad30238e2))
+* **reports:** add display_order sorting and rename gallery tabs ([a687816](https://github.com/tks18/pfetl-analytics-studio/commit/a6878165701a90db7d565134f6d0b780bf7fdcc1))
+* **reports:** reorder core, household, and wealth templates ([3088729](https://github.com/tks18/pfetl-analytics-studio/commit/30887295720bd33a6c883e0757f1f1e5dce97547))
+* **reports:** reorder investment, tax, fire, and ops templates ([ec89375](https://github.com/tks18/pfetl-analytics-studio/commit/ec89375080553322ef1f313cadfd3f502b23f5be))
+* **tax:** reorganize tax tabs, KPIs, and 22 charts ([e37784c](https://github.com/tks18/pfetl-analytics-studio/commit/e37784c8f22f96c4a0ce9326042db146a52e4440))
+* **wealth:** reorder and relabel wealth KPIs and charts ([34e129d](https://github.com/tks18/pfetl-analytics-studio/commit/34e129d6612f97f586f1af266e8322fec23ccda5))
+
+
+### Others 🔧
+
+* **planning:** remove page-reorganization planning docs ([47d871b](https://github.com/tks18/pfetl-analytics-studio/commit/47d871b54ba679fde0a979cf83ca96eca3d1601f))
+
+### [1.5.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.2...1.5.3) (2026-12-16)
+
+
+### Docs 📃
+
+* **planning:** add code-grounded archaeology and migration map ([4df09fe](https://github.com/tks18/pfetl-analytics-studio/commit/4df09fe676569def5084bfc35dcb0eb93387e466))
+* **planning:** add code-grounded archaeology and migration map ([ccff550](https://github.com/tks18/pfetl-analytics-studio/commit/ccff550cb75fad28e639faaead700165aa9850ba))
+* **planning:** add structural refactor phase specifications ([0502caa](https://github.com/tks18/pfetl-analytics-studio/commit/0502caa478e768947d05afbbd5e799adbe35f7fb))
+* **planning:** add structural refactor phase specifications ([abaa403](https://github.com/tks18/pfetl-analytics-studio/commit/abaa403b4385623db39d38c204bba6962e069058))
+* **planning:** add structural refactor phase specifications ([6615680](https://github.com/tks18/pfetl-analytics-studio/commit/6615680e4986ffa4e0ccb44fe2b6fdab3b780be0))
+* **planning:** add structural refactor phase specifications ([415db1c](https://github.com/tks18/pfetl-analytics-studio/commit/415db1c43aceaaf2028c923add5fe606d36690fb))
+* **planning:** add structural refactor phase specifications ([9b8f070](https://github.com/tks18/pfetl-analytics-studio/commit/9b8f070cc7211be08872201a8d55fcd84a56f175))
+* **planning:** add structural refactor phase specifications ([64f7f65](https://github.com/tks18/pfetl-analytics-studio/commit/64f7f655ff954fcdf9f85480c7385e97d94eb6e3))
+* **planning:** add structural refactor phase specifications ([c2d5a6a](https://github.com/tks18/pfetl-analytics-studio/commit/c2d5a6a7dd8b7703079657abd1e4a750c3439d79))
+* **planning:** add structural refactor phase specifications ([5d40adb](https://github.com/tks18/pfetl-analytics-studio/commit/5d40adbd44b891e560fe6f342a57581cbd61bf78))
+* **planning:** add structural refactor phase specifications ([85f2ca6](https://github.com/tks18/pfetl-analytics-studio/commit/85f2ca6392b9ac12a1a7b65a1f28d7aa5ea14448))
+* **planning:** add structural refactor phase specifications ([ef92c35](https://github.com/tks18/pfetl-analytics-studio/commit/ef92c35697b19de48cdfd9b4c3f8be642ef3ca15))
+* **planning:** add structural refactor phase specifications ([21f1905](https://github.com/tks18/pfetl-analytics-studio/commit/21f190517711435728f823f828be0c679cd82173))
+* **planning:** add structural refactor phase specifications ([1c513aa](https://github.com/tks18/pfetl-analytics-studio/commit/1c513aa3e089aeb6755180348df3f56d73919744))
+* **planning:** certify structural refactor planning QA ([bedb233](https://github.com/tks18/pfetl-analytics-studio/commit/bedb233ea4aef6cf3ae51472cbbe7831bf5af693))
+* **planning:** clarify report and persistence dependencies ([0ce7748](https://github.com/tks18/pfetl-analytics-studio/commit/0ce7748db40da65ce5b867255a6b869c3e8f41e5))
+* **planning:** complete exhaustive source migration map ([ec265f0](https://github.com/tks18/pfetl-analytics-studio/commit/ec265f02a1708f22bbe3cea597764cb9755b0443))
+* **planning:** enforce completion evidence contract ([7dd02d3](https://github.com/tks18/pfetl-analytics-studio/commit/7dd02d339483f85e61ce61d4047d19b7173da08b))
+* **planning:** enforce completion evidence contract ([48f90dd](https://github.com/tks18/pfetl-analytics-studio/commit/48f90dd17513732779911a15c849429bffc83e88))
+* **planning:** enforce completion evidence contract ([6e962b4](https://github.com/tks18/pfetl-analytics-studio/commit/6e962b4fe5fd69fc7e760a42ccf4e5ddf18f451b))
+* **planning:** enforce completion evidence contract ([6290b93](https://github.com/tks18/pfetl-analytics-studio/commit/6290b936b1fe72c5967d62d325578669ac479726))
+* **planning:** enforce completion evidence contract ([af913cc](https://github.com/tks18/pfetl-analytics-studio/commit/af913cce443c4fffe4ff04448f4828eca5851481))
+* **planning:** enforce completion evidence contract ([a357668](https://github.com/tks18/pfetl-analytics-studio/commit/a3576683307913b85b23b7f9b63eae7c287c7dea))
+* **planning:** enforce completion evidence contract ([a6b49f7](https://github.com/tks18/pfetl-analytics-studio/commit/a6b49f7a93a4d37b5232bfb83ebe347ff91c6583))
+* **planning:** enforce completion evidence contract ([34590e6](https://github.com/tks18/pfetl-analytics-studio/commit/34590e6f4a6ceb59bdfeeea69a85e0514a6044aa))
+* **planning:** enforce completion evidence contract ([51d37b0](https://github.com/tks18/pfetl-analytics-studio/commit/51d37b0bc55b893140431fac1d1fb88915874f83))
+* **planning:** establish structural refactor programme ([a8196b2](https://github.com/tks18/pfetl-analytics-studio/commit/a8196b2987fe0b4d15aaf5d9220beb6845cae9bf))
+* **planning:** establish structural refactor programme ([462bfd9](https://github.com/tks18/pfetl-analytics-studio/commit/462bfd929b4876df24d629a07e77ba3a6cd0dee9))
+* **planning:** establish structural refactor programme ([366854e](https://github.com/tks18/pfetl-analytics-studio/commit/366854ed2590b2c09f7c911236858fe53954a89f))
+* **planning:** establish structural refactor programme ([5541b33](https://github.com/tks18/pfetl-analytics-studio/commit/5541b33f730a17b3bbb721f09befc16b3abd7934))
+* **planning:** establish structural refactor programme ([83cb869](https://github.com/tks18/pfetl-analytics-studio/commit/83cb8694532be664b7501059263a71f93c7bed4f))
+* **planning:** ground phases 01-06 in v1.5.2 code ([9f55cb5](https://github.com/tks18/pfetl-analytics-studio/commit/9f55cb5e3814a69559298026dad460871e6d58a6))
+* **planning:** ground phases 01-06 in v1.5.2 code ([8e0e191](https://github.com/tks18/pfetl-analytics-studio/commit/8e0e191a0a8c4f4b94b44c770bf5b27c51a324c7))
+* **planning:** ground phases 01-06 in v1.5.2 code ([aaf3b2c](https://github.com/tks18/pfetl-analytics-studio/commit/aaf3b2cccf3c556a16b541c034654770a87bbc26))
+* **planning:** ground phases 01-06 in v1.5.2 code ([71d5672](https://github.com/tks18/pfetl-analytics-studio/commit/71d5672c4c5b11ccc77de4f00a4e552ab3c6077b))
+* **planning:** ground phases 01-06 in v1.5.2 code ([39699a6](https://github.com/tks18/pfetl-analytics-studio/commit/39699a68a33c288dcc11e9d18500dccd9f60bce9))
+* **planning:** ground phases 01-06 in v1.5.2 code ([fe457d4](https://github.com/tks18/pfetl-analytics-studio/commit/fe457d40b42be37eedd71ec1b911c15e0eb6888a))
+* **planning:** ground phases 07-12 in v1.5.2 code ([49e6b2e](https://github.com/tks18/pfetl-analytics-studio/commit/49e6b2e0754f1893a5255aea7a6892f282930c5b))
+* **planning:** ground phases 07-12 in v1.5.2 code ([bc06c17](https://github.com/tks18/pfetl-analytics-studio/commit/bc06c177464862d32cbfe110fc8f7068e10a641d))
+* **planning:** ground phases 07-12 in v1.5.2 code ([e249657](https://github.com/tks18/pfetl-analytics-studio/commit/e2496572d7ceeba44a0813cebe5c2ab82d21c621))
+* **planning:** ground phases 07-12 in v1.5.2 code ([7b599e5](https://github.com/tks18/pfetl-analytics-studio/commit/7b599e51efedd679885055918832dc18403777c2))
+* **planning:** ground phases 07-12 in v1.5.2 code ([2132f88](https://github.com/tks18/pfetl-analytics-studio/commit/2132f884487dff63599e3107286d31c0c5fadeab))
+* **planning:** ground phases 07-12 in v1.5.2 code ([fa8b453](https://github.com/tks18/pfetl-analytics-studio/commit/fa8b453423548b3bc994c4e6c7cf27fb9aa78a45))
+* **planning:** make anchor code-grounded and implementation-grade ([9ce77ea](https://github.com/tks18/pfetl-analytics-studio/commit/9ce77ea31d56a2fbda8666607b1afcf804ce152d))
+* **planning:** mark programme QA certified ([1c8e7ec](https://github.com/tks18/pfetl-analytics-studio/commit/1c8e7ec184dafaaab5d39047ec6300dc0bfa5f6c))
+* **planning:** resolve QA phase-order contradiction ([eb532dd](https://github.com/tks18/pfetl-analytics-studio/commit/eb532dd8d614cd0617132fcea3b6c243a0f3a9e8))
+* remove plannin directory ([73abe54](https://github.com/tks18/pfetl-analytics-studio/commit/73abe54a570f6ac788d2e2b25fab96677cc63bd7))
+
 ### [1.5.2](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.1...1.5.2) (2026-12-15)
 
 

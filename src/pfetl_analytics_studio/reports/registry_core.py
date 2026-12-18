@@ -116,8 +116,8 @@ class ReportRegistry:
         return self._definitions.get(definition_id)
 
     def list_definitions(self, *, builtin_only: bool = False) -> tuple[ReportDefinition, ...]:
-        """List registered report definitions sorted by name."""
+        """List registered report definitions sorted by narrative display order then name."""
         items = list(self._definitions.values())
         if builtin_only:
             items = [d for d in items if d.builtin]
-        return tuple(sorted(items, key=lambda d: d.name))
+        return tuple(sorted(items, key=lambda d: (d.display_order, d.name)))

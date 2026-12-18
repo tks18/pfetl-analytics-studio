@@ -67,10 +67,10 @@ def _has_running_loop() -> bool:
 
 
 _SUB_TABS: tuple[tuple[str, str, str], ...] = (
-    ("overview", "FY Overview & Exposure", "account_balance"),
-    ("breakdown", "Income Head Breakdown", "category"),
-    ("reconciliation", "Reconciliation & Audit", "fact_check"),
-    ("events", "Tax Events & Harvesting", "receipt_long"),
+    ("overview", "Tax Position", "account_balance"),
+    ("breakdown", "Income & Tax Breakdown", "category"),
+    ("reconciliation", "Reconciliation & Completeness", "fact_check"),
+    ("events", "Events & Harvesting", "receipt_long"),
 )
 
 
@@ -180,32 +180,32 @@ def render_tax_page(  # pylint: disable=too-many-statements
                     _render_kpi_grid(summary.kpis, currency_id)
                     with ui.element("div").classes("studio-chart-grid w-full mb-4"):
                         _render_chart_card(
-                            f"FY {active_fy} Tax Liability to Net Payable Waterfall",
+                            "How Gross Tax Becomes Net Payable",
                             build_tax_waterfall_figure(summary, currency_id),
                             "gold.tax_financial_year_summary",
                         )
                         _render_chart_card(
-                            "Multi-FY Gross Tax vs Credits & Effective Rate",
-                            build_tax_multi_fy_liability_figure(summary.all_fy_rows, currency_id),
-                            "gold.tax_financial_year_summary",
-                        )
-                        _render_chart_card(
-                            "Multi-FY Tax & Income Trend",
-                            build_tax_fy_trend_figure(summary.all_fy_rows, currency_id),
-                            "gold.tax_financial_year_summary",
-                        )
-                        _render_chart_card(
-                            f"FY {active_fy} Tax Composition",
+                            "What Makes Up This Year’s Tax",
                             build_tax_composition_donut_figure(summary, currency_id),
                             "gold.tax_financial_year_summary",
                         )
                         _render_chart_card(
-                            f"FY {active_fy} Indicative Exposure & Savings",
+                            "Current Tax Exposure & Offsets",
                             build_tax_indicative_exposure_figure(summary, currency_id),
                             "gold.tax_financial_year_summary",
                         )
                         _render_chart_card(
-                            "Multi-FY Tax Event Readiness",
+                            "Gross Tax, Credits & Effective Rate Across Years",
+                            build_tax_multi_fy_liability_figure(summary.all_fy_rows, currency_id),
+                            "gold.tax_financial_year_summary",
+                        )
+                        _render_chart_card(
+                            "How Income & Tax Are Trending",
+                            build_tax_fy_trend_figure(summary.all_fy_rows, currency_id),
+                            "gold.tax_financial_year_summary",
+                        )
+                        _render_chart_card(
+                            "How Complete Is the Tax Evidence?",
                             build_tax_fy_readiness_figure(summary.all_fy_rows),
                             "gold.tax_financial_year_summary",
                         )
@@ -483,9 +483,9 @@ def _render_breakdown_body(snap: Any, fy: str, currency_id: str) -> None:
         with body_box:
             with ui.element("div").classes("studio-kpi-grid w-full"):
                 kpi_card(
-                    title="Filtered Event Amount",
+                    title="Taxable Event Base in View",
                     value=format_currency(tot_amt, currency_id, compact=True),
-                    subtitle=f"{len(cur_rows)} sub-head rows · {tot_ev} events",
+                    subtitle=f"{len(cur_rows)} sub-head rows · {tot_ev} events in the active slice.",
                     delta=(
                         f"{'+' if (yoy_amt_pct or 0) >= 0 else ''}{yoy_amt_pct * 100:.1f}% vs FY {prior_fy}"
                         if yoy_amt_pct is not None and prior_fy
@@ -495,9 +495,9 @@ def _render_breakdown_body(snap: Any, fy: str, currency_id: str) -> None:
                     icon="payments",
                 )
                 kpi_card(
-                    title="Total Estimated Tax",
+                    title="Estimated Tax on Selected Events",
                     value=format_currency(tot_tax, currency_id, compact=True),
-                    subtitle="Aggregated across filtered sub-heads",
+                    subtitle="Aggregated across the filtered income sub-heads.",
                     delta=(
                         f"{'+' if (yoy_tax_pct or 0) >= 0 else ''}{yoy_tax_pct * 100:.1f}% vs FY {prior_fy}"
                         if yoy_tax_pct is not None and prior_fy
@@ -509,62 +509,62 @@ def _render_breakdown_body(snap: Any, fy: str, currency_id: str) -> None:
                 kpi_card(
                     title="Effective Tax Rate",
                     value=format_percent(eff_rate) if eff_rate is not None else "—",
-                    subtitle="Estimated Tax / Positive Event Amount",
+                    subtitle="Estimated tax divided by positive event amount.",
                     icon="percent",
                 )
                 kpi_card(
-                    title="Top Income Head",
+                    title="Largest Income Head",
                     value=top_head,
                     subtitle=f"Amount: {format_currency(top_head_amt, currency_id, compact=True)}",
                     icon="category",
                 )
                 kpi_card(
-                    title="Top Tax Sub-Head",
+                    title="Largest Tax Sub-Head",
                     value=(top_sub_row.tax_sub_head[:22] if top_sub_row else "—"),
                     subtitle=(
-                        f"Est. Tax: {format_currency(top_sub_row.estimated_tax_inr, currency_id, compact=True)}"
+                        f"Estimated tax: {format_currency(top_sub_row.estimated_tax_inr, currency_id, compact=True)}"
                         if top_sub_row
                         else "No sub-head data"
                     ),
                     icon="label",
                 )
                 kpi_card(
-                    title="Estimate Coverage",
+                    title="Estimate Completeness",
                     value=f"{tot_ev - tot_miss}/{tot_ev}",
-                    subtitle="Complete" if tot_miss == 0 else f"{tot_miss} missing estimates",
+                    subtitle="Complete" if tot_miss == 0 else f"{tot_miss} missing estimates.",
                     breakups=[("Check Req", str(tot_chk))],
                     icon="fact_check",
                 )
 
             with ui.element("div").classes("studio-chart-grid w-full"):
                 _render_chart_card(
-                    f"FY {fy} Tax Flow Sankey (Source → Head → Tax)",
+                    "How Income Flows Into Tax",
                     build_tax_head_sankey_figure(cur_rows, currency_id),
                     "gold.tax_income_breakdown",
                 )
                 _render_chart_card(
-                    f"FY {fy} Effective Tax Rate vs Income Share Quadrant",
-                    build_tax_head_rate_quadrant_figure(cur_rows, currency_id),
-                    "gold.tax_income_breakdown",
-                )
-                _render_chart_card(
-                    f"FY {fy} vs Prior FY {prior_fy or 'N/A'} by Income Head",
-                    build_tax_breakdown_yoy_figure(cur_rows, prev_rows, fy, prior_fy, currency_id),
-                    "gold.tax_income_breakdown",
-                )
-                _render_chart_card(
-                    f"FY {fy} Tax Sub-Head Breakdown",
+                    "Tax by Income Sub-Head",
                     build_tax_head_breakdown_figure(cur_rows, currency_id),
                     "gold.tax_income_breakdown",
                 )
                 _render_chart_card(
-                    f"FY {fy} Effective Tax Rate by Sub-Head",
+                    "Tax by Source Type",
+                    build_tax_source_type_figure(cur_rows, currency_id),
+                    "gold.tax_income_breakdown",
+                )
+                _render_chart_card(
+                    "Income Share vs Effective Tax Rate",
+                    build_tax_head_rate_quadrant_figure(cur_rows, currency_id),
+                    "gold.tax_income_breakdown",
+                )
+                _render_chart_card(
+                    "Effective Tax Rate by Sub-Head",
                     build_tax_effective_rate_figure(cur_rows),
                     "gold.tax_income_breakdown",
                 )
                 _render_chart_card(
-                    f"FY {fy} Tax by Source Type",
-                    build_tax_source_type_figure(cur_rows, currency_id),
+                    "How the Income-Head Mix Changed Year over Year",
+                    build_tax_breakdown_yoy_figure(cur_rows, prev_rows, fy, prior_fy, currency_id),
                     "gold.tax_income_breakdown",
                 )
 
@@ -715,9 +715,9 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
 
     with ui.element("div").classes("studio-kpi-grid w-full mb-4"):
         kpi_card(
-            title="Total Tax Liability",
+            title="Gross Tax Liability",
             value=format_currency(tot_liab, currency_id, compact=True),
-            subtitle="Reconciled across all sub-heads",
+            subtitle="Reconciled across all tax sub-heads.",
             delta=(
                 f"{'+' if (yoy_liab or 0) >= 0 else ''}{yoy_liab * 100:.1f}% vs FY {prior_fy}"
                 if yoy_liab is not None and prior_fy
@@ -727,22 +727,22 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
             icon="account_balance",
         )
         kpi_card(
+            title="Tax Credits / TDS",
+            value=format_currency(tot_cred, currency_id, compact=True),
+            subtitle=f"{tot_cred_ev} tax-credit events.",
+            icon="verified",
+        )
+        kpi_card(
             title="Net Tax Payable",
             value=format_currency(tot_net, currency_id, compact=True),
-            subtitle="Gross liability net of TDS/credits",
+            subtitle="Gross liability after tax credits / TDS.",
             breakups=[("Gross", format_currency(tot_liab, currency_id, compact=True))],
             icon="savings",
         )
         kpi_card(
-            title="Total Tax Credits (TDS)",
-            value=format_currency(tot_cred, currency_id, compact=True),
-            subtitle=f"{tot_cred_ev} tax credit events",
-            icon="verified",
-        )
-        kpi_card(
-            title="Ledger vs Quant Base",
+            title="Ledger vs Quant Tax Base",
             value=format_currency(tot_led, currency_id, compact=True),
-            subtitle="Ledger tax events vs Quant realized P&L",
+            subtitle="Ledger tax events compared with Quant realized P&L.",
             breakups=[
                 ("Quant P&L", format_currency(tot_qnt, currency_id, compact=True)),
                 ("Source Diff", format_currency(tot_diff, currency_id, compact=True)),
@@ -750,9 +750,9 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
             icon="compare_arrows",
         )
         kpi_card(
-            title="Excluded Amounts",
+            title="Excluded / Non-Taxable Amounts",
             value=format_currency(tot_excl + tot_excl_inv, currency_id, compact=True),
-            subtitle="Non-taxable & investment ledger exclusions",
+            subtitle="Non-taxable and investment-ledger exclusions.",
             breakups=[
                 ("Non-Taxable", format_currency(tot_excl, currency_id, compact=True)),
                 ("Inv. Ledger", format_currency(tot_excl_inv, currency_id, compact=True)),
@@ -760,32 +760,32 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
             icon="filter_alt_off",
         )
         kpi_card(
-            title="Sub-Head Completeness",
+            title="Reconciliation Completeness",
             value=f"{comp_subs}/{len(snap.rows)}",
-            subtitle="Sub-heads with complete tax estimates",
+            subtitle="Tax sub-heads with complete estimates.",
             breakups=[("Check Req", str(tot_chk_ev))],
             icon="fact_check",
         )
 
     with ui.element("div").classes("studio-chart-grid w-full mb-4"):
         _render_chart_card(
-            f"FY {fy} Tax Liability vs Credits vs Net Payable",
-            build_tax_recon_liability_figure(snap.rows, currency_id),
-            "gold.tax_reconciliation",
-        )
-        _render_chart_card(
-            f"FY {fy} vs Prior FY {prior_fy or 'N/A'} Tax Liability",
-            build_tax_recon_yoy_figure(snap.rows, prior_rows, fy, prior_fy, currency_id),
-            "gold.tax_reconciliation",
-        )
-        _render_chart_card(
-            f"FY {fy} Ledger vs Quant Bridge",
+            "Ledger vs Quant Reconciliation Bridge",
             build_tax_recon_bridge_figure(snap.rows, currency_id),
             "gold.tax_reconciliation",
         )
         _render_chart_card(
-            f"FY {fy} Event Readiness by Sub-Head",
+            "Liability → Credits → Net Payable",
+            build_tax_recon_liability_figure(snap.rows, currency_id),
+            "gold.tax_reconciliation",
+        )
+        _render_chart_card(
+            "Which Tax Sub-Heads Are Complete?",
             build_tax_completeness_figure(snap.rows),
+            "gold.tax_reconciliation",
+        )
+        _render_chart_card(
+            "Reconciled Tax Liability: Year-over-Year",
+            build_tax_recon_yoy_figure(snap.rows, prior_rows, fy, prior_fy, currency_id),
             "gold.tax_reconciliation",
         )
 
@@ -977,7 +977,7 @@ def _render_events_and_harvest_body(
             kpi_card(
                 title="Canonical Tax Events",
                 value=str(tot_ev),
-                subtitle=f"FY {fy} event-level tax ledger",
+                subtitle=f"FY {fy} event-level tax ledger.",
                 breakups=[
                     ("Ready", str(ready_ev)),
                     ("Check Req", str(chk_ev)),
@@ -985,15 +985,15 @@ def _render_events_and_harvest_body(
                 icon="receipt_long",
             )
             kpi_card(
-                title="Event Estimated Tax",
+                title="Estimated Tax from Events",
                 value=format_currency(tot_ev_tax, currency_id, compact=True),
-                subtitle="Sum of event-level tax estimates",
+                subtitle="Sum of event-level tax estimates.",
                 icon="calculate",
             )
             kpi_card(
-                title="Harvestable Loss Lots",
+                title="Harvesting Opportunities",
                 value=str(len(harv_lots)),
-                subtitle=f"Maturing ≤90d to LTCG: {len(mat_lots)} lots",
+                subtitle=f"Harvestable loss lots; {len(mat_lots)} lots mature to LTCG within 90 days.",
                 breakups=[
                     ("Loss", format_currency(tot_harv_loss, currency_id, compact=True)),
                     ("Tax Offset", format_currency(tot_harv_sav, currency_id, compact=True)),
@@ -1003,23 +1003,23 @@ def _render_events_and_harvest_body(
 
         with ui.element("div").classes("studio-chart-grid w-full mb-4"):
             _render_chart_card(
-                f"FY {fy} Monthly Tax Events",
+                "When Tax Events Occurred",
                 build_tax_events_timeline_figure(ev_snap.rows, currency_id),
                 "silver.fact_tax_events",
             )
             _render_chart_card(
-                f"FY {fy} Top Sub-Heads by Amount & Tax",
+                "How Tax and Credits Accumulated Through the Year",
+                build_tax_events_cumulative_figure(ev_snap.rows, currency_id),
+                "silver.fact_tax_events",
+            )
+            _render_chart_card(
+                "Largest Tax Sub-Heads by Amount & Tax",
                 build_tax_events_subhead_figure(ev_snap.rows, currency_id),
                 "silver.fact_tax_events",
             )
             _render_chart_card(
-                f"FY {fy} Status & Source Breakdown",
+                "Event Readiness by Status & Source",
                 build_tax_events_status_source_figure(ev_snap.rows, currency_id),
-                "silver.fact_tax_events",
-            )
-            _render_chart_card(
-                f"FY {fy} Cumulative Tax vs Credits Trajectory",
-                build_tax_events_cumulative_figure(ev_snap.rows, currency_id),
                 "silver.fact_tax_events",
             )
         cols = [
@@ -1125,12 +1125,12 @@ def _render_events_and_harvest_body(
     if harv.state == "ready" and harv.harvest_lots:
         with ui.element("div").classes("studio-chart-grid w-full my-4"):
             _render_chart_card(
-                "Harvestable Loss vs Est. Tax Savings (Top Lots)",
+                "Harvestable Loss vs Indicative Tax Savings",
                 build_tax_harvesting_exposure_figure(harv.harvest_lots, currency_id),
                 "silver.fact_investment_lot_analytics",
             )
             _render_chart_card(
-                "Harvesting Exposure by Holding Type & LTCG Maturity",
+                "Harvesting Exposure & LTCG Timing",
                 build_tax_harvesting_holding_figure(
                     harv.harvest_lots, harv.maturing_lots, currency_id
                 ),

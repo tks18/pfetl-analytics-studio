@@ -279,10 +279,10 @@ def build_operations_kpis(
     )
     as_of = latest.started_at.date() if (latest and latest.started_at) else None
 
-    return (
+    cards = (
         OverviewKPI(
             kpi_id="ops_latest_status",
-            label=f"Latest Run: {latest.status if latest else 'N/A'}",
+            label="Latest Run Status",
             value=1.0 if (latest and latest.status.upper() == "SUCCESS") else 0.0,
             format=MetricFormat.INTEGER,
             subtitle=f"Commit: {latest.commit_state if latest else '—'} · Core {latest.application_version if latest else '—'}",
@@ -293,11 +293,11 @@ def build_operations_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_latest_duration",
-            label=f"Latest Duration ({latest_dur_str})",
+            label="Latest Run Duration",
             value=latest.duration_seconds if latest else None,
             format=MetricFormat.NUMBER,
             unit_suffix="s",
-            subtitle="Computed strictly from finished_at - started_at",
+            subtitle=f"Latest: {latest_dur_str} · Computed from finished_at - started_at",
             source_table="cp_runs",
             as_of_date=as_of,
             drill_route="/operations",
@@ -326,7 +326,7 @@ def build_operations_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_latest_sync",
-            label=f"Latest Sync: {latest.sync.sync_status if (latest and latest.sync) else 'N/A'}",
+            label="Latest Sync Status",
             value=float(latest.sync.synced_count) if (latest and latest.sync) else None,
             format=MetricFormat.INTEGER,
             subtitle="One-to-one sync summary for latest run",
@@ -349,7 +349,7 @@ def build_operations_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_sync_totals",
-            label="Cumulative Synced Files",
+            label="Files Synced to Date",
             value=float(total_synced),
             format=MetricFormat.INTEGER,
             subtitle="Across filtered historical runs",
@@ -371,7 +371,7 @@ def build_operations_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_contracts",
-            label="Data Contracts",
+            label="Warehouse Contracts",
             value=float(warehouse.total_contracts),
             format=MetricFormat.INTEGER,
             subtitle="Classified across Bronze / Silver / Gold",
@@ -389,7 +389,7 @@ def build_operations_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_tracked_rows",
-            label="Warehouse Tracked Rows",
+            label="Tracked Warehouse Rows",
             value=float(warehouse.total_tracked_rows),
             format=MetricFormat.INTEGER,
             subtitle=f"Diagnostic count across {warehouse.total_tracked_tables} tables",
@@ -399,7 +399,7 @@ def build_operations_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_freshness",
-            label="Latest Schema Version",
+            label="Schema Version",
             value=float(len({r.schema_version for r in runs if r.schema_version})),
             format=MetricFormat.INTEGER,
             subtitle=(
@@ -411,6 +411,16 @@ def build_operations_kpis(
             drill_route="/operations",
             available=warehouse.generated_at is not None,
         ),
+    )
+    return (
+        cards[0],
+        cards[3],
+        cards[1],
+        cards[2],
+        cards[5],
+        cards[6],
+        cards[7],
+        cards[4],
     )
 
 
@@ -794,7 +804,7 @@ def build_sources_kpis(
     total_bytes = sum(f.file_size_bytes for f in files)
     synced_cnt = sum(1 for f in files if f.sync_status.upper() == "SYNCED")
     removed_cnt = sum(1 for f in files if f.sync_status.upper() == "REMOVED")
-    return (
+    src_cards = (
         OverviewKPI(
             kpi_id="ops_src_files",
             label="Registered Source Files",
@@ -807,7 +817,7 @@ def build_sources_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_src_size",
-            label="Vault Size (Filtered MB)",
+            label="Retained Evidence Size",
             value=total_bytes / (1024.0 * 1024.0),
             format=MetricFormat.NUMBER,
             unit_suffix=" MB",
@@ -828,7 +838,7 @@ def build_sources_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_src_events",
-            label="Artifact Run Events",
+            label="Artifact Lifecycle Events",
             value=float(event_count),
             format=MetricFormat.INTEGER,
             subtitle="Lifecycle transitions loaded from cp_artifact_run_events",
@@ -837,6 +847,7 @@ def build_sources_kpis(
             available=True,
         ),
     )
+    return (src_cards[0], src_cards[2], src_cards[3], src_cards[1])
 
 
 def build_providers_kpis(
@@ -851,7 +862,7 @@ def build_providers_kpis(
     return (
         OverviewKPI(
             kpi_id="ops_prov_reqs",
-            label="External Provider Requests",
+            label="Provider Requests",
             value=float(total_reqs),
             format=MetricFormat.INTEGER,
             subtitle="Filtered records from cp_external_provider_requests",
@@ -861,7 +872,7 @@ def build_providers_kpis(
         ),
         OverviewKPI(
             kpi_id="ops_prov_cache_hit",
-            label="Cache Hit Rate %",
+            label="Provider Cache Hit Rate",
             value=cache_rate,
             format=MetricFormat.PERCENT,
             subtitle=f"{cached_cnt} cached of {total_reqs} requests",
@@ -1190,7 +1201,7 @@ def build_forensic_summary(
     kpis = (
         OverviewKPI(
             kpi_id="for_total_events",
-            label="Total Forensic Events",
+            label="Forensic Events",
             value=float(len(events)),
             format=MetricFormat.INTEGER,
             subtitle=f"Source: {source}",
@@ -1210,7 +1221,7 @@ def build_forensic_summary(
         ),
         OverviewKPI(
             kpi_id="for_rows",
-            label="Emitted Row Count",
+            label="Rows Emitted",
             value=float(total_rows),
             format=MetricFormat.INTEGER,
             subtitle="Sum of emitted context.rows",

@@ -258,7 +258,8 @@ def _exec_fire_savings_rate_chart(ctx: ReportSourceContext, block_id: str) -> Re
 
 FIRE_PLANNING_REVIEW_DEF = ReportDefinition(
     id="fire_planning_review",
-    name="FIRE & Planning Review",
+    name="Financial Independence Review",
+    display_order=11,
     description=(
         "Latest-month FIRE deck: Target/Lean/Coast FI, P10/P50/P90 months to FI, "
         "success probability, savings gap, velocity, and simulation provenance."
@@ -269,7 +270,7 @@ FIRE_PLANNING_REVIEW_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="fire_title",
-            title="FIRE & Planning Review",
+            title="Financial Independence Review",
             subtitle="FI Targets, Monte Carlo Horizons & Simulation Provenance",
         ),
         ProvenanceBlock(block_id="fire_prov", show_snapshots=True, show_disclaimer=True),
@@ -284,14 +285,9 @@ FIRE_PLANNING_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="fire_kpis",
             source_id="fire.kpis",
-            title="FIRE Targets & Probability KPIs",
+            title="FI Position, Gap & Probability KPIs",
         ),
         PageBreakBlock(block_id="pb_fire_1"),
-        ChartBlock(
-            block_id="fire_chart",
-            source_id="fire.trajectory_chart",
-            title="FI Coverage & Success Probability Trajectory",
-        ),
         ChartBlock(
             block_id="fire_corpus_targets_chart",
             source_id="fire.corpus_targets_chart",
@@ -303,19 +299,24 @@ FIRE_PLANNING_REVIEW_DEF = ReportDefinition(
             title="FI Corpus Gap & Coverage %",
         ),
         ChartBlock(
+            block_id="fire_chart",
+            source_id="fire.trajectory_chart",
+            title="FI Progress & Success Probability",
+        ),
+        ChartBlock(
             block_id="fire_mc_band_chart",
             source_id="fire.mc_band_chart",
             title="Monte Carlo Months to FI (P10 / P50 / P90)",
         ),
         ChartBlock(
-            block_id="fire_runway_chart",
-            source_id="fire.runway_chart",
-            title="Portfolio Runway Comparison (Months)",
-        ),
-        ChartBlock(
             block_id="fire_savings_rate_chart",
             source_id="fire.savings_rate_chart",
             title="Savings Rate vs Required & SWR",
+        ),
+        ChartBlock(
+            block_id="fire_runway_chart",
+            source_id="fire.runway_chart",
+            title="Portfolio Runway Comparison (Months)",
         ),
         PageBreakBlock(block_id="pb_fire_2"),
         TableBlock(

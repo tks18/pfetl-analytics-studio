@@ -298,7 +298,8 @@ def _exec_segment_alpha_chart(ctx: ReportSourceContext, block_id: str) -> Render
 
 INVESTMENT_PERFORMANCE_BENCHMARK_DEF = ReportDefinition(
     id="investment_performance_benchmark",
-    name="Investment Performance & Benchmark",
+    name="Investment Performance & Benchmark Review",
+    display_order=8,
     description=(
         "Rolling/custom period performance deck: XIRR, after-tax XIRR, benchmark XIRR, "
         "active return, max drawdown, Asset vs FX P&L, and ISIN performance breakdown."
@@ -309,7 +310,7 @@ INVESTMENT_PERFORMANCE_BENCHMARK_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="perf_title",
-            title="Investment Performance & Benchmark",
+            title="Investment Performance & Benchmark Review",
             subtitle="XIRR, Benchmark Active Return, Drawdown & Asset vs FX P&L",
         ),
         ProvenanceBlock(block_id="perf_provenance", show_snapshots=True, show_disclaimer=True),
@@ -324,19 +325,19 @@ INVESTMENT_PERFORMANCE_BENCHMARK_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="perf_kpis",
             source_id="performance.kpis",
-            title="Performance & Drawdown KPIs",
+            title="Return, Alpha & Drawdown KPIs",
         ),
         PageBreakBlock(block_id="pb_perf_1"),
         ChartBlock(
             block_id="perf_xirr_chart",
             source_id="performance.xirr_vs_benchmark_chart",
-            title="Portfolio XIRR vs Benchmark XIRR",
+            title="Portfolio Return vs Benchmark",
         ),
         PageBreakBlock(block_id="pb_perf_2"),
         ChartBlock(
-            block_id="perf_pnl_chart",
-            source_id="performance.asset_vs_fx_pnl_chart",
-            title="Asset P&L vs Forex P&L Decomposition",
+            block_id="perf_alpha_trend_chart",
+            source_id="performance.alpha_trend_chart",
+            title="Active Alpha Trend (vs Benchmark)",
         ),
         ChartBlock(
             block_id="perf_drawdown_chart",
@@ -344,14 +345,14 @@ INVESTMENT_PERFORMANCE_BENCHMARK_DEF = ReportDefinition(
             title="Historical Max Drawdown",
         ),
         ChartBlock(
-            block_id="perf_alpha_trend_chart",
-            source_id="performance.alpha_trend_chart",
-            title="Active Alpha Trend (vs Benchmark)",
-        ),
-        ChartBlock(
             block_id="perf_segment_alpha_chart",
             source_id="performance.segment_alpha_chart",
             title="Segment XIRR vs Benchmark by Asset Class",
+        ),
+        ChartBlock(
+            block_id="perf_pnl_chart",
+            source_id="performance.asset_vs_fx_pnl_chart",
+            title="Asset P&L vs Forex P&L Decomposition",
         ),
         PageBreakBlock(block_id="pb_perf_3"),
         TableBlock(

@@ -366,8 +366,8 @@ def _render_catalog_cards(
     with ui.card().classes("studio-card w-full p-4 rounded-xl gap-3"):
         with ui.row().classes("w-full items-center justify-between flex-wrap gap-3"):
             with ui.tabs().props("dense no-caps active-color=primary") as catalog_tabs:
-                tab_builtin = ui.tab("builtin", label=f"Built-in Templates ({len(builtins)})")
-                tab_custom = ui.tab("custom", label=f"Custom Reports ({len(saved_reports)})")
+                tab_builtin = ui.tab("builtin", label=f"Built-in Reports ({len(builtins)})")
+                tab_custom = ui.tab("custom", label=f"My Reports ({len(saved_reports)})")
             ui.input(
                 placeholder="Search reports…",
                 on_change=lambda e: (

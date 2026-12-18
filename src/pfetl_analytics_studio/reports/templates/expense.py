@@ -315,7 +315,8 @@ def _exec_expense_transactions_table(ctx: ReportSourceContext, block_id: str) ->
 
 EXPENSE_LIFESTYLE_REVIEW_DEF = ReportDefinition(
     id="expense_lifestyle_review",
-    name="Expense & Lifestyle Review",
+    name="Spending & Lifestyle Review",
+    display_order=6,
     description=(
         "Rolling 12M expense deck: Core vs Non-Core & inflation-adjusted spend, "
         "category/group contribution, trailing 3M averages, and bounded transaction drill."
@@ -326,7 +327,7 @@ EXPENSE_LIFESTYLE_REVIEW_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="exp_title",
-            title="Expense & Lifestyle Review",
+            title="Spending & Lifestyle Review",
             subtitle="Core vs Discretionary Spend, Real Growth & Category Contribution",
         ),
         ProvenanceBlock(block_id="exp_provenance", show_snapshots=True, show_disclaimer=False),
@@ -341,24 +342,24 @@ EXPENSE_LIFESTYLE_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="exp_kpis",
             source_id="expense.kpis",
-            title="Expense & Lifestyle KPIs",
+            title="Spending, Essentials & Lifestyle KPIs",
         ),
         PageBreakBlock(block_id="pb_exp_1"),
-        ChartBlock(
-            block_id="exp_trend_chart",
-            source_id="expense.core_vs_real_trend_chart",
-            title="Core vs Non-Core & Inflation-Adjusted Core Trend",
-        ),
-        PageBreakBlock(block_id="pb_exp_2"),
-        ChartBlock(
-            block_id="exp_cat_chart",
-            source_id="expense.category_contribution_chart",
-            title="Top 10 Expense Categories",
-        ),
         ChartBlock(
             block_id="exp_income_compare_chart",
             source_id="monthly.income_expense_cashflow_chart",
             title="Monthly Income vs Expense Trajectory",
+        ),
+        PageBreakBlock(block_id="pb_exp_2"),
+        ChartBlock(
+            block_id="exp_trend_chart",
+            source_id="expense.core_vs_real_trend_chart",
+            title="Core vs Lifestyle Spending & Real Core Trend",
+        ),
+        ChartBlock(
+            block_id="exp_cat_chart",
+            source_id="expense.category_contribution_chart",
+            title="Largest Spending Categories",
         ),
         PageBreakBlock(block_id="pb_exp_3"),
         TableBlock(

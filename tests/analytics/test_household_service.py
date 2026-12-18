@@ -341,7 +341,7 @@ def test_household_denominators_and_unclassified_taxability(tmp_path: Path) -> N
 
     # Unclassified taxability is surfaced alongside Taxable and Non-Taxable
     assert snap.taxability.unclassified_amount == pytest.approx(1200.0)
-    tax_kpi = next(k for k in snap.primary_kpis if k.kpi_id == "income_taxability")
+    tax_kpi = next(k for k in snap.secondary_kpis if k.kpi_id == "income_taxability")
     assert any(b.label == "Unclassified" for b in tax_kpi.breakups)
 
 

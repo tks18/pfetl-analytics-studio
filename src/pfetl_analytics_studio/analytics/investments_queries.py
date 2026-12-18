@@ -641,7 +641,7 @@ def build_investment_kpis(
     )
     unr_card = OverviewKPI(
         kpi_id="inv_unrealized_pl",
-        label="Filtered Unrealized P&L" if is_filtered else "Unrealized P&L",
+        label="Filtered Unrealized Gain / Loss" if is_filtered else "Unrealized Gain / Loss",
         value=unr_pl,
         format=MetricFormat.CURRENCY,
         delta_value=gain_pct,
@@ -755,14 +755,14 @@ def build_investment_kpis(
     )
     return (
         cur_card,
-        xirr_card,
-        tax_if_sold_card,
-        unr_card,
-        after_tax_card,
-        conc_card,
         inv_card,
-        fx_card,
+        unr_card,
+        xirr_card,
+        after_tax_card,
         dd_card,
+        conc_card,
+        fx_card,
+        tax_if_sold_card,
     )
 
 
@@ -920,7 +920,7 @@ def build_performance_kpis(
         else None
     )
 
-    return (
+    cards = (
         OverviewKPI(
             kpi_id="perf_laggards",
             label="Benchmark Laggards",
@@ -956,7 +956,7 @@ def build_performance_kpis(
         ),
         OverviewKPI(
             kpi_id="perf_ltcg_eligible",
-            label="LTCG Mature %",
+            label="LTCG-Mature Share",
             value=ltcg_pct,
             format=MetricFormat.PERCENT,
             subtitle="Share of portfolio matured for LTCG",
@@ -968,7 +968,7 @@ def build_performance_kpis(
         ),
         OverviewKPI(
             kpi_id="perf_abs_return",
-            label="Absolute Return %",
+            label="Absolute Return",
             value=abs_ret,
             format=MetricFormat.PERCENT,
             delta_value=(abs_ret - p_abs) if (abs_ret is not None and p_abs is not None) else None,
@@ -1064,7 +1064,7 @@ def build_performance_kpis(
         ),
         OverviewKPI(
             kpi_id="perf_fx_pnl",
-            label="Forex P&L & Contribution",
+            label="FX P&L & Contribution",
             value=forex_pnl,
             format=MetricFormat.CURRENCY,
             delta_value=fx_contrib,
@@ -1078,7 +1078,7 @@ def build_performance_kpis(
         ),
         OverviewKPI(
             kpi_id="perf_hhi",
-            label="Concentration (HHI)",
+            label="Portfolio Concentration",
             value=concentration.hhi_score,
             format=MetricFormat.NUMBER,
             subtitle="Herfindahl-Hirschman concentration index",
@@ -1099,6 +1099,20 @@ def build_performance_kpis(
                 ),
             ),
         ),
+    )
+    return (
+        cards[4],
+        cards[6],
+        cards[7],
+        cards[5],
+        cards[3],
+        cards[8],
+        cards[9],
+        cards[10],
+        cards[11],
+        cards[0],
+        cards[1],
+        cards[2],
     )
 
 
@@ -1297,7 +1311,7 @@ def query_lot_summary_and_kpis(
     kpis = (
         OverviewKPI(
             kpi_id="lot_total_count",
-            label="Active Lots",
+            label="Open Tax Lots",
             value=float(summary.total_lots),
             format=MetricFormat.INTEGER,
             delta_value=(
@@ -1348,7 +1362,7 @@ def query_lot_summary_and_kpis(
         ),
         OverviewKPI(
             kpi_id="lot_unrealized_pl",
-            label="Lot Unrealized P&L",
+            label="Unrealized Lot P&L",
             value=summary.total_unrealized_pl,
             format=MetricFormat.CURRENCY,
             subtitle="Aggregate P/L across filtered lots",
@@ -1359,7 +1373,7 @@ def query_lot_summary_and_kpis(
         ),
         OverviewKPI(
             kpi_id="lot_ltcg_value",
-            label="LTCG Market Value",
+            label="LTCG-Mature Value",
             value=summary.ltcg_value,
             format=MetricFormat.CURRENCY,
             subtitle="Long-term eligible lot valuation",
@@ -1394,7 +1408,7 @@ def query_lot_summary_and_kpis(
         ),
         OverviewKPI(
             kpi_id="lot_maturing_90d",
-            label="Maturing to LTCG (≤90d)",
+            label="LTCG in Next 90 Days",
             value=float(summary.maturing_90d_lots),
             format=MetricFormat.INTEGER,
             subtitle="STCG lots crossing LTCG threshold in 90 days",
@@ -1412,7 +1426,7 @@ def query_lot_summary_and_kpis(
         ),
         OverviewKPI(
             kpi_id="lot_lagging",
-            label="Benchmark Lagging Lots",
+            label="Benchmark-Lagging Lots",
             value=float(summary.lagging_lots),
             format=MetricFormat.INTEGER,
             subtitle="Lots trailing their assigned benchmark",
@@ -1422,7 +1436,17 @@ def query_lot_summary_and_kpis(
             available=True,
         ),
     )
-    return summary, kpis
+    return summary, (
+        kpis[0],
+        kpis[1],
+        kpis[2],
+        kpis[3],
+        kpis[4],
+        kpis[5],
+        kpis[7],
+        kpis[6],
+        kpis[8],
+    )
 
 
 def _build_lot_select_sql(

@@ -162,7 +162,7 @@ def build_tax_kpis(
     p_unr = as_float(prior_row.get("Indicative_Unrealized_Tax_Liability")) if prior_row else None
     p_ev = float(prior_row.get("Total_Event_Count") or 0) if prior_row else None
 
-    return (
+    cards = (
         OverviewKPI(
             kpi_id="tax_net_payable",
             label="Indicative Net Tax Payable",
@@ -183,7 +183,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_total_liability",
-            label="Total Indicative Tax Liability",
+            label="Gross Tax Liability",
             value=total_liab,
             format=MetricFormat.CURRENCY,
             subtitle="Complete" if total_comp else f"Incomplete ({led_miss + inv_miss} missing)",
@@ -202,7 +202,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_credits",
-            label="Total Tax Credits (TDS)",
+            label="Tax Credits / TDS",
             value=tax_credits,
             format=MetricFormat.CURRENCY,
             subtitle="Recorded tax deductions & credits",
@@ -217,7 +217,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_ledger_income",
-            label="Total Ledger Income",
+            label="Ledger Income",
             value=ledger_inc,
             format=MetricFormat.CURRENCY,
             subtitle=f"Taxable ledger inflows for FY {fy}",
@@ -230,7 +230,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_inv_gain_loss",
-            label="Investment Realized Gain/Loss",
+            label="Realized Investment Gain / Loss",
             value=inv_gl,
             format=MetricFormat.CURRENCY,
             subtitle=f"Canonical FIFO realized P&L for FY {fy}",
@@ -243,7 +243,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_est_ledger",
-            label="Est. Ledger Tax",
+            label="Estimated Ledger Tax",
             value=est_led_tax,
             format=MetricFormat.CURRENCY,
             subtitle="Complete" if led_comp else f"Incomplete ({led_miss} missing)",
@@ -265,7 +265,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_est_investment",
-            label="Est. Investment Tax",
+            label="Estimated Investment Tax",
             value=est_inv_tax,
             format=MetricFormat.CURRENCY,
             subtitle="Complete" if inv_comp else f"Incomplete ({inv_miss} missing)",
@@ -287,7 +287,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_net_exposure",
-            label="Indicative Net Exposure",
+            label="Net Tax Exposure",
             value=net_exp,
             format=MetricFormat.CURRENCY,
             subtitle="Unrealized tax net of harvestable savings",
@@ -305,7 +305,7 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_event_readiness",
-            label="Tax Events Readiness",
+            label="Tax Event Readiness",
             value=float(total_ev),
             format=MetricFormat.INTEGER,
             subtitle="Ready vs Check Required tax events",
@@ -324,6 +324,17 @@ def build_tax_kpis(
                 ),
             ),
         ),
+    )
+    return (
+        cards[0],
+        cards[1],
+        cards[2],
+        cards[3],
+        cards[4],
+        cards[7],
+        cards[5],
+        cards[6],
+        cards[8],
     )
 
 

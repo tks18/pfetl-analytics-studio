@@ -390,7 +390,8 @@ def _exec_pnl_decomp_chart(ctx: ReportSourceContext, block_id: str) -> RenderedC
 
 PORTFOLIO_REVIEW_DEF = ReportDefinition(
     id="portfolio_review",
-    name="Portfolio Review",
+    name="Portfolio Allocation Review",
+    display_order=7,
     description=(
         "Latest-close portfolio deck: valuation, allocation by class/sector, "
         "concentration (Top 1/5/10, HHI), class drift, and harvesting context."
@@ -401,7 +402,7 @@ PORTFOLIO_REVIEW_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="port_title",
-            title="Portfolio Review",
+            title="Portfolio Allocation Review",
             subtitle="Allocation, Drift, Concentration & Harvesting Context",
         ),
         ProvenanceBlock(block_id="port_provenance", show_snapshots=True, show_disclaimer=True),
@@ -416,39 +417,39 @@ PORTFOLIO_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="port_kpis",
             source_id="portfolio.kpis",
-            title="Portfolio Headline KPIs",
+            title="Portfolio Value, Return & Risk KPIs",
         ),
         PageBreakBlock(block_id="pb_port_1"),
         ChartBlock(
             block_id="port_class_chart",
             source_id="portfolio.class_allocation_chart",
-            title="Asset Class Allocation",
+            title="Where the Portfolio Is Invested",
         ),
         PageBreakBlock(block_id="pb_port_2"),
+        ChartBlock(
+            block_id="port_top_holdings_chart",
+            source_id="portfolio.top_holdings_chart",
+            title="Largest Portfolio Holdings",
+        ),
         ChartBlock(
             block_id="port_sector_chart",
             source_id="portfolio.sector_allocation_chart",
             title="Top 10 Sector Allocation",
         ),
         ChartBlock(
-            block_id="port_top_holdings_chart",
-            source_id="portfolio.top_holdings_chart",
-            title="Top 12 Holdings by Market Value",
-        ),
-        ChartBlock(
             block_id="port_class_drift_chart",
             source_id="portfolio.class_drift_chart",
-            title="Asset Class Drift: Actual vs Target Weight %",
-        ),
-        ChartBlock(
-            block_id="port_gainers_losers_chart",
-            source_id="portfolio.gainers_losers_chart",
-            title="Top Unrealized Gainers vs Losers",
+            title="Allocation Drift vs Target",
         ),
         ChartBlock(
             block_id="port_pnl_decomp_chart",
             source_id="portfolio.pnl_decomp_chart",
             title="Asset vs Forex P&L Decomposition",
+        ),
+        ChartBlock(
+            block_id="port_gainers_losers_chart",
+            source_id="portfolio.gainers_losers_chart",
+            title="Largest Unrealized Winners & Losers",
         ),
         PageBreakBlock(block_id="pb_port_3"),
         TableBlock(

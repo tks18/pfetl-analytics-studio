@@ -358,9 +358,9 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
 
         with ui.element("div").classes("studio-kpi-grid"):
             kpi_card(
-                "Matching Transactions",
+                "Transactions in View",
                 f"{s.total_count:,}",
-                subtitle="Unified Silver ledger across all kinds",
+                subtitle="Number of Silver-ledger transactions matching the active filters.",
                 icon="list_alt",
                 breakups=[
                     ("Income", f"{s.income_count:,}"),
@@ -369,9 +369,9 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
                 ],
             )
             kpi_card(
-                "Income vs Expense",
+                "Net Income Less Spending",
                 format_currency(s.income_total - s.expense_total, cid, compact=True, signed=True),
-                subtitle="Net income minus expense in matching slice",
+                subtitle="Income minus expense within the matching transaction slice.",
                 icon="payments",
                 breakups=[
                     ("Income", format_currency(s.income_total, cid, compact=True)),
@@ -379,9 +379,9 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
                 ],
             )
             kpi_card(
-                "Transfer Pool Volume",
+                "Internal Transfer Volume",
                 format_currency(s.transfer_volume, cid, compact=True),
-                subtitle="Gross transfer legs (excluded from P&L)",
+                subtitle="Gross transfer legs in the matching slice; excluded from P&L.",
                 icon="swap_horiz",
                 breakups=[
                     ("Legs", f"{s.transfer_count:,}"),
@@ -391,23 +391,23 @@ def _render_transactions_body(context: AppContext, initial_page: HouseholdTransa
 
         with ui.element("div").classes("studio-chart-grid"):
             chart_panel(
-                title="Volume by Kind",
-                subtitle="Matching Income, Expense & Transfer totals",
+                title="What Kind of Activity Is in View?",
+                subtitle="Matching Income, Expense and Transfer totals.",
                 figure=build_tx_kind_volume_figure(s, cid),
                 source_caption="Source: silver.fact_*_transactions",
             )
             chart_panel(
-                title="Top Accounts by Volume",
-                subtitle="Top 10 accounts in matching transaction slice",
-                figure=build_tx_account_breakdown_figure(s, cid),
-                source_caption="Source: silver.dim_asset_subcategory",
+                title="When the Activity Happened",
+                subtitle="Daily Income, Expense and Transfer cash flows in the selected slice.",
+                figure=build_tx_daily_activity_figure(s, cid),
+                source_caption="Source: silver.fact_*_transactions",
             )
 
         chart_panel(
-            title="Daily Activity Timeline",
-            subtitle="Daily Income, Expense & Transfer cashflows",
-            figure=build_tx_daily_activity_figure(s, cid),
-            source_caption="Source: silver.fact_*_transactions",
+            title="Which Accounts Drove the Activity?",
+            subtitle="Top accounts by transaction volume in the selected slice.",
+            figure=build_tx_account_breakdown_figure(s, cid),
+            source_caption="Source: silver.dim_asset_subcategory",
         )
 
         with ui.card().classes("studio-card w-full p-5 rounded-xl gap-3"):

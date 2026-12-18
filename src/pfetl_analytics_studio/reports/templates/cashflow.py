@@ -295,7 +295,8 @@ def _exec_cashflow_statement_table(ctx: ReportSourceContext, block_id: str) -> R
 
 CASHFLOW_BUDGET_REVIEW_DEF = ReportDefinition(
     id="cashflow_budget_review",
-    name="Cashflow & Budget Review",
+    name="Cash Flow & Budget Review",
+    display_order=4,
     description=(
         "Household budget guardrails & cashflow deck: target vs actual, health flags, "
         "operating/investing/financing bridge, emergency gap, and zero-income runway."
@@ -306,7 +307,7 @@ CASHFLOW_BUDGET_REVIEW_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="cf_title",
-            title="Cashflow & Budget Review",
+            title="Cash Flow & Budget Review",
             subtitle="Budget Guardrails, Cashflow Reconciliation & Liquidity Runway",
         ),
         ProvenanceBlock(block_id="cf_provenance", show_snapshots=True, show_disclaimer=False),
@@ -321,30 +322,30 @@ CASHFLOW_BUDGET_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="cf_kpis",
             source_id="cashflow.kpis",
-            title="Budget & Cashflow KPIs",
+            title="Plan, Cash Flow & Runway KPIs",
         ),
         PageBreakBlock(block_id="pb_cf_1"),
         ChartBlock(
             block_id="cf_budget_chart",
             source_id="cashflow.budget_vs_actual_chart",
-            title="Budget Target vs Actual",
+            title="Plan vs Actual: Income, Spending & Investing",
         ),
         PageBreakBlock(block_id="pb_cf_2"),
         ChartBlock(
-            block_id="cf_waterfall_chart",
-            source_id="cashflow.activity_waterfall_chart",
-            title="Cashflow Activity Bridge",
-        ),
-        ChartBlock(
             block_id="cf_income_expense_trend",
             source_id="monthly.income_expense_cashflow_chart",
-            title="Monthly Income, Expense & Net Cashflow Trend",
+            title="Income, Spending & Net Cash Flow Trend",
+        ),
+        ChartBlock(
+            block_id="cf_waterfall_chart",
+            source_id="cashflow.activity_waterfall_chart",
+            title="How Cash Moved From Open to Close",
         ),
         PageBreakBlock(block_id="pb_cf_3"),
         TableBlock(
             block_id="cf_health_tbl",
             source_id="cashflow.monthly_health_table",
-            title="Monthly Budget Health & Runway",
+            title="Budget Health & Emergency Runway",
             max_rows=24,
         ),
         PageBreakBlock(block_id="pb_cf_4"),

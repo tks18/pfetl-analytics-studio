@@ -234,7 +234,8 @@ def _exec_cum_return_chart(ctx: ReportSourceContext, block_id: str) -> RenderedC
 
 NET_WORTH_WEALTH_ATTRIBUTION_DEF = ReportDefinition(
     id="net_worth_wealth_attribution",
-    name="Net Worth & Wealth Attribution",
+    name="Wealth & Net Worth Review",
+    display_order=3,
     description=(
         "Rolling 12M balance sheet & attribution deck: Book vs Market NW, "
         "Net Savings + Market Return + Residual reconciliation, Asset vs FX P&L, and drawdown."
@@ -245,7 +246,7 @@ NET_WORTH_WEALTH_ATTRIBUTION_DEF = ReportDefinition(
     blocks=(
         TitleBlock(
             block_id="wealth_title",
-            title="Net Worth & Wealth Attribution",
+            title="Wealth & Net Worth Review",
             subtitle="Book vs Market Net Worth, Liquidity Runway & Asset Attribution",
         ),
         ProvenanceBlock(block_id="wealth_provenance", show_snapshots=True, show_disclaimer=True),
@@ -260,29 +261,29 @@ NET_WORTH_WEALTH_ATTRIBUTION_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="wealth_kpi_group",
             source_id="wealth.kpis",
-            title="Wealth, Liquidity & Drawdown KPIs",
+            title="Net Worth, Liquidity & Risk KPIs",
         ),
         PageBreakBlock(block_id="pb_wealth_1"),
         ChartBlock(
             block_id="wealth_book_market",
             source_id="wealth.book_vs_market_chart",
-            title="Book vs Market Net Worth & Liquid Assets",
+            title="Net Worth: Book vs Market & Liquidity",
         ),
         PageBreakBlock(block_id="pb_wealth_2"),
         ChartBlock(
             block_id="wealth_attribution_bridge",
             source_id="monthly.attribution_waterfall",
-            title="Net Worth Attribution Bridge",
-        ),
-        ChartBlock(
-            block_id="wealth_asset_split_chart",
-            source_id="wealth.asset_split_chart",
-            title="Asset Group Allocation (Market vs Book)",
+            title="How Net Worth Changed This Month",
         ),
         ChartBlock(
             block_id="wealth_cum_return_chart",
             source_id="wealth.cum_return_chart",
-            title="Cumulative Savings vs Market Return",
+            title="How Savings & Markets Built Wealth",
+        ),
+        ChartBlock(
+            block_id="wealth_asset_split_chart",
+            source_id="wealth.asset_split_chart",
+            title="Where Net Worth Sits by Asset Group",
         ),
         PageBreakBlock(block_id="pb_wealth_3"),
         TableBlock(
