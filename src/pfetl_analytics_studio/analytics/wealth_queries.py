@@ -597,7 +597,7 @@ def build_wealth_kpis(
     )
     tot_assets = OverviewKPI(
         kpi_id="wealth_total_assets",
-        label="Filtered Assets (Market)" if is_filtered else "Total Assets (Market)",
+        label="Filtered Market Assets" if is_filtered else "Total Market Assets",
         value=eff_mkt_assets,
         format=MetricFormat.CURRENCY,
         delta_value=_delta(eff_mkt_assets, prev_mkt_assets),
@@ -629,7 +629,7 @@ def build_wealth_kpis(
     )
     liq_assets = OverviewKPI(
         kpi_id="wealth_liquid_assets",
-        label="Liquid Assets (Market)",
+        label="Liquid Assets",
         value=eff_liq_mkt,
         format=MetricFormat.CURRENCY,
         delta_value=_delta(eff_liq_mkt, prev_liq_mkt),
@@ -644,7 +644,7 @@ def build_wealth_kpis(
     )
     liq_ratio = OverviewKPI(
         kpi_id="wealth_liquidity_ratio",
-        label="Liquidity Ratio",
+        label="Liquidity Runway",
         value=latest.liquidity_ratio_months,
         format=MetricFormat.NUMBER,
         unit_suffix=" mos",
@@ -668,7 +668,7 @@ def build_wealth_kpis(
     )
     debt_ratio = OverviewKPI(
         kpi_id="wealth_debt_to_assets",
-        label="Debt / Assets",
+        label="Debt-to-Assets",
         value=latest.debt_to_asset_pct,
         format=MetricFormat.PERCENT,
         delta_value=_diff(latest.debt_to_asset_pct, prior.debt_to_asset_pct if prior else None),
@@ -683,7 +683,7 @@ def build_wealth_kpis(
     )
     fx_exp = OverviewKPI(
         kpi_id="wealth_foreign_exposure",
-        label="Foreign Exposure",
+        label="Foreign Currency Exposure",
         value=latest.foreign_exposure_pct,
         format=MetricFormat.PERCENT,
         delta_value=_diff(
@@ -709,7 +709,7 @@ def build_wealth_kpis(
     )
     real_growth = OverviewKPI(
         kpi_id="wealth_real_nw_growth",
-        label="YoY Real NW Growth",
+        label="Real Net Worth Growth",
         value=latest.yoy_nw_growth_real_pct,
         format=MetricFormat.PERCENT,
         delta_value=_diff(
@@ -732,12 +732,12 @@ def build_wealth_kpis(
     )
     return (
         mkt_nw,
-        tot_assets,
-        liq_ratio,
-        real_growth,
         book_nw,
+        tot_assets,
         liab,
         liq_assets,
+        liq_ratio,
         debt_ratio,
+        real_growth,
         fx_exp,
     )

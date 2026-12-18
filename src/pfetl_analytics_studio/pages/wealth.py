@@ -292,8 +292,8 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                 f"Residual {format_currency(attr.attribution_residual, cid, signed=True)}"
             ).classes("text-xs font-mono").style(f"color: {StudioColor.MUTED}")
 
-    ui.label("NET WORTH, BALANCE SHEET, LIQUIDITY & EXPOSURE").classes(
-        "text-xs font-semibold tracking-wider pt-1"
+    ui.label("Wealth Position → Financial Flexibility → Exposure").classes(
+        "text-xs font-semibold uppercase tracking-wider pt-1"
     ).style(f"color: {StudioColor.DIM}")
     _render_wealth_kpi_grid(snapshot.kpis, cid)
 
@@ -314,13 +314,13 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                 if isinstance(key, str) and key in asset_by_id:
                     _open_asset_detail_dialog(context, asset_by_id[key])
 
-    ui.label("1. Net Worth Trajectory & Attribution").classes(
+    ui.label("1. How Wealth Changed").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            title="Book vs Market Net Worth",
-            subtitle=f"Separate cost-basis and mark-to-market trajectories ({snapshot.chart_window_label})",
+            title="Net Worth: Book vs Market",
+            subtitle=f"Cost-basis and mark-to-market net worth trajectories ({snapshot.chart_window_label}).",
             figure=build_wealth_nw_comparison_figure(
                 snapshot.monthly_series,
                 cid,
@@ -330,112 +330,112 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
-            title="Net Worth Attribution Bridge",
-            subtitle=f"Opening Market → Savings / Market Return / Residual → Closing ({snapshot.period_label})",
+            title="What Changed Net Worth This Period?",
+            subtitle=f"Opening Market Net Worth → Savings → Market Return → Residual → Closing ({snapshot.period_label}).",
             figure=build_wealth_attribution_waterfall_figure(attr),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
-            title="Monthly Net Worth Attribution Trend",
-            subtitle=f"Savings vs Market Return vs Residual ({snapshot.chart_window_label})",
+            title="Savings vs Market Contribution Over Time",
+            subtitle=f"Monthly wealth creation split between net savings, market return and residual effects ({snapshot.chart_window_label}).",
             figure=build_wealth_attribution_trend_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
-            title="Unrealized P&L, Asset P&L & Forex P&L",
-            subtitle=f"Cumulative price vs FX translation P&L ({snapshot.chart_window_label})",
+            title="Price Return vs FX Translation",
+            subtitle=f"Cumulative asset-price P&L and foreign-exchange translation P&L ({snapshot.chart_window_label}).",
             figure=build_wealth_pnl_fx_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
         )
 
-    ui.label("2. Where Wealth Sits (Currency, Liquidity & Asset Hierarchy)").classes(
+    ui.label("2. Where Wealth Sits").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            title="Currency × Liquidity × Group Sunburst",
-            subtitle=f"Interactive multi-ring hierarchy across INR/USD and Liquid/Illiquid buckets ({snapshot.period_label})",
+            title="Where Wealth Sits by Currency & Liquidity",
+            subtitle=f"Currency → Liquid/Illiquid → Asset Group hierarchy for {snapshot.period_label}.",
             figure=build_wealth_currency_sunburst_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
         )
         chart_panel(
-            title="Asset Group & Subcategory Composition",
-            subtitle=f"Hierarchical mark-to-market wealth allocation ({snapshot.period_label})",
+            title="Where Wealth Sits by Asset Group",
+            subtitle=f"Hierarchical market-value allocation across asset groups and subcategories ({snapshot.period_label}).",
             figure=build_wealth_group_treemap_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
         chart_panel(
-            title="Liquid vs Illiquid Market Wealth",
-            subtitle=f"Readily liquid vs illiquid asset split ({snapshot.chart_window_label})",
+            title="Liquid vs Illiquid Wealth",
+            subtitle=f"Readily liquid versus illiquid market wealth over time ({snapshot.chart_window_label}).",
             figure=build_wealth_liquid_vs_illiquid_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
-            title="Liquidity Runway, Debt Ratio & Real Growth",
-            subtitle=f"Months of core liquidity vs Debt/Asset % & real annual growth ({snapshot.chart_window_label})",
+            title="Financial Flexibility: Liquidity, Debt & Real Growth",
+            subtitle=f"Liquidity runway, debt-to-assets and real net-worth growth ({snapshot.chart_window_label}).",
             figure=build_wealth_liquidity_debt_figure(snapshot.monthly_series),
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
 
-    ui.label("3. Risk, Drawdown & Organic Yield (Click Assets to Drill)").classes(
+    ui.label("3. Which Assets Are Driving Risk or Resilience").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            title="Top Assets & Drawdown Severity",
-            subtitle=f"Color-coded by peak drawdown depth; click any bar to inspect ({snapshot.period_label})",
+            title="Which Assets Are Furthest From Their Peaks?",
+            subtitle=f"Largest asset balances ranked with drawdown severity; click to inspect ({snapshot.period_label}).",
             figure=build_wealth_drawdown_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
         chart_panel(
-            title="Organic Yield vs Drawdown Quadrant",
-            subtitle=f"Organic yield % vs drawdown from peak sized by market balance ({snapshot.period_label})",
+            title="Yield vs Drawdown: Resilience Map",
+            subtitle=f"Organic yield versus drawdown from peak, sized by market balance ({snapshot.period_label}).",
             figure=build_wealth_organic_yield_quadrant_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
         chart_panel(
-            title="Asset Growth vs Drawdown Quadrant (Click to Drill)",
-            subtitle=f"YoY/MoM growth vs peak drawdown sized by market balance ({snapshot.period_label})",
+            title="Growth vs Drawdown: Asset Momentum Map",
+            subtitle=f"YoY/MoM growth versus peak drawdown, sized by market balance ({snapshot.period_label}).",
             figure=build_wealth_growth_drawdown_bubble_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
         chart_panel(
-            title="Cumulative Net Savings vs Market Balance (Click to Drill)",
-            subtitle=f"Contributed savings vs current market value for top assets ({snapshot.period_label})",
+            title="Contributed Savings vs Current Market Value",
+            subtitle=f"Cumulative contributed savings compared with current market value for top assets ({snapshot.period_label}).",
             figure=build_wealth_savings_vs_market_figure(assets, cid),
             source_caption="Source: gold.wealth_asset_breakdown",
             on_point_click=_on_asset_click,
         )
 
-    ui.label("4. Foreign Currency Exposure & Investment Valuation").classes(
+    ui.label("4. How Currency & Investment Valuation Affect Wealth").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            title="Foreign Currency Exposure Breakup",
-            subtitle=f"Base vs foreign currency wealth & FX P&L ({snapshot.period_label})",
+            title="Foreign Currency Exposure Today",
+            subtitle=f"Base versus foreign-currency wealth with FX P&L context ({snapshot.period_label}).",
             figure=build_wealth_currency_donut_figure(ab.currency_mix if ab else (), cid),
             source_caption="Source: gold.wealth_asset_breakdown",
         )
         chart_panel(
-            title="Foreign Exposure Amount & Share % Trend",
-            subtitle=f"FX wealth value vs % of gross assets ({snapshot.chart_window_label})",
+            title="How Foreign Exposure Is Changing",
+            subtitle=f"Foreign-currency wealth value and share of gross assets ({snapshot.chart_window_label}).",
             figure=build_wealth_foreign_exposure_trend_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
-            title="Foreign Portfolio Cost vs Market & FX/Asset P&L",
-            subtitle=f"Non-INR cost basis, market value, and Asset vs Forex P&L ({snapshot.chart_window_label})",
+            title="Foreign Holdings: Cost, Market Value & FX Effect",
+            subtitle=f"Non-base-currency cost basis versus market value, split into asset and FX P&L ({snapshot.chart_window_label}).",
             figure=build_wealth_foreign_pnl_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
-            title="Investment Book vs Market & XIRR",
-            subtitle=f"Contributed capital vs market valuation & XIRR ({snapshot.chart_window_label})",
+            title="Investment Capital vs Market Value & Return",
+            subtitle=f"Contributed investment capital versus current market valuation and XIRR ({snapshot.chart_window_label}).",
             figure=build_wealth_investment_book_vs_market_figure(snapshot.monthly_series, cid),
             source_caption="Source: gold.core_monthly_fact",
         )
