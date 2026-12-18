@@ -356,12 +356,12 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
         _render_health_footer(snapshot)
         return
 
-    ui.label("Key Financial Highlights & Breakups").classes(
+    ui.label("Where You Stand → What Happened → What You Converted").classes(
         "text-xs font-semibold uppercase tracking-wider"
     ).style(f"color: {StudioColor.DIM}")
     _render_kpi_strip(snapshot.primary_kpis, snapshot.currency_id, compact=False)
 
-    ui.label("Portfolio Alpha, Book-vs-Market, Wealth Origin & Pipeline Telemetry").classes(
+    ui.label("Performance, Resilience & Exposure Diagnostics").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     _render_kpi_strip(snapshot.secondary_kpis, snapshot.currency_id, compact=True)
@@ -371,36 +371,42 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
     sankey_fig = _build_overview_money_flow_sankey(snapshot)
     fire_gauge = _build_overview_fire_gauge(snapshot)
     if sankey_fig and fire_gauge:
+        ui.label("How Money Flows & What It Is Building").classes(
+            "text-xs font-semibold uppercase tracking-wider mt-2"
+        ).style(f"color: {StudioColor.DIM}")
         with ui.element("div").classes("studio-chart-grid"):
             chart_panel(
-                "Personal Money Flow Sankey",
-                f"How your {snapshot.period_label} income flows into Core, Non-Core & Retained Capital",
+                "Where This Period’s Income Went",
+                f"Follow {snapshot.period_label} income into Core Spending, Lifestyle Spending and Retained Capital.",
                 sankey_fig,
                 source_caption="Source: gold.cashflow_income_breakdown + gold.cashflow_expense_breakdown",
                 drill_route="/household",
             )
             chart_panel(
-                "Financial Independence Progress Gauge",
-                "Current FI Coverage against 100% Target with Monte Carlo success context",
+                "Progress Toward Financial Independence",
+                "Current FI coverage against the full target, with Monte Carlo success context.",
                 fire_gauge,
                 source_caption="Source: gold.wealth_fire_analytics",
                 drill_route="/fire",
             )
     elif sankey_fig:
+        ui.label("How Money Flows & What It Is Building").classes(
+            "text-xs font-semibold uppercase tracking-wider mt-2"
+        ).style(f"color: {StudioColor.DIM}")
         chart_panel(
-            "Personal Money Flow Sankey",
-            f"How your {snapshot.period_label} income streams flow into Core Essentials, Non-Core Lifestyle & Retained Capital",
+            "Where This Period’s Income Went",
+            f"Follow {snapshot.period_label} income into Core Spending, Lifestyle Spending and Retained Capital.",
             sankey_fig,
             source_caption="Source: gold.cashflow_income_breakdown + gold.cashflow_expense_breakdown",
             drill_route="/household",
         )
 
-    ui.label("Net Worth Split by Asset Group (Market vs Book)").classes(
+    ui.label("Where Wealth Is Held").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     chart_panel(
-        "Net Worth Split by Asset Group",
-        "Closing Market vs Book balance across wealth asset groups (including liabilities)",
+        "Where Your Net Worth Sits",
+        "Closing market and book value across wealth asset groups, including liabilities.",
         build_wealth_asset_split_figure(
             snapshot.wealth_split,
             currency_id=snapshot.currency_id,
@@ -411,13 +417,13 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
         drill_route="/wealth",
     )
 
-    ui.label("Wealth, Cashflow & Portfolio Trends").classes(
+    ui.label("How Wealth, Cash Flow & Investing Are Evolving").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            "Net Worth & Attribution",
-            f"Market vs Book Net Worth decomposed into Net Savings & Market Return ({snapshot.chart_window_label})",
+            "How Net Worth Changed Over Time",
+            f"Market vs book net worth explained by savings, market return and residual effects ({snapshot.chart_window_label}).",
             build_net_worth_attribution_figure(
                 snapshot.net_worth_series,
                 currency_id=snapshot.currency_id,
@@ -428,8 +434,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             drill_route="/wealth",
         )
         chart_panel(
-            "Cashflow & Savings Flow",
-            f"Monthly Income, Expense & Net Cashflow ({snapshot.chart_window_label})",
+            "Income, Spending & Cash Surplus",
+            f"Monthly income, expense and resulting net cash flow ({snapshot.chart_window_label}).",
             build_cashflow_efficiency_figure(
                 snapshot.cashflow_series,
                 currency_id=snapshot.currency_id,
@@ -440,8 +446,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             drill_route="/household",
         )
         chart_panel(
-            "Portfolio Valuation & Return",
-            f"Market Value vs Cost Basis and Portfolio vs Benchmark XIRR ({snapshot.chart_window_label})",
+            "Portfolio Value, Cost & Return",
+            f"Market value versus cost basis with portfolio and benchmark XIRR ({snapshot.chart_window_label}).",
             build_portfolio_return_figure(
                 snapshot.portfolio_series, currency_id=snapshot.currency_id
             ),
@@ -449,20 +455,20 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             drill_route="/investments",
         )
         chart_panel(
-            "FIRE Coverage & Simulation Probability",
-            f"Current FI Coverage vs Monte Carlo Probability of Success ({snapshot.chart_window_label})",
+            "FI Coverage & Success Probability",
+            f"How financial-independence coverage and Monte Carlo success evolve over time ({snapshot.chart_window_label}).",
             build_fire_trajectory_figure(snapshot.fire_series),
             source_caption="Source: gold.wealth_fire_analytics",
             drill_route="/fire",
         )
 
-    ui.label("Income & Expense Breakup, Capital Deployment & Asset Class Mix").classes(
+    ui.label("What Drove the Period: Income, Spending & Capital Deployment").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            "Income Breakup by Source",
-            f"Top positive income categories across {snapshot.period_label}",
+            "Where Income Came From",
+            f"Largest positive income sources across {snapshot.period_label}.",
             build_category_breakup_figure(
                 snapshot.income_breakup,
                 currency_id=snapshot.currency_id,
@@ -472,8 +478,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             drill_route="/household",
         )
         chart_panel(
-            "Expense Breakup by Group",
-            f"Top expense groups (Core vs Non-Core, Fixed vs Variable) across {snapshot.period_label}",
+            "Where Spending Went",
+            f"Expense groups split by Core vs Lifestyle and Fixed vs Variable across {snapshot.period_label}.",
             build_category_breakup_figure(
                 snapshot.expense_breakup,
                 currency_id=snapshot.currency_id,
@@ -483,8 +489,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             drill_route="/household",
         )
         chart_panel(
-            "Capital Deployment vs Redemptions",
-            f"Gross invested, redeemed & net investment flow ({snapshot.chart_window_label})",
+            "How Capital Was Deployed",
+            f"Gross investments, redemptions and resulting net investment flow ({snapshot.chart_window_label}).",
             build_deployment_flow_figure(
                 snapshot.cashflow_series, currency_id=snapshot.currency_id
             ),
@@ -492,8 +498,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             drill_route="/investments",
         )
         chart_panel(
-            "Asset Class Allocation & Alpha",
-            "Market Value, Portfolio Weight, XIRR & Active Return by Instrument Class",
+            "Portfolio Mix & Relative Performance",
+            "Market value, portfolio weight, XIRR and active return by instrument class.",
             build_asset_class_mix_figure(
                 snapshot.asset_class_mix, currency_id=snapshot.currency_id
             ),

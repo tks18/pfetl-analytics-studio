@@ -415,7 +415,7 @@ def test_overview_partial_month_and_unclamped_nullable_fx(overview_profile: PFET
     assert pmap["market_net_worth"].delta_value is None
     assert pmap["total_income"].delta_value is None
     assert "partial window" in pmap["market_net_worth"].subtitle.lower()
-    assert pmap["savings_rate"].label == "Latest Monthly Savings Rate"
+    assert pmap["savings_rate"].label == "Savings Rate"
 
     # Unclamped >100% FX and NULL FX
     dcon = duckdb.connect(str(overview_profile.duckdb_path))

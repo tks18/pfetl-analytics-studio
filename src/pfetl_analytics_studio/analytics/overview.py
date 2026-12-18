@@ -474,7 +474,10 @@ class OverviewService:
             delta_format=MetricFormat.PERCENT,
             delta_label=bundle.comp_label,
             available=nw_val is not None,
-            tooltip="Point-in-time market net worth vs book value (non-additive).\nSource: gold.core_monthly_fact",
+            tooltip=(
+                "Current net worth at market value — the headline view of where you stand today.\n"
+                "Source: gold.core_monthly_fact"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Book NW", value=nw_book),
                 OverviewBreakupItem(label="Cushion", value=cushion_val),
@@ -497,7 +500,7 @@ class OverviewService:
         )
         inc_card = OverviewKPI(
             kpi_id="total_income",
-            label="Filtered Income" if bundle.inc_filtered else "Total Income",
+            label="Filtered Income" if bundle.inc_filtered else "Income",
             value=inc_val,
             format=MetricFormat.CURRENCY,
             subtitle="Active salary, passive & non-cash EPF",
@@ -512,7 +515,10 @@ class OverviewService:
             delta_format=MetricFormat.PERCENT,
             delta_label=bundle.comp_label,
             available=inc_val is not None,
-            tooltip="Additive household income summed across period.\nSource: gold.core_monthly_fact + cashflow_efficiency",
+            tooltip=(
+                "Total income for the selected period after the active global filters.\n"
+                "Source: gold.core_monthly_fact + cashflow_efficiency"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Active", value=_as_float(ef_flow.get("act_inc"))),
                 OverviewBreakupItem(label="Passive", value=_as_float(ef_flow.get("pass_inc"))),
@@ -535,7 +541,7 @@ class OverviewService:
         )
         exp_card = OverviewKPI(
             kpi_id="total_expense",
-            label="Filtered Expense" if bundle.exp_filtered else "Total Expense",
+            label="Filtered Spending" if bundle.exp_filtered else "Spending",
             value=exp_val,
             format=MetricFormat.CURRENCY,
             subtitle="Core vs non-core & budget guardrail",
@@ -553,7 +559,10 @@ class OverviewService:
             status_badge=exp_badge,
             status_tone="success" if healthy_flag is True else "warning",
             available=exp_val is not None,
-            tooltip="Additive expenses summed across period.\nSource: gold.cashflow_efficiency_analytics + budget_variance",
+            tooltip=(
+                "Total expense for the selected period after the active global filters.\n"
+                "Source: gold.cashflow_efficiency_analytics + budget_variance"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Core", value=_as_float(ef_flow.get("core_exp"))),
                 OverviewBreakupItem(label="Non-Core", value=_as_float(ef_flow.get("noncore_exp"))),
@@ -570,7 +579,7 @@ class OverviewService:
         )
         cf_card = OverviewKPI(
             kpi_id="net_cashflow",
-            label="Net Cashflow",
+            label="Net Cash Flow",
             value=cf_val,
             format=MetricFormat.CURRENCY,
             subtitle=f"{cf_months}m cumulative net flow"
@@ -583,7 +592,10 @@ class OverviewService:
             delta_format=MetricFormat.CURRENCY,
             delta_label=bundle.comp_label,
             available=cf_val is not None,
-            tooltip="Additive net cashflow summed across active window.\nSource: gold.core_monthly_fact",
+            tooltip=(
+                "Income less spending for the selected period — the cash surplus generated.\n"
+                "Source: gold.core_monthly_fact"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Savings Flow", value=_as_float(cf.get("sav_flow"))),
                 OverviewBreakupItem(label="Market Flow", value=_as_float(cf.get("mkt_flow"))),
@@ -600,7 +612,7 @@ class OverviewService:
         )
         sav_card = OverviewKPI(
             kpi_id="savings_rate",
-            label="Latest Monthly Savings Rate",
+            label="Savings Rate",
             value=sav_val,
             format=MetricFormat.PERCENT,
             delta_value=sav_delta,
@@ -623,7 +635,10 @@ class OverviewService:
             as_of_date=eff_as_of,
             drill_route="/household",
             available=sav_val is not None,
-            tooltip="Canonical latest monthly savings rate (non-additive).\nSource: gold.cashflow_efficiency_analytics",
+            tooltip=(
+                "Latest monthly share of income retained after expenses.\n"
+                "Source: gold.cashflow_efficiency_analytics"
+            ),
             breakups=(
                 OverviewBreakupItem(
                     label="Deploy Rate",
@@ -649,7 +664,7 @@ class OverviewService:
         underfunded = bud.get("inv_underfunded")
         dep_card = OverviewKPI(
             kpi_id="net_investment_flow",
-            label="Capital Deployed (Net)",
+            label="Net Investment Flow",
             value=net_inv,
             format=MetricFormat.CURRENCY,
             subtitle="Gross deployed less redemptions",
@@ -661,7 +676,10 @@ class OverviewService:
             else (f"{inv_rate * 100:.0f}% Rate" if inv_rate is not None else None),
             status_tone="warning" if underfunded is True else "info",
             available=net_inv is not None,
-            tooltip="Capital deployed into investments minus redemptions.\nSource: gold.cashflow_efficiency_analytics",
+            tooltip=(
+                "Capital invested less redemptions — how much cash was converted into investments.\n"
+                "Source: gold.cashflow_efficiency_analytics"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Deployed", value=_as_float(ef_flow.get("deployed"))),
                 OverviewBreakupItem(label="Redeemed", value=_as_float(ef_flow.get("redeemed"))),
@@ -698,7 +716,7 @@ class OverviewService:
             port_delta_lbl = None
         port_card = OverviewKPI(
             kpi_id="portfolio_value",
-            label="Filtered Portfolio" if bundle.port_filtered else "Portfolio Value",
+            label="Filtered Portfolio" if bundle.port_filtered else "Investment Portfolio",
             value=port_val,
             format=MetricFormat.CURRENCY,
             subtitle=f"Closing {port_as_of.isoformat()}" if port_as_of else "No portfolio snapshot",
@@ -713,7 +731,10 @@ class OverviewService:
             delta_format=MetricFormat.PERCENT,
             delta_label=port_delta_lbl,
             available=port_val is not None,
-            tooltip="Point-in-time investment portfolio mark-to-market value.\nSource: gold.investment_by_portfolio",
+            tooltip=(
+                "Current market value of the investment portfolio within total wealth.\n"
+                "Source: gold.investment_by_portfolio"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Cost Basis", value=port_cost),
                 OverviewBreakupItem(label="Asset P&L", value=_as_float(inv.get("Asset_PnL"))),
@@ -740,7 +761,7 @@ class OverviewService:
         )
         tax_card = OverviewKPI(
             kpi_id="indicative_tax_exposure",
-            label="Total Indicative Tax",
+            label="Indicative Tax Exposure",
             value=tax_val if tax_avail else None,
             format=MetricFormat.CURRENCY,
             subtitle=(
@@ -803,7 +824,7 @@ class OverviewService:
             fi_sub = f"{fi_sub} | MC Success {fi_prob * 100:.0f}%"
         fi_card = OverviewKPI(
             kpi_id="fi_coverage",
-            label="FI Coverage",
+            label="FI Progress",
             value=fi_val if fi_avail else None,
             format=MetricFormat.PERCENT,
             subtitle=fi_sub,
@@ -813,7 +834,10 @@ class OverviewService:
             status_badge="Unavailable" if not fi_avail else None,
             status_tone="warning" if not fi_avail else "neutral",
             available=fi_avail,
-            tooltip="Current wealth vs Today's FI corpus target.\nSource: gold.wealth_fire_analytics",
+            tooltip=(
+                "Current FIRE-base wealth as a share of the target financial-independence corpus.\n"
+                "Source: gold.wealth_fire_analytics"
+            ),
             breakups=(
                 OverviewBreakupItem(
                     label="Target FI", value=_as_float(fire.get("Target_FI_Today"))
@@ -825,12 +849,12 @@ class OverviewService:
 
         return (
             nw_card,
-            sav_card,
             port_card,
             fi_card,
             inc_card,
             exp_card,
             cf_card,
+            sav_card,
             dep_card,
             tax_card,
         )
@@ -891,7 +915,7 @@ class OverviewService:
 
         xirr_card = OverviewKPI(
             kpi_id="portfolio_xirr",
-            label="Portfolio XIRR & Alpha",
+            label="Portfolio Return & Alpha",
             value=xirr_period,
             format=MetricFormat.PERCENT,
             subtitle=(
@@ -908,7 +932,10 @@ class OverviewService:
             delta_format=MetricFormat.PERCENT,
             delta_label="Active",
             available=xirr_period is not None,
-            tooltip="Annualized money-weighted XIRR & active alpha vs benchmark.\nSource: gold.investment_by_portfolio",
+            tooltip=(
+                "Portfolio XIRR together with relative benchmark performance.\n"
+                "Source: gold.investment_by_portfolio"
+            ),
             breakups=tuple(xirr_breakups),
         )
 
@@ -916,7 +943,7 @@ class OverviewService:
         eff_holdings = _as_float(inv.get("Effective_Holdings_Count"))
         hhi_card = OverviewKPI(
             kpi_id="portfolio_hhi",
-            label="Concentration & LTCG",
+            label="Portfolio Concentration",
             value=hhi_val,
             format=MetricFormat.RATIO,
             subtitle=(
@@ -928,7 +955,10 @@ class OverviewService:
             as_of_date=port_as_of,
             drill_route="/investments",
             available=hhi_val is not None,
-            tooltip="Portfolio concentration (HHI) and LTCG maturity ladder.\nSource: gold.investment_by_portfolio",
+            tooltip=(
+                "Concentration profile with diversification and LTCG context.\n"
+                "Source: gold.investment_by_portfolio"
+            ),
             breakups=(
                 OverviewBreakupItem(
                     label="Top 5 Wt",
@@ -947,7 +977,7 @@ class OverviewService:
         liq_mos = _as_float(ef_lat.get("Liquidity_Ratio_Months"))
         liq_card = OverviewKPI(
             kpi_id="liquidity_runway",
-            label="Liquidity & Runway",
+            label="Liquidity Runway",
             value=liq_mos,
             format=MetricFormat.NUMBER,
             unit_suffix=" mos",
@@ -956,7 +986,10 @@ class OverviewService:
             as_of_date=eff_as_of,
             drill_route="/wealth",
             available=liq_mos is not None,
-            tooltip="Months of core expense funded by liquid market assets.\nSource: gold.cashflow_efficiency_analytics + budget_variance",
+            tooltip=(
+                "Liquid-asset coverage measured against ongoing core spending needs.\n"
+                "Source: gold.cashflow_efficiency_analytics + budget_variance"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Liquid Bal", value=_as_float(cs.get("liq_mkt"))),
                 OverviewBreakupItem(
@@ -976,7 +1009,7 @@ class OverviewService:
         pass_cov = _as_float(ef_lat.get("Passive_Income_Core_Expense_Coverage_Ratio"))
         pass_card = OverviewKPI(
             kpi_id="passive_coverage",
-            label="Passive / Core Cov.",
+            label="Passive Income Coverage",
             value=pass_cov,
             format=MetricFormat.PERCENT,
             subtitle="Passive income vs core household spend",
@@ -984,7 +1017,10 @@ class OverviewService:
             as_of_date=eff_as_of,
             drill_route="/household",
             available=pass_cov is not None,
-            tooltip="Share of core expenses funded by interest & dividends.\nSource: gold.cashflow_efficiency_analytics",
+            tooltip=(
+                "How much core spending is covered by passive income.\n"
+                "Source: gold.cashflow_efficiency_analytics"
+            ),
             breakups=(
                 OverviewBreakupItem(label="Interest", value=_as_float(ef_flow.get("int_inc"))),
                 OverviewBreakupItem(label="Dividends", value=_as_float(ef_flow.get("div_inc"))),
@@ -994,7 +1030,7 @@ class OverviewService:
         act_dep = _as_float(ef_lat.get("Active_Income_Dependency_Pct"))
         act_card = OverviewKPI(
             kpi_id="active_dependency",
-            label="Active Dependency",
+            label="Active Income Dependency",
             value=act_dep,
             format=MetricFormat.PERCENT,
             subtitle="Share of income from active work",
@@ -1002,7 +1038,10 @@ class OverviewService:
             as_of_date=eff_as_of,
             drill_route="/household",
             available=act_dep is not None,
-            tooltip="Active salary dependence vs inflation rate.\nSource: gold.cashflow_efficiency_analytics + core_monthly_fact",
+            tooltip=(
+                "Share of income still dependent on active earned income.\n"
+                "Source: gold.cashflow_efficiency_analytics + core_monthly_fact"
+            ),
             breakups=(
                 OverviewBreakupItem(
                     label="CPI YoY",
@@ -1045,14 +1084,17 @@ class OverviewService:
             ),
         )
 
+        cushion_card, origin_card, liq_mix_card = OverviewService._build_wealth_cards(bundle)
         return (
             xirr_card,
             hhi_card,
+            cushion_card,
             liq_card,
-            fx_card,
             pass_card,
             act_card,
-            *OverviewService._build_wealth_cards(bundle),
+            liq_mix_card,
+            fx_card,
+            origin_card,
         )
 
     @staticmethod
@@ -1074,7 +1116,7 @@ class OverviewService:
 
         cushion_card = OverviewKPI(
             kpi_id="book_vs_market",
-            label="Book vs Market Cushion",
+            label="Market Value Uplift",
             value=upl,
             format=MetricFormat.CURRENCY,
             subtitle=(
@@ -1128,7 +1170,7 @@ class OverviewService:
         )
         origin_card = OverviewKPI(
             kpi_id="wealth_origin",
-            label="Wealth Origin & ATH",
+            label="Wealth Origin & Peak",
             value=self_funded_pct,
             format=MetricFormat.PERCENT,
             subtitle="Tracked savings share of net worth vs true portfolio ATH",
@@ -1165,7 +1207,7 @@ class OverviewService:
         )
         liq_mix_card = OverviewKPI(
             kpi_id="liquid_illiquid_mix",
-            label="Liquid vs Illiquid",
+            label="Liquid vs Illiquid Wealth",
             value=liq_mkt,
             format=MetricFormat.CURRENCY,
             subtitle="Deployable liquid wealth vs locked-in assets",
