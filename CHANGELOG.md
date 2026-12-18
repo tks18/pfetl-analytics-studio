@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.5.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.3...1.5.4) (2026-12-18)
+
+
+### Docs 📃
+
+* add page / kpi reorganization docs ([25aa2fb](https://github.com/tks18/pfetl-analytics-studio/commit/25aa2fbe6b0b7295ba566e2eb8991c9db3b3119e))
+
+
+### Features 🔥
+
+* **explorer:** rename explorer tabs and reorder catalog charts ([3156459](https://github.com/tks18/pfetl-analytics-studio/commit/31564597069211cf1d3942d13ff25f1d06eb2a23))
+* **fire:** reorganize FIRE tabs, KPIs, sandbox, and charts ([b25f8ea](https://github.com/tks18/pfetl-analytics-studio/commit/b25f8ea6e07787aaf68f687460f0d0571a6e7b6e))
+* **household:** reorder and relabel household analytics KPIs ([ee5b2ff](https://github.com/tks18/pfetl-analytics-studio/commit/ee5b2ff805c6dd5ba635b9623de0213474911550))
+* **household:** reorganize household tabs, charts, and ledger labels ([1e5f0a9](https://github.com/tks18/pfetl-analytics-studio/commit/1e5f0a9091e7b8a0eb5a73069d2ce40f956d236e))
+* **investments:** reorder and relabel investment KPIs ([6aa4b67](https://github.com/tks18/pfetl-analytics-studio/commit/6aa4b67a7d0f0fe958e3c6c6588268001782afa4))
+* **investments:** reorganize investment tabs and 43 charts ([1a7a3b8](https://github.com/tks18/pfetl-analytics-studio/commit/1a7a3b86618de590f25eea7ab3613c1a2e16e08c))
+* **operations:** reorganize operations tabs, KPIs, and 17 charts ([548de78](https://github.com/tks18/pfetl-analytics-studio/commit/548de78436bce2db110cd91fce6ad1413bcdf266))
+* **overview:** reorder and relabel overview KPIs and charts ([6295cdc](https://github.com/tks18/pfetl-analytics-studio/commit/6295cdcb846635f587aa1f545588e90ad30238e2))
+* **reports:** add display_order sorting and rename gallery tabs ([a687816](https://github.com/tks18/pfetl-analytics-studio/commit/a6878165701a90db7d565134f6d0b780bf7fdcc1))
+* **reports:** reorder core, household, and wealth templates ([3088729](https://github.com/tks18/pfetl-analytics-studio/commit/30887295720bd33a6c883e0757f1f1e5dce97547))
+* **reports:** reorder investment, tax, fire, and ops templates ([ec89375](https://github.com/tks18/pfetl-analytics-studio/commit/ec89375080553322ef1f313cadfd3f502b23f5be))
+* **tax:** reorganize tax tabs, KPIs, and 22 charts ([e37784c](https://github.com/tks18/pfetl-analytics-studio/commit/e37784c8f22f96c4a0ce9326042db146a52e4440))
+* **wealth:** reorder and relabel wealth KPIs and charts ([34e129d](https://github.com/tks18/pfetl-analytics-studio/commit/34e129d6612f97f586f1af266e8322fec23ccda5))
+
+
+### Others 🔧
+
+* **planning:** remove page-reorganization planning docs ([47d871b](https://github.com/tks18/pfetl-analytics-studio/commit/47d871b54ba679fde0a979cf83ca96eca3d1601f))
+
 ### [1.5.3](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.2...1.5.3) (2026-12-16)
 
 
