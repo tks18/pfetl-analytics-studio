@@ -193,6 +193,7 @@ class ReportDefinition(BaseModel):
     blocks: tuple[ReportBlock, ...] = ()
     builtin: bool = False
     currency_mode: CurrencyMode = "base"
+    display_order: int = 100
 
 
 class ReportWarning(BaseModel):
