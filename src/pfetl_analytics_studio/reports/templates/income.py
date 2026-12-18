@@ -315,6 +315,7 @@ def _exec_income_transactions_table(ctx: ReportSourceContext, block_id: str) -> 
 INCOME_RESILIENCE_REVIEW_DEF = ReportDefinition(
     id="income_resilience_review",
     name="Income Resilience Review",
+    display_order=5,
     description=(
         "Rolling 12M income deck: active vs passive/dividend/interest mix, "
         "passive-to-core-expense coverage, active dependency, and bounded source drill."
@@ -340,24 +341,24 @@ INCOME_RESILIENCE_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="inc_kpis",
             source_id="income.kpis",
-            title="Income Resilience KPIs",
+            title="Income, Dependency & Resilience KPIs",
         ),
         PageBreakBlock(block_id="pb_inc_1"),
         ChartBlock(
             block_id="inc_trend_chart",
             source_id="income.active_vs_passive_trend_chart",
-            title="Active vs Passive Income & Trailing 3M Average",
+            title="Income Trend: Active vs Passive",
         ),
         PageBreakBlock(block_id="pb_inc_2"),
-        ChartBlock(
-            block_id="inc_cat_chart",
-            source_id="income.category_composition_chart",
-            title="Top 10 Income Streams",
-        ),
         ChartBlock(
             block_id="inc_cashflow_compare_chart",
             source_id="monthly.income_expense_cashflow_chart",
             title="Monthly Income vs Expense Coverage",
+        ),
+        ChartBlock(
+            block_id="inc_cat_chart",
+            source_id="income.category_composition_chart",
+            title="Largest Income Sources",
         ),
         PageBreakBlock(block_id="pb_inc_3"),
         TableBlock(

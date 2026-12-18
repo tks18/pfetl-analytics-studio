@@ -249,6 +249,7 @@ def _exec_fy_tax_position(ctx: ReportSourceContext, block_id: str) -> RenderedTa
 FINANCIAL_YEAR_REVIEW_DEF = ReportDefinition(
     id="financial_year_review",
     name="Financial Year Review",
+    display_order=2,
     description=(
         "FYTD / Selected FY executive deck: income & expense composition, cashflow statement, "
         "net worth attribution, portfolio results, and indicative FY tax summary."
@@ -274,24 +275,24 @@ FINANCIAL_YEAR_REVIEW_DEF = ReportDefinition(
         KPIGroupBlock(
             block_id="fy_kpis",
             source_id="fy.headline_kpis",
-            title="FY Headline Metrics",
+            title="Financial Year at a Glance",
         ),
         PageBreakBlock(block_id="pb_fy_1"),
-        ChartBlock(
-            block_id="fy_mix_chart",
-            source_id="fy.income_expense_mix_chart",
-            title="FY Income & Expense Category Mix",
-        ),
-        PageBreakBlock(block_id="pb_fy_2"),
-        ChartBlock(
-            block_id="fy_nw_trend",
-            source_id="overview.net_worth_trend",
-            title="FY Net Worth & Savings Flow",
-        ),
         ChartBlock(
             block_id="fy_cashflow_trend",
             source_id="monthly.income_expense_cashflow_chart",
             title="FY Monthly Income, Expense & Net Cashflow",
+        ),
+        PageBreakBlock(block_id="pb_fy_2"),
+        ChartBlock(
+            block_id="fy_mix_chart",
+            source_id="fy.income_expense_mix_chart",
+            title="Where FY Income Came From & Spending Went",
+        ),
+        ChartBlock(
+            block_id="fy_nw_trend",
+            source_id="overview.net_worth_trend",
+            title="How Net Worth Changed During the FY",
         ),
         ChartBlock(
             block_id="fy_alloc_donut",

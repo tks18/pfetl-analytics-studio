@@ -440,6 +440,7 @@ def _exec_expense_breakup_chart(ctx: ReportSourceContext, block_id: str) -> Rend
 MONTHLY_FINANCIAL_REVIEW_DEF = ReportDefinition(
     id="monthly_financial_review",
     name="Monthly Financial Review",
+    display_order=1,
     description=(
         "Executive monthly deck: Data Health, Net Worth Attribution, Cashflow & Budget, "
         "Portfolio Allocation, Indicative Tax, and FIRE Coverage."
@@ -463,45 +464,39 @@ MONTHLY_FINANCIAL_REVIEW_DEF = ReportDefinition(
             ),
         ),
         KPIGroupBlock(
-            block_id="monthly_health",
-            source_id="monthly.data_health_kpis",
-            title="Data Health & Freshness",
-        ),
-        PageBreakBlock(block_id="pb_monthly_1"),
-        KPIGroupBlock(
             block_id="monthly_headline_kpis",
             source_id="overview.kpis",
-            title="Headline Wealth, Cashflow & Portfolio KPIs",
+            title="Wealth Position, Cash Flow & FI Progress",
         ),
-        PageBreakBlock(block_id="pb_monthly_2"),
+        PageBreakBlock(block_id="pb_monthly_1"),
         ChartBlock(
             block_id="monthly_attribution_chart",
             source_id="monthly.attribution_waterfall",
-            title="Net Worth Attribution Bridge",
+            title="How Net Worth Changed This Month",
         ),
-        PageBreakBlock(block_id="pb_monthly_3"),
+        PageBreakBlock(block_id="pb_monthly_2"),
         ChartBlock(
             block_id="monthly_cashflow_chart",
             source_id="monthly.income_expense_cashflow_chart",
-            title="Income, Expense & Net Cashflow Trajectory",
+            title="Income, Spending & Net Cash Flow",
         ),
-        PageBreakBlock(block_id="pb_monthly_4"),
+        PageBreakBlock(block_id="pb_monthly_3"),
         TableBlock(
             block_id="monthly_budget_table",
             source_id="monthly.budget_cashflow_table",
             title="Budget Variance & Cashflow Reconciliation",
             max_rows=20,
         ),
-        PageBreakBlock(block_id="pb_monthly_5"),
+        PageBreakBlock(block_id="pb_monthly_4"),
         KPIGroupBlock(
             block_id="monthly_secondary_kpis",
             source_id="monthly.portfolio_tax_fire_kpis",
-            title="Portfolio, Indicative Tax & FIRE Summary",
+            title="Investing, Tax & FI Summary",
         ),
         ChartBlock(
             block_id="monthly_expense_breakup_chart",
             source_id="monthly.expense_breakup_chart",
-            title="Top Expense Categories",
+            title="Largest Spending Categories",
         ),
         ChartBlock(
             block_id="monthly_alloc_donut_chart",
@@ -523,6 +518,12 @@ MONTHLY_FINANCIAL_REVIEW_DEF = ReportDefinition(
             source_id="monthly.asset_class_mix_table",
             title="Asset Class Allocation & Performance",
             max_rows=20,
+        ),
+        PageBreakBlock(block_id="pb_monthly_5"),
+        KPIGroupBlock(
+            block_id="monthly_health",
+            source_id="monthly.data_health_kpis",
+            title="Data Readiness & Freshness",
         ),
     ),
 )
