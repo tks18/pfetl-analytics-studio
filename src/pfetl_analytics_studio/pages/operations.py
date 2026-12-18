@@ -74,10 +74,10 @@ def _has_running_loop() -> bool:
 
 
 _SUB_TABS: tuple[tuple[str, str, str], ...] = (
-    ("runs", "Runs & Sync Health", "history"),
-    ("sources", "Sources & Artifacts", "folder_copy"),
+    ("runs", "Runs & Warehouse", "history"),
+    ("sources", "Sources & Lineage", "folder_copy"),
     ("providers", "Providers & Failures", "cloud_sync"),
-    ("forensics", "Forensics & Evidence", "troubleshoot"),
+    ("forensics", "Forensics", "troubleshoot"),
 )
 
 
@@ -677,22 +677,22 @@ def _render_sources_tab(
 
             with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4 my-4"):
                 chart_panel(
-                    title="Registered Files by Category",
-                    subtitle="Top source categories in cp_file_registry",
+                    title="What Source Evidence Is Registered?",
+                    subtitle="Registered files by source category in cp_file_registry.",
                     figure=build_ops_source_categories_figure(src.category_counts),
                     source_caption="Source: cp_file_registry",
                 )
                 chart_panel(
-                    title="Source File Sync Status Mix",
-                    subtitle="SYNCED vs REMOVED / PENDING distribution",
+                    title="Which Sources Are Current, Removed or Pending?",
+                    subtitle="Source-file sync status across the active registry.",
                     figure=build_ops_source_freshness_timeline_figure(src.files),
                     source_caption="Source: cp_file_registry",
                 )
 
             if evs.events:
                 chart_panel(
-                    title="Artifact Lifecycle Events & Convergence",
-                    subtitle="Verbatim event_type × convergence_result across recent events",
+                    title="How Source Artifacts Changed & Converged",
+                    subtitle="Lifecycle event type versus convergence result across recent artifact events.",
                     figure=build_ops_artifact_events_figure(evs.events),
                     source_caption="Source: cp_artifact_run_events",
                 )
@@ -873,14 +873,14 @@ def _render_providers_tab(
             if prov.requests:
                 with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4 my-4"):
                     chart_panel(
-                        title="Provider Requests by Status",
-                        subtitle="CACHED vs SUCCESS vs FAILED across providers",
+                        title="How Provider Requests Were Resolved",
+                        subtitle="Cached, successful and failed requests across providers.",
                         figure=build_ops_provider_status_figure(prov.requests),
                         source_caption="Source: cp_external_provider_requests",
                     )
                     chart_panel(
-                        title="Provider Attempt Count Distribution",
-                        subtitle="0 attempts (cache hits) vs retry attempt counts",
+                        title="How Often the Network Was Actually Used",
+                        subtitle="Zero-attempt cache hits versus one or more provider retry attempts.",
                         figure=build_ops_provider_attempts_figure(prov.requests),
                         source_caption="Source: cp_external_provider_requests",
                     )
@@ -924,8 +924,8 @@ def _render_providers_tab(
 
             if fails.failures:
                 chart_panel(
-                    title="Run Failures by Domain & Stage",
-                    subtitle="Recorded exceptions grouped by failure_domain and stage",
+                    title="Where Failures Occurred",
+                    subtitle="Recorded failures grouped by failure domain and pipeline stage.",
                     figure=build_ops_failure_domains_figure(fails.failures),
                     source_caption="Source: cp_run_failures",
                 )
@@ -1231,30 +1231,30 @@ def _render_forensics_tab(
 
             with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4 my-4"):
                 chart_panel(
-                    title="Severity & Outcome Breakdown",
-                    subtitle="Normalized event counts by severity and outcome",
+                    title="Did Anything Fail or Degrade?",
+                    subtitle="Normalized event counts by severity and outcome.",
                     figure=build_ops_forensic_severity_figure(
                         summary.severity_counts, summary.outcome_counts
                     ),
                     source_caption="Source: cp_runs.execution_log",
                 )
                 chart_panel(
-                    title="Pipeline Stage Activity & Emitted Rows",
-                    subtitle="Event count (bars) and emitted context.rows (line)",
+                    title="Where Work Happened in the Pipeline",
+                    subtitle="Event activity and emitted rows by pipeline stage.",
                     figure=build_ops_forensic_stage_figure(
                         summary.stage_counts, summary.stage_rows
                     ),
                     source_caption="Source: cp_runs.execution_log",
                 )
                 chart_panel(
-                    title="Slowest Operations (Duration in Seconds)",
-                    subtitle="Only operations with emitted duration_ms converted to seconds (never synthesized)",
+                    title="Which Operations Took the Longest?",
+                    subtitle="Operations with emitted duration_ms, converted to seconds without synthesis.",
                     figure=build_ops_forensic_slowest_ops_figure(summary.slowest_operations),
                     source_caption="Source: cp_runs.execution_log",
                 )
                 chart_panel(
                     title="Worker, Provider & Cache Activity",
-                    subtitle="Emitted worker_id, provider, and cache_hit counters",
+                    subtitle="Observed worker_id, provider and cache_hit activity in forensic events.",
                     figure=build_ops_forensic_workers_figure(
                         summary.worker_counts,
                         summary.provider_counts,
@@ -1266,8 +1266,8 @@ def _render_forensics_tab(
             cache_gauge = build_ops_cache_hit_gauge_figure(summary.cache_hits, summary.cache_misses)
             if cache_gauge is not None:
                 chart_panel(
-                    title="Forensic Cache Hit Rate Gauge",
-                    subtitle="Observed cache efficiency against 80% target",
+                    title="Forensic Cache Efficiency",
+                    subtitle="Observed cache-hit rate compared with the existing 80% reference target.",
                     figure=cache_gauge,
                     source_caption="Source: cp_runs.execution_log",
                 )
@@ -1564,38 +1564,38 @@ def render_operations_page(  # pylint: disable=too-many-statements
 
                 with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4 my-4"):
                     chart_panel(
-                        title="Run Duration Trend (Seconds)",
-                        subtitle="Timestamp-derived runtime (finished_at - started_at)",
-                        figure=build_ops_duration_trend_figure(snap.runs),
-                        source_caption="Source: cp_runs",
-                    )
-                    chart_panel(
-                        title="Sync Outcomes per Run",
-                        subtitle="Actionable synced, healed, failed & deferred file counts",
-                        figure=build_ops_sync_outcomes_figure(snap.runs),
-                        source_caption="Source: cp_run_sync_summaries",
-                    )
-                    chart_panel(
-                        title="Run Status × Commit State",
-                        subtitle="Independent lifecycle status vs commit state matrix",
+                        title="Are Runs Completing Cleanly?",
+                        subtitle="Run lifecycle status compared with commit state.",
                         figure=build_ops_status_breakdown_figure(snap.runs),
                         source_caption="Source: cp_runs",
                     )
                     chart_panel(
-                        title="Core Application Version Mix",
-                        subtitle="Distribution of historical runs by PFETL Core version",
+                        title="How Run Time Is Changing",
+                        subtitle="Observed runtime from finished_at minus started_at.",
+                        figure=build_ops_duration_trend_figure(snap.runs),
+                        source_caption="Source: cp_runs",
+                    )
+                    chart_panel(
+                        title="What Happened During Each Sync?",
+                        subtitle="Synced, healed, failed and deferred actionable file counts per run.",
+                        figure=build_ops_sync_outcomes_figure(snap.runs),
+                        source_caption="Source: cp_run_sync_summaries",
+                    )
+                    chart_panel(
+                        title="Which Core Versions Produced the Run History?",
+                        subtitle="Historical run distribution by PFETL Core application version.",
                         figure=build_ops_version_timeline_figure(snap.runs),
                         source_caption="Source: cp_runs",
                     )
                     chart_panel(
-                        title="Warehouse Data Contracts by Layer",
-                        subtitle="Full-replace vs incremental contracts across Bronze/Silver/Gold",
+                        title="Warehouse Contracts by Layer",
+                        subtitle="Full-replace and incremental contracts across Bronze, Silver and Gold.",
                         figure=build_ops_layer_contracts_figure(warehouse.layers),
                         source_caption="Source: meta.m_Data_Contracts",
                     )
                     chart_panel(
-                        title="Top Warehouse Tables by Row Count",
-                        subtitle="Diagnostic row counts across Silver & Gold schemas",
+                        title="Largest Warehouse Tables",
+                        subtitle="Diagnostic row counts across the most populated Silver and Gold tables.",
                         figure=build_ops_table_row_counts_figure(warehouse.tables),
                         source_caption="Source: meta.m_Table_Row_Counts",
                     )
