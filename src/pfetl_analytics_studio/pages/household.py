@@ -427,73 +427,73 @@ def _render_income_body(context: AppContext, snapshot: HouseholdIncomeSnapshot) 
         )
         return
 
-    ui.label("Income Composition, Gross vs Deductions & Taxability").classes(
+    ui.label("What Came In & How It Was Earned").classes(
         "text-xs font-semibold uppercase tracking-wider"
     ).style(f"color: {StudioColor.DIM}")
     _render_income_kpi_grid(snapshot.primary_kpis, snapshot.currency_id, compact=False)
 
-    ui.label("Resilience, Concentration & Cash Realization").classes(
+    ui.label("How Resilient & Diversified the Income Base Is").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     _render_income_kpi_grid(snapshot.secondary_kpis, snapshot.currency_id, compact=True)
 
-    ui.label("Income Trends, Composition & Receiving Accounts").classes(
+    ui.label("Income Story: Trend → Composition → Resilience → Destination").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            "Monthly Income & Trailing 3M Trend",
-            f"Cash vs Non-Cash Income with 3M Avg & Budget Target ({snapshot.chart_window_label})",
+            "Income Trend & Budget Pace",
+            f"Monthly cash and non-cash income with trailing 3M average and budget target ({snapshot.chart_window_label}).",
             build_income_trend_figure(snapshot.monthly_series, currency_id=snapshot.currency_id),
             source_caption="Source: gold.cashflow_efficiency_analytics + forecast_budget_variance",
         )
         chart_panel(
-            "Active vs Passive vs Non-Cash Flow",
-            f"Income classification mix & Active Dependency % ({snapshot.chart_window_label})",
+            "Year-to-Date Income Progress",
+            "Cumulative fiscal-year income trajectory through the selected period.",
+            build_income_ytd_figure(snapshot.monthly_series, currency_id=snapshot.currency_id),
+            source_caption="Source: gold.cashflow_income_breakdown (Cumulative_YTD_Income)",
+        )
+        chart_panel(
+            "How Income Is Composed",
+            f"Active, passive and non-cash income mix with active-dependency context ({snapshot.chart_window_label}).",
             build_income_composition_figure(
                 snapshot.monthly_series, currency_id=snapshot.currency_id
             ),
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
-            "Category Breakdown & Salary Deductions",
-            f"Top positive inflows and negative salary deductions ({snapshot.period_label})",
-            build_income_category_bars_figure(
-                snapshot.category_rows, currency_id=snapshot.currency_id
-            ),
-            source_caption="Source: gold.cashflow_income_breakdown + silver.dim_income_subcategory",
-        )
-        chart_panel(
-            "Cumulative YTD Income Trajectory",
-            f"Fiscal year-to-date cumulative income ({snapshot.chart_window_label})",
-            build_income_ytd_figure(snapshot.monthly_series, currency_id=snapshot.currency_id),
-            source_caption="Source: gold.cashflow_income_breakdown (Cumulative_YTD_Income)",
-        )
-        chart_panel(
-            "Passive Income Engine",
-            f"Monthly Dividends vs Interest & Core Expense Coverage % ({snapshot.chart_window_label})",
+            "Passive Income vs Core Spending",
+            f"Dividends and interest compared with core-expense coverage ({snapshot.chart_window_label}).",
             build_passive_income_engine_figure(
                 snapshot.monthly_series, currency_id=snapshot.currency_id
             ),
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
-            "Income Hierarchy Sunburst",
-            f"Active vs Passive vs Non-Cash → Group → Category ({snapshot.period_label})",
+            "Passive Income Resilience",
+            f"Passive-income share against the 25% resilience milestone ({snapshot.chart_window_label}).",
+            build_income_passive_gauge_figure(snapshot.monthly_series),
+            source_caption="Source: gold.cashflow_efficiency_analytics",
+        )
+        chart_panel(
+            "Largest Income Sources & Deductions",
+            f"Top positive inflows alongside salary and other negative deductions ({snapshot.period_label}).",
+            build_income_category_bars_figure(
+                snapshot.category_rows, currency_id=snapshot.currency_id
+            ),
+            source_caption="Source: gold.cashflow_income_breakdown + silver.dim_income_subcategory",
+        )
+        chart_panel(
+            "Income Source Hierarchy",
+            f"Active vs Passive vs Non-Cash → Group → Category for {snapshot.period_label}.",
             build_income_sunburst_figure(snapshot.category_rows, currency_id=snapshot.currency_id),
             source_caption="Source: gold.cashflow_income_breakdown",
         )
         chart_panel(
-            "Receiving Account Mix",
-            f"Silver income inflows by receiving bank/wallet/EPF account ({snapshot.period_label})",
+            "Where Income Lands",
+            f"Receiving accounts for Silver income inflows across {snapshot.period_label}.",
             build_income_account_mix_figure(snapshot.account_mix, currency_id=snapshot.currency_id),
             source_caption="Source: silver.fact_income_transactions + silver.dim_asset_subcategory",
-        )
-        chart_panel(
-            "Passive Income Milestone Gauge",
-            f"Passive income share against 25% financial resilience target ({snapshot.chart_window_label})",
-            build_income_passive_gauge_figure(snapshot.monthly_series),
-            source_caption="Source: gold.cashflow_efficiency_analytics",
         )
 
     _render_income_drill_section(context, snapshot)
@@ -603,76 +603,76 @@ def _render_expense_body(context: AppContext, snapshot: HouseholdExpenseSnapshot
             if refresh_fn is not None:
                 refresh_fn()
 
-    ui.label("Expense Composition, Core vs Non-Core & Real Inflation-Adjusted Spend").classes(
+    ui.label("What Was Spent & What Was Essential").classes(
         "text-xs font-semibold uppercase tracking-wider"
     ).style(f"color: {StudioColor.DIM}")
     _render_income_kpi_grid(snapshot.primary_kpis, cid, compact=False)
 
-    ui.label("Burn Rate, Spend Concentration & Funding Sources").classes(
+    ui.label("How Sustainable & Concentrated the Spending Pattern Is").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     _render_income_kpi_grid(snapshot.secondary_kpis, cid, compact=True)
 
-    ui.label("Expense Trends, Real Core Growth & Amortization Split").classes(
+    ui.label("Spending Story: Trend → Structure → Concentration → Funding").classes(
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     with ui.element("div").classes("studio-chart-grid"):
         chart_panel(
-            "Core vs Non-Core & Trailing 3M Trend",
-            f"Monthly Core vs Non-Core stacked spend with 3M rolling average ({snapshot.chart_window_label})",
+            "Core vs Lifestyle Spending Trend",
+            f"Monthly core and non-core spend with trailing 3M average ({snapshot.chart_window_label}).",
             build_expense_core_trend_figure(snapshot.monthly_series, currency_id=cid),
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
-            "Nominal vs Inflation-Adjusted Core Spend",
-            f"Canonical real core expense & Real Core Growth % ({snapshot.chart_window_label})",
+            "Is Core Spending Really Growing?",
+            f"Nominal core spending versus inflation-adjusted core spending and real growth ({snapshot.chart_window_label}).",
             build_expense_real_vs_nominal_figure(snapshot.monthly_series, currency_id=cid),
             source_caption="Source: gold.core_monthly_fact",
         )
         chart_panel(
-            "Cash Outflows vs Non-Cash Amortizations",
-            f"Bank/card cash spend vs asset amortizations & depreciations ({snapshot.chart_window_label})",
+            "Core Spending Share vs Guideline",
+            f"Core versus non-core spending against the 60% structural guideline ({snapshot.chart_window_label}).",
+            build_expense_core_gauge_figure(snapshot.monthly_series),
+            source_caption="Source: gold.cashflow_efficiency_analytics",
+        )
+        chart_panel(
+            "Cash Outflow vs Non-Cash Expense",
+            f"Bank/card cash spending compared with amortization and depreciation ({snapshot.chart_window_label}).",
             build_expense_cash_vs_noncash_figure(snapshot.monthly_series, currency_id=cid),
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
-            "Lifestyle Spend Sunburst (Core / Fixed / Group)",
-            f"Core vs Non-Core → Fixed vs Variable → Category Group ({snapshot.period_label})",
-            build_expense_sunburst_figure(snapshot.category_rows, currency_id=cid),
-            source_caption="Source: gold.cashflow_expense_breakdown",
-        )
-        chart_panel(
-            "Expense Group Hierarchy (Treemap)",
-            f"Expense Group → Category composition ({snapshot.period_label})",
-            build_expense_treemap_figure(snapshot.category_rows, currency_id=cid),
-            source_caption="Source: gold.cashflow_expense_breakdown",
-        )
-        chart_panel(
-            "Top Expense Categories (Click to Drill)",
-            f"Core vs Non-Core category ranking ({snapshot.period_label})",
+            "Largest Spending Categories",
+            f"Core and lifestyle categories ranked by spend for {snapshot.period_label}; click to drill.",
             build_expense_category_bars_figure(snapshot.category_rows, currency_id=cid),
             source_caption="Source: gold.cashflow_expense_breakdown",
             on_point_click=_on_category_bar_click,
         )
         chart_panel(
-            "Payment & Funding Account Mix",
-            f"Silver expense outflows by bank, credit card, or amortization pool ({snapshot.period_label})",
-            build_expense_account_mix_figure(snapshot.account_mix, currency_id=cid),
-            source_caption="Source: silver.fact_expense_transactions + silver.dim_asset_subcategory",
+            "Where Spending Is Concentrated",
+            f"Expense Group → Category hierarchy for {snapshot.period_label}.",
+            build_expense_treemap_figure(snapshot.category_rows, currency_id=cid),
+            source_caption="Source: gold.cashflow_expense_breakdown",
         )
         chart_panel(
-            "Core Essentials Budget Share Gauge",
-            f"Core vs Non-Core spend share against 60% structural guideline ({snapshot.chart_window_label})",
-            build_expense_core_gauge_figure(snapshot.monthly_series),
-            source_caption="Source: gold.cashflow_efficiency_analytics",
+            "How Spending Is Structured",
+            f"Core vs Lifestyle → Fixed vs Variable → Category Group for {snapshot.period_label}.",
+            build_expense_sunburst_figure(snapshot.category_rows, currency_id=cid),
+            source_caption="Source: gold.cashflow_expense_breakdown",
+        )
+        chart_panel(
+            "When Spending Spikes",
+            f"Monthly spend intensity across the largest expense groups ({snapshot.chart_window_label}).",
+            build_expense_heatmap_figure(snapshot.heatmap, currency_id=cid),
+            source_caption="Source: gold.cashflow_expense_breakdown",
+            interaction_mode="analytical",
         )
 
     chart_panel(
-        "Spend Intensity Heatmap (Month × Expense Group)",
-        f"Monthly spend pattern across top expense groups ({snapshot.chart_window_label})",
-        build_expense_heatmap_figure(snapshot.heatmap, currency_id=cid),
-        source_caption="Source: gold.cashflow_expense_breakdown",
-        interaction_mode="analytical",
+        "How Spending Is Funded",
+        f"Expense outflows by bank, credit card or amortization pool for {snapshot.period_label}.",
+        build_expense_account_mix_figure(snapshot.account_mix, currency_id=cid),
+        source_caption="Source: silver.fact_expense_transactions + silver.dim_asset_subcategory",
     )
 
     ui.label("Expense Categories & Interactive Transaction Drill").classes(
@@ -1048,21 +1048,21 @@ def _render_budget_cashflow_body(
 
     all_kpis: tuple[OverviewKPI, ...] = (*budget_snap.kpis, *cashflow_snap.kpis)
     if all_kpis:
-        ui.label("BUDGET TARGETS, RUNWAY & CASHFLOW RECONCILIATION").classes(
-            "text-xs font-semibold tracking-wider pt-1"
+        ui.label("Plan → Actual → Cash Movement → Runway").classes(
+            "text-xs font-semibold uppercase tracking-wider pt-1"
         ).style(f"color: {StudioColor.DIM}")
         _render_income_kpi_grid(all_kpis, cid)
 
     with ui.grid(columns=1).classes("lg:grid-cols-2 w-full gap-4"):
         chart_panel(
-            title="Budget Target vs Actual (Period)",
-            subtitle="Canonical Gold targets vs actual Income, Core, Non-Core, and Investments",
+            title="Plan vs Actual: Where the Month Landed",
+            subtitle="Income, core spend, lifestyle spend and investing compared with canonical targets.",
             figure=build_budget_target_vs_actual_figure(budget_snap),
             source_caption="Source: gold.forecast_budget_variance",
         )
         chart_panel(
-            title="Cashflow Statement Bridge",
-            subtitle="Opening Cash → Operating / Investing / Financing / Transfers → Closing Cash",
+            title="How Cash Moved From Open to Close",
+            subtitle="Opening cash → Operating → Investing → Financing → Transfers → Closing cash.",
             figure=build_cashflow_waterfall_figure(cashflow_snap),
             source_caption="Source: gold.cashflow_activity_summary",
         )
@@ -1201,25 +1201,28 @@ def _render_budget_cashflow_body(
                     sel.set_value(key)
                 _transfer_table_body.refresh()
 
+    ui.label("How the Budget Behaved Over Time").classes(
+        "text-xs font-semibold uppercase tracking-wider mt-2"
+    ).style(f"color: {StudioColor.DIM}")
     sankey_fig = build_budget_flow_sankey_figure(budget_snap)
     if sankey_fig:
         chart_panel(
-            title="Income → Budget Allocation Sankey",
-            subtitle=f"How {budget_snap.period_label} income flows into Core, Non-Core, Investments & Surplus",
+            title="How Income Was Allocated",
+            subtitle=f"Income flowing into Core Spending, Lifestyle Spending, Investments and Surplus for {budget_snap.period_label}.",
             figure=sankey_fig,
             source_caption="Source: gold.forecast_budget_variance",
         )
 
     with ui.grid(columns=1).classes("lg:grid-cols-2 w-full gap-4"):
         chart_panel(
-            title="Monthly Budget Allocation & Target Trend",
-            subtitle="Core, Non-Core, and Investment actuals vs rule target lines",
+            title="Budget Discipline Over Time",
+            subtitle="Monthly Core, Lifestyle and Investment actuals against rule-based targets.",
             figure=build_budget_allocation_trend_figure(budget_snap.monthly_series, cid),
             source_caption="Source: gold.forecast_budget_variance",
         )
         chart_panel(
-            title="Cashflow Activity Breakdown (Click Bar to Drill)",
-            subtitle="Operating, Investing, Financing & Internal Transfers (transfers excluded from P&L)",
+            title="Operating, Investing & Financing Activity",
+            subtitle="Cashflow activity by type, with internal transfers separated from P&L.",
             figure=build_cashflow_activity_trend_figure(cashflow_snap.monthly_series, cid),
             source_caption="Source: gold.cashflow_activity_summary",
             on_point_click=_on_activity_click,
@@ -1227,14 +1230,14 @@ def _render_budget_cashflow_body(
 
     with ui.grid(columns=1).classes("lg:grid-cols-2 w-full gap-4"):
         chart_panel(
-            title="Emergency Fund Reserve & Runway",
-            subtitle="Liquid reserve vs target and months of core expense coverage",
+            title="Emergency Reserve & Runway",
+            subtitle="Liquid reserve compared with target and months of core-expense coverage.",
             figure=build_emergency_runway_figure(budget_snap.monthly_series, cid),
             source_caption="Source: gold.forecast_budget_variance",
         )
         chart_panel(
-            title="Monthly Budget & Cashflow Health Matrix",
-            subtitle="Overspend, underfunded investment, income volatility, and reconciliation flags",
+            title="Budget & Cash Flow Health by Month",
+            subtitle="Overspend, underfunded investing, income volatility and reconciliation flags over time.",
             figure=build_budget_health_heatmap_figure(
                 budget_snap.monthly_series, cashflow_snap.monthly_series
             ),
@@ -1424,10 +1427,10 @@ def render_household_page(
         rendered_tabs: set[str] = set()
 
         with ui.tabs().classes("w-full studio-subtabs") as tabs:
-            tab_income = ui.tab("income", label="Income", icon="payments")
-            tab_expense = ui.tab("expense", label="Expense", icon="receipt")
-            tab_budget = ui.tab("budget", label="Budget & Cashflow", icon="track_changes")
-            tab_tx = ui.tab("transactions", label="Transactions", icon="list_alt")
+            tab_income = ui.tab("income", label="Income & Resilience", icon="payments")
+            tab_expense = ui.tab("expense", label="Spending & Lifestyle", icon="receipt")
+            tab_budget = ui.tab("budget", label="Budget & Cash Flow", icon="track_changes")
+            tab_tx = ui.tab("transactions", label="Transaction Ledger", icon="list_alt")
 
         tab_by_key = {
             "income": tab_income,
