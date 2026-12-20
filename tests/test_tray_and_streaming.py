@@ -247,3 +247,35 @@ def test_cli_parse_config_recognizes_tray_and_cli_flags(flag: str) -> None:
     cfg, is_cli = _parse_config([flag])
     assert is_cli is (flag == "--cli")
     assert cfg.host == "127.0.0.1"
+
+
+def test_windows_job_object_kills_child_on_close() -> None:
+    """Closing the tray's Windows Job Object immediately terminates assigned child processes."""
+    import subprocess
+    import sys
+
+    from pfetl_analytics_studio.tray import (
+        _assign_process_to_job,  # pyright: ignore[reportPrivateUsage]
+        _close_job_handle,  # pyright: ignore[reportPrivateUsage]
+        _create_kill_on_close_job,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    if sys.platform != "win32":
+        pytest.skip("Windows Job Object test only applies on win32")
+
+    job = _create_kill_on_close_job()
+    assert job is not None
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        assert _assign_process_to_job(job, proc) is True
+        assert proc.poll() is None
+        _close_job_handle(job)
+        job = None
+        proc.wait(timeout=5.0)
+        assert proc.returncode is not None
+    finally:
+        if job is not None:
+            _close_job_handle(job)
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=2.0)

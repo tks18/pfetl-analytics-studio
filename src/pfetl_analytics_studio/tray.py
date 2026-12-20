@@ -34,6 +34,115 @@ from pfetl_analytics_studio.server import (
 
 _MUTEX_NAME = "Local\\PFETLAnalyticsStudioTray"
 _ERROR_ALREADY_EXISTS = 183
+_JOB_OBJECT_EXTENDED_LIMIT_INFO_CLASS = 9
+_JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+
+
+class _IoCounters(ctypes.Structure):
+    _fields_ = [
+        ("ReadOperationCount", ctypes.c_uint64),
+        ("WriteOperationCount", ctypes.c_uint64),
+        ("OtherOperationCount", ctypes.c_uint64),
+        ("ReadTransferCount", ctypes.c_uint64),
+        ("WriteTransferCount", ctypes.c_uint64),
+        ("OtherTransferCount", ctypes.c_uint64),
+    ]
+
+
+class _JobObjectBasicLimitInfo(ctypes.Structure):
+    _fields_ = [
+        ("PerProcessUserTimeLimit", ctypes.c_int64),
+        ("PerJobUserTimeLimit", ctypes.c_int64),
+        ("LimitFlags", ctypes.c_uint32),
+        ("MinimumWorkingSetSize", ctypes.c_size_t),
+        ("MaximumWorkingSetSize", ctypes.c_size_t),
+        ("ActiveProcessLimit", ctypes.c_uint32),
+        ("Affinity", ctypes.c_size_t),
+        ("PriorityClass", ctypes.c_uint32),
+        ("SchedulingClass", ctypes.c_uint32),
+    ]
+
+
+class _JobObjectExtendedLimitInfo(ctypes.Structure):
+    _fields_ = [
+        ("BasicLimitInformation", _JobObjectBasicLimitInfo),
+        ("IoInfo", _IoCounters),
+        ("ProcessMemoryLimit", ctypes.c_size_t),
+        ("JobMemoryLimit", ctypes.c_size_t),
+        ("PeakProcessMemoryUsed", ctypes.c_size_t),
+        ("PeakJobMemoryUsed", ctypes.c_size_t),
+    ]
+
+
+def _create_kill_on_close_job() -> int | None:
+    """Create a Windows Job Object configured to kill assigned processes when closed."""
+    if sys.platform != "win32":
+        return None
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+    kernel32.CreateJobObjectW.restype = ctypes.c_void_p
+    kernel32.SetInformationJobObject.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+    ]
+    kernel32.SetInformationJobObject.restype = ctypes.c_int
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel32.CloseHandle.restype = ctypes.c_int
+
+    job = kernel32.CreateJobObjectW(None, None)
+    if not job:
+        append_startup_log(f"tray CreateJobObjectW failed err={ctypes.get_last_error()}")
+        return None
+
+    info = _JobObjectExtendedLimitInfo()
+    info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    ok = kernel32.SetInformationJobObject(
+        job,
+        _JOB_OBJECT_EXTENDED_LIMIT_INFO_CLASS,
+        ctypes.byref(info),
+        ctypes.sizeof(info),
+    )
+    if not ok:
+        err = ctypes.get_last_error()
+        kernel32.CloseHandle(job)
+        append_startup_log(f"tray SetInformationJobObject failed err={err}")
+        return None
+    return int(job)
+
+
+def _assign_process_to_job(job_handle: int | None, proc: subprocess.Popen[bytes]) -> bool:
+    """Attach a spawned child server process to a kill-on-close Windows Job Object."""
+    if sys.platform != "win32" or job_handle is None:
+        return False
+    proc_handle = getattr(proc, "_handle", None)
+    if proc_handle is None:
+        return False
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    kernel32.AssignProcessToJobObject.restype = ctypes.c_int
+    ok = bool(
+        kernel32.AssignProcessToJobObject(
+            ctypes.c_void_p(job_handle), ctypes.c_void_p(int(proc_handle))
+        )
+    )
+    if not ok:
+        append_startup_log(f"tray AssignProcessToJobObject failed err={ctypes.get_last_error()}")
+    return ok
+
+
+def _close_job_handle(job_handle: int | None) -> None:
+    """Close a previously created Windows Job Object handle."""
+    if sys.platform != "win32" or job_handle is None:
+        return
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+        kernel32.CloseHandle.restype = ctypes.c_int
+        kernel32.CloseHandle(ctypes.c_void_p(job_handle))
+    except OSError:
+        pass
 
 
 def studio_data_dir() -> Path:
@@ -109,6 +218,7 @@ class StudioTrayController:
     config: StudioServerConfig = field(default_factory=StudioServerConfig)
     runtime_file: Path = field(default_factory=default_runtime_file)
     _process: subprocess.Popen[bytes] | None = field(default=None, init=False, repr=False)
+    _job_handle: int | None = field(default=None, init=False, repr=False)
     _adopted_pid: int | None = field(default=None, init=False, repr=False)
     _live_host: str = field(default="127.0.0.1", init=False)
     _live_port: int | None = field(default=None, init=False)
@@ -229,6 +339,13 @@ class StudioTrayController:
             )
             proc = self._process
             self._adopted_pid = proc.pid
+            _close_job_handle(self._job_handle)
+            job_handle = _create_kill_on_close_job()
+            if job_handle is not None and _assign_process_to_job(job_handle, proc):
+                self._job_handle = job_handle
+            else:
+                _close_job_handle(job_handle)
+                self._job_handle = None
 
         deadline = time.monotonic() + timeout_seconds
         while time.monotonic() < deadline:
@@ -274,8 +391,10 @@ class StudioTrayController:
         """Stop the managed or adopted Studio server cleanly."""
         with self._lock:
             proc = self._process
+            job_handle = self._job_handle
             pid = self._adopted_pid
             self._process = None
+            self._job_handle = None
             self._adopted_pid = None
             self._live_port = None
 
@@ -292,6 +411,7 @@ class StudioTrayController:
             except OSError:
                 pass
 
+        _close_job_handle(job_handle)
         remove_runtime_metadata(self.runtime_file)
         append_startup_log("tray stopped server")
         self._refresh_menu()
