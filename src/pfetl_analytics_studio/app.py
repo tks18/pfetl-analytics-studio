@@ -693,9 +693,18 @@ def render_navigation_drawer(active_route_id: str, ctx: AppContext) -> ui.left_d
                 ui.label(f"ID: {ctx.profile.profile_id}").classes(
                     "studio-drawer-hide text-xs font-mono px-1 truncate"
                 ).style(f"color: {StudioColor.DIM}")
+            with ui.row().classes("studio-drawer-hide items-center gap-1 w-full px-1 no-wrap"):
+                ui.label("Built by").classes("text-[11px] shrink-0").style(
+                    f"color: {StudioColor.DIM}"
+                )
+                ui.link(
+                    "shan.tk · Sudharshan TK ↗", "https://github.com/tks18", new_tab=True
+                ).classes("text-[11px] font-medium no-underline hover:underline truncate").style(
+                    f"color: {StudioColor.MUTED}"
+                )
             with ui.row().classes("studio-drawer-mini-only w-full justify-center py-1"):
                 ui.icon("verified_user", size="18px").style(f"color: {StudioColor.SUCCESS}")
-                ui.tooltip(f"READ-ONLY • v{__version__}").props(
+                ui.tooltip(f"READ-ONLY • v{__version__} • shan.tk (Sudharshan TK)").props(
                     "anchor='center right' self='center left' :delay=200"
                 )
 
