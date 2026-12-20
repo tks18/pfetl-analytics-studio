@@ -224,8 +224,8 @@ def _render_trajectory_tab(snap: FireSummarySnapshot) -> None:
             source_caption="Source: gold.wealth_fire_analytics",
         )
         chart_panel(
-            title="Current Wealth vs FI Milestone Targets",
-            subtitle="FIRE-base wealth compared with Lean, Coast and full FI targets.",
+            title="Which FI Milestone Is Current Wealth Between?",
+            subtitle="Latest FIRE-base corpus marker against Lean FI, Coast FI and Full Target FI bars.",
             figure=build_fire_corpus_targets_figure(pts, currency_id=snap.currency_id),
             source_caption="Source: gold.wealth_fire_analytics",
         )

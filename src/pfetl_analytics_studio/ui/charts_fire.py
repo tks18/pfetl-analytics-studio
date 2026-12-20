@@ -128,61 +128,101 @@ def build_fire_milestones_gauge_figure(
 def build_fire_corpus_targets_figure(
     points: Sequence[_FirePointLike], *, currency_id: str = "INR_INR"
 ) -> dict[str, Any]:
-    """Plot Target FI, Coast FI, Lean FI, and implied current corpus over time."""
+    """Build horizontal milestone/bullet progression comparing Current Corpus vs FI targets."""
     if not points:
-        return {"data": [], "layout": studio_plotly_layout(height=340, x_axis_type="category")}
-    xs = _months(points)
-    tgt = [p.target_fi_today for p in points]
-    coast = [p.coast_fi_today for p in points]
-    lean = [p.lean_fi_today for p in points]
-    implied_nw = [max(p.target_fi_today - p.fi_gap, 0.0) for p in points]
-    y_t = currency_ticks(implied_nw + tgt, currency_id, include_zero=True)
+        return {"data": [], "layout": studio_plotly_layout(height=340, x_axis_type="linear")}
+    latest = points[-1]
+    current_corpus = max(float(latest.target_fi_today) - float(latest.fi_gap), 0.0)
+    lean = float(latest.lean_fi_today)
+    coast = float(latest.coast_fi_today)
+    target = float(latest.target_fi_today)
+
+    milestones = [
+        ("Full Target FI", target, CHART_ROLE_COLORS[ChartColorRole.TARGET]),
+        ("Coast FI", coast, StudioColor.ACC_HOV.value),
+        ("Lean FI", lean, StudioColor.RECOVERY.value),
+    ]
+    # Reverse so Lean FI -> Coast FI -> Full Target FI reads bottom-to-top or ascending by size
+    milestones.sort(key=lambda item: item[1])
+    labels = [m[0] for m in milestones]
+    vals = [m[1] for m in milestones]
+    colors = [m[2] for m in milestones]
+    all_vals = [0.0, current_corpus, *vals]
+    x_max = max(all_vals, default=1.0) or 1.0
+    text_labels = [
+        (
+            f" {format_currency(v, currency_id, compact=True)}"
+            f" ({(current_corpus / v) * 100.0:.0f}%)"
+            if v > 0
+            else f" {format_currency(v, currency_id, compact=True)}"
+        )
+        for v in vals
+    ]
+    layout = studio_plotly_layout(
+        height=340,
+        horizontal_bars=True,
+        x_currency_ticks=currency_ticks(all_vals, currency_id, include_zero=True),
+    )
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
+    layout["xaxis"]["range"] = [0.0, x_max * 1.24]
+    layout["margin"]["r"] = 90
+    layout["shapes"] = [
+        {
+            "type": "line",
+            "x0": current_corpus,
+            "x1": current_corpus,
+            "y0": -0.5,
+            "y1": len(labels) - 0.5,
+            "line": {"color": StudioColor.SUCCESS.value, "width": 2.6, "dash": "dash"},
+        }
+    ]
+    layout["annotations"] = [
+        {
+            "x": current_corpus,
+            "y": len(labels) - 0.45,
+            "xref": "x",
+            "yref": "y",
+            "text": f"Current: {format_currency(current_corpus, currency_id, compact=True)}",
+            "showarrow": False,
+            "yanchor": "bottom",
+            "font": {"size": 11, "color": StudioColor.SUCCESS.value},
+        }
+    ]
     return {
         "data": [
             {
-                "type": "scatter",
-                "x": xs,
-                "y": tgt,
-                "name": "Target FI Today",
-                "mode": "lines",
-                "customdata": _fmt_curr_list(tgt, currency_id),
-                "hovertemplate": "Target FI Today: <b>%{customdata}</b><extra></extra>",
-                "line": {"color": CHART_ROLE_COLORS[ChartColorRole.TARGET], "width": 2.4},
+                "type": "bar",
+                "orientation": "h",
+                "name": "FI Milestone Target",
+                "y": labels,
+                "x": vals,
+                "text": text_labels,
+                "textposition": "outside",
+                "textfont": {"size": 10, "color": "#CBD5E1"},
+                "cliponaxis": False,
+                "marker": {"color": colors, "opacity": 0.45},
+                "customdata": _fmt_curr_list(vals, currency_id),
+                "hovertemplate": "<b>%{y}</b>: %{customdata}<extra></extra>",
             },
             {
                 "type": "scatter",
-                "x": xs,
-                "y": coast,
-                "name": "Coast FI Today",
-                "mode": "lines",
-                "customdata": _fmt_curr_list(coast, currency_id),
-                "hovertemplate": "Coast FI Today: <b>%{customdata}</b><extra></extra>",
-                "line": {"color": StudioColor.ACC_HOV.value, "width": 2.0, "dash": "dot"},
-            },
-            {
-                "type": "scatter",
-                "x": xs,
-                "y": lean,
-                "name": "Lean FI Today",
-                "mode": "lines",
-                "customdata": _fmt_curr_list(lean, currency_id),
-                "hovertemplate": "Lean FI Today: <b>%{customdata}</b><extra></extra>",
-                "line": {"color": StudioColor.RECOVERY.value, "width": 2.0, "dash": "dash"},
-            },
-            {
-                "type": "scatter",
-                "x": xs,
-                "y": implied_nw,
-                "name": "Current Wealth (FIRE Base)",
-                "mode": "lines",
-                "fill": "tozeroy",
-                "fillcolor": "rgba(16, 185, 129, 0.14)",
-                "customdata": _fmt_curr_list(implied_nw, currency_id),
-                "hovertemplate": "Current Wealth: <b>%{customdata}</b><extra></extra>",
-                "line": {"color": StudioColor.SUCCESS.value, "width": 2.4},
+                "mode": "markers",
+                "name": "Current Corpus",
+                "x": [current_corpus] * len(labels),
+                "y": labels,
+                "marker": {
+                    "color": StudioColor.SUCCESS.value,
+                    "size": 12,
+                    "symbol": "diamond",
+                    "line": {"color": "#0F172A", "width": 1.2},
+                },
+                "customdata": [format_currency(current_corpus, currency_id, compact=True)]
+                * len(labels),
+                "hovertemplate": "<b>Current Corpus</b>: %{customdata}<extra></extra>",
             },
         ],
-        "layout": studio_plotly_layout(height=340, y_ticks=y_t, x_axis_type="category"),
+        "layout": layout,
         "config": chart_config("cockpit"),
     }
 
