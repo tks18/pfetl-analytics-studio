@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 """Plotly chart builders for the Investments Overview & Allocation workspace."""
 
 from __future__ import annotations
@@ -686,17 +687,21 @@ def build_inv_perf_xirr_vs_bm_figure(
                 "type": "scatter",
                 "mode": "lines+markers",
                 "x": dates,
-                "y": xirr,
-                "name": "Portfolio XIRR",
-                "line": {"color": "#38BDF8", "width": 2.5},
+                "y": bm,
+                "name": "Benchmark XIRR",
+                "line": {"color": "#94A3B8", "width": 2, "dash": "dot"},
+                "hovertemplate": "%{x}<br>Benchmark: <b>%{y:.2f}%</b><extra></extra>",
             },
             {
                 "type": "scatter",
                 "mode": "lines+markers",
                 "x": dates,
-                "y": bm,
-                "name": "Benchmark XIRR",
-                "line": {"color": "#94A3B8", "width": 2, "dash": "dot"},
+                "y": xirr,
+                "name": "Portfolio XIRR",
+                "fill": "tonexty",
+                "fillcolor": "rgba(56, 189, 248, 0.14)",
+                "line": {"color": "#38BDF8", "width": 2.5},
+                "hovertemplate": "%{x}<br>Portfolio: <b>%{y:.2f}%</b><extra></extra>",
             },
         ],
         "layout": layout,
@@ -1057,7 +1062,7 @@ def build_lot_days_to_ltcg_figure(
     chart_rows: Sequence[Any],
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build STCG lots maturing toward LTCG bucketed by Days_To_LTCG."""
+    """Build horizontal timeline/lollipop showing when soonest STCG lots mature into LTCG."""
     stcg = [
         r
         for r in chart_rows
@@ -1066,33 +1071,82 @@ def build_lot_days_to_ltcg_figure(
     ]
     if not stcg:
         return None
-    bins = {"0-30d": 0.0, "31-90d": 0.0, "91-180d": 0.0, "181d+": 0.0}
-    for r in stcg:
+    stcg.sort(key=lambda r: int(getattr(r, "days_to_ltcg", 0) or 0))
+    # Cap to 15 soonest-maturing lots so labels stay legible; reverse so soonest sits at top
+    top = list(reversed(stcg[:15]))
+    labels: list[str] = []
+    days: list[int] = []
+    vals: list[float] = []
+    hover_rows: list[dict[str, str]] = []
+    for idx, r in enumerate(top):
+        name = str(getattr(r, "instrument_name", "") or getattr(r, "isin", "") or f"Lot {idx + 1}")
+        isin = str(getattr(r, "isin", "") or "")
+        short = f"{name[:22]}…" if len(name) > 23 else name
         d = int(getattr(r, "days_to_ltcg", 0) or 0)
         val = float(getattr(r, "close_value", 0.0) or 0.0)
-        if d <= 30:
-            bins["0-30d"] += val
-        elif d <= 90:
-            bins["31-90d"] += val
-        elif d <= 180:
-            bins["91-180d"] += val
-        else:
-            bins["181d+"] += val
-    labels = list(bins.keys())
-    vals = list(bins.values())
-    y_ticks = currency_ticks(vals, currency_id, include_zero=True)
-    layout = studio_plotly_layout(height=340, y_ticks=y_ticks, x_axis_type="category")
+        upl = getattr(r, "unrealized_pl", None)
+        labels.append(f"{short} ({d}d)")
+        days.append(d)
+        vals.append(val)
+        hover_rows.append(
+            {
+                "name": name,
+                "isin": isin or "—",
+                "days": f"{d}d",
+                "value": format_currency(val, currency_id, compact=True),
+                "upl": (
+                    format_currency(float(upl), currency_id, compact=True, signed=True)
+                    if upl is not None
+                    else "—"
+                ),
+                "cls": str(getattr(r, "holding_type", "STCG")),
+            }
+        )
+    max_val = max(vals, default=1.0) or 1.0
+    sizes = [round(8.0 + (max(0.0, v) / max_val) * 10.0, 1) for v in vals]
+    stem_x: list[int | None] = []
+    stem_y: list[str | None] = []
+    for lbl, d in zip(labels, days, strict=True):
+        stem_x.extend([0, d, None])
+        stem_y.extend([lbl, lbl, None])
+    x_ticks = numeric_ticks([0.0, *[float(d) for d in days]], suffix="d")
+    layout = studio_plotly_layout(height=360, horizontal_bars=True, x_currency_ticks=x_ticks)
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
     layout["showlegend"] = False
     return {
         "data": [
             {
-                "type": "bar",
-                "x": labels,
-                "y": vals,
-                "marker": {"color": "#A78BFA"},
-                "hovertemplate": "%{x}<br>STCG Value: %{customdata}<extra></extra>",
-                "customdata": [format_currency(v, currency_id) for v in vals],
-            }
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Days Remaining",
+                "x": stem_x,
+                "y": stem_y,
+                "hoverinfo": "skip",
+                "showlegend": False,
+                "line": {"color": "rgba(167, 139, 250, 0.55)", "width": 2.5},
+            },
+            {
+                "type": "scatter",
+                "mode": "markers",
+                "name": "STCG Lot",
+                "x": days,
+                "y": labels,
+                "customdata": hover_rows,
+                "marker": {
+                    "color": "#A78BFA",
+                    "size": sizes,
+                    "symbol": "circle",
+                    "line": {"color": "#0F172A", "width": 1.2},
+                },
+                "hovertemplate": (
+                    "<b>%{customdata.name}</b> (%{customdata.isin})<br>"
+                    "Days to LTCG: <b>%{customdata.days}</b><br>"
+                    "Market Value: %{customdata.value}<br>"
+                    "Unrealized P&L: %{customdata.upl}<br>"
+                    "Tax Class: %{customdata.cls}<extra></extra>"
+                ),
+            },
         ],
         "layout": layout,
     }
@@ -1491,8 +1545,8 @@ def build_lot_ltcg_gauge_figure(summary: Any) -> dict[str, Any] | None:
     """Build % of Lot Market Value in LTCG-Mature status radial gauge."""
     if summary is None:
         return None
-    ltcg = float(getattr(summary, "ltcg_market_value", 0.0) or 0.0)
-    stcg = float(getattr(summary, "stcg_market_value", 0.0) or 0.0)
+    ltcg = float(getattr(summary, "ltcg_value", 0.0) or 0.0)
+    stcg = float(getattr(summary, "stcg_value", 0.0) or 0.0)
     tot = ltcg + stcg
     if tot <= 0:
         return None
