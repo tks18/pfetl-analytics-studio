@@ -1,174 +1,705 @@
 <p align="center">
-  <img src=".github/assets/logo.png" width="150" alt="PFETL Analytics Studio logo">
+  <img src="https://raw.githubusercontent.com/tks18/pfetl-analytics-studio/refs/heads/master/src/pfetl_analytics_studio/ui/assets/logo.png" width="145" alt="PFETL Analytics Studio logo">
 </p>
 
-# PFETL Analytics Studio
+<h1 align="center">PFETL Analytics Studio</h1>
 
 <p align="center">
-  <strong>Local-first analytics &amp; reporting UI for <a href="https://github.com/tks18/personal-finance-etl">Personal Finance ETL</a> — your numbers, your machine, zero cloud.</strong>
+  <strong>Your financial data already did the math. Studio makes it talk.</strong>
+</p>
+
+<p align="center">
+  A local-first, read-only financial decision cockpit for
+  <a href="https://github.com/tks18/personal-finance-etl">Personal Finance ETL</a>.
+  Net worth, cash flow, investments, tax, FIRE, evidence, operations, reports and drill-downs,
+  all on your machine.
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/pfetl-analytics-studio/"><img src="https://img.shields.io/pypi/v/pfetl-analytics-studio?label=PyPI" alt="PyPI"></a>
-  <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&amp;logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white" alt="Python">
   <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/UI-NiceGUI-5898D4" alt="NiceGUI">
-  <img src="https://img.shields.io/badge/Charts-Plotly-3F4F75?logo=plotly&amp;logoColor=white" alt="Plotly">
-  <img src="https://img.shields.io/badge/Warehouse-DuckDB-FFF000?logo=duckdb&amp;logoColor=000" alt="DuckDB">
-  <img src="https://img.shields.io/badge/Compute-Polars-CD792C" alt="Polars">
+  <img src="https://img.shields.io/badge/Charts-Plotly-3F4F75?logo=plotly&logoColor=white" alt="Plotly">
+  <img src="https://img.shields.io/badge/Warehouse-DuckDB-FFF000?logo=duckdb&logoColor=000" alt="DuckDB">
+  <img src="https://img.shields.io/badge/Data-Local--First-success" alt="Local First">
 </p>
 
 ---
 
-## What's the vibe?
+## So... what is this? 👀
 
-PFETL Analytics Studio is a read-only desktop/web UI built with NiceGUI and Plotly on top of [Personal Finance ETL](https://github.com/tks18/personal-finance-etl) ([PyPI](https://pypi.org/project/personal-finance-etl/)) (PFETL Core).
+PFETL Analytics Studio is the visual and analytical companion to **PFETL Core**.
 
-PFETL Core already does the heavy lifting — ingestion, reconciliation, FIFO lot math, XIRR, tax classification, and FIRE simulations. Studio doesn't import `personal-finance-etl` or re-math any of that. It strictly reads the DuckDB warehouse, Control Plane SQLite, and TOML configs that Core already built, and turns them into interactive charts, drill-downs, read-only SQL, and exportable reports.
+PFETL Core does the serious backend work: ingestion, normalization, reconciliation, portfolio accounting, FIFO lots, XIRR, tax classification, wealth analytics, FIRE simulation, lineage and operational control.
 
-## How it integrates with PFETL Core
+Studio takes those outputs and turns them into something you can actually _read as a financial story_.
 
-Studio connects to PFETL Core purely through its output files and CLI/HTTP contract:
+Not just:
+
+> Here are 47 metrics. Good luck. 🫡
+
+But:
+
+> Where do I stand?  
+> What happened this period?  
+> Where did the money go?  
+> What actually moved my wealth?  
+> Is the portfolio doing its job?  
+> What tax exposure is building?  
+> How far am I from FI?  
+> Can I trust the underlying run and evidence?
+
+That is the product.
+
+---
+
+## The philosophy
+
+Studio is deliberately opinionated about a few things.
+
+### 🏠 Local first
+
+Your financial data stays on your machine.
+
+Studio reads the local PFETL warehouse, Control Plane, configuration and evidence. It does not need a cloud analytics backend to show you your own numbers.
+
+### 🔒 Read only by design
+
+Studio is an analytical consumer, not a second finance engine.
+
+It does **not** rewrite PFETL Core data or independently recalculate Core's financial truth.
+
+### 🧠 Narrative before dashboard clutter
+
+The UI is organized around questions and financial flow, not around how tables happen to be shaped in the warehouse.
+
+KPIs, charts and drill-downs are sequenced to tell a story.
+
+### 🔎 Drill when you need proof
+
+Headline → explanation → detail → transaction/evidence.
+
+Pretty charts are nice. Being able to prove where the number came from is nicer.
+
+### 📦 Generic BI? Not really.
+
+Studio is intentionally purpose-built around PFETL.
+
+It knows about financial years, portfolios, tax lots, FI coverage, run provenance, saved analyses, report templates and PFETL's own analytical surfaces.
+
+That tight coupling is the feature.
+
+---
+
+# The PFETL split
 
 ```mermaid
 flowchart LR
-    subgraph CORE["PFETL Core Outputs"]
-        DUCK[("Personal_Finance_DB.duckdb")]
+    subgraph CORE["PFETL Core — Financial Truth"]
+        INGEST["Statements & Sources"]
+        ENGINE["Reconciliation / Tax / Quant / FIRE"]
+        WH[("DuckDB Warehouse")]
         CP[("Control Plane SQLite")]
-        TOML["Settings + FinancialRules TOML"]
-        JSONL["Forensic JSONL"]
+        CFG["Settings + FinancialRules"]
+        EVID["Forensic / Evidence Outputs"]
+
+        INGEST --> ENGINE
+        ENGINE --> WH
+        ENGINE --> CP
+        ENGINE --> EVID
     end
 
-    subgraph STUDIO["Analytics Studio (Read-Only)"]
-        APP["NiceGUI + Plotly UI"]
+    subgraph STUDIO["Analytics Studio — Read-Only Interpretation"]
+        UI["Narrative Workspaces"]
         EXP["Explorer + Read-Only SQL"]
+        OPS["Operations + Forensics"]
         REP["Report Engine"]
     end
 
-    subgraph OUT["Exports"]
+    subgraph OUT["Your Outputs"]
         PDF["PDF / PPTX"]
-        DATA["XLSX / CSV / PNG / SVG"]
+        DATA["XLSX / CSV"]
+        IMG["PNG / SVG"]
     end
 
-    DUCK --> APP
-    CP --> APP
-    TOML --> APP
-    JSONL --> APP
-    APP --> EXP
-    APP --> REP
+    WH --> UI
+    CP --> UI
+    CFG --> UI
+    EVID --> OPS
+    UI --> EXP
+    UI --> REP
     REP --> PDF
     REP --> DATA
+    REP --> IMG
 ```
 
-| Core Input | What Studio Reads |
-|---|---|
-| `Personal_Finance_DB.duckdb` | Gold & Silver tables across all domains (read-only; respects `pipeline.lock`) |
-| Control Plane SQLite | Run history, sync health, source registry, artifact events, provider requests, failures, retained payloads |
-| `Settings.toml` & `FinancialRules.toml` | Active profile paths, currency, tax/FIRE rules, and config snapshots |
-| Forensic JSONL | Run-level stage timings, worker activity, and diagnostic logs |
+Studio can read:
 
-Studio keeps its own stuff (Saved Views, custom report layouts, runtime metadata) in a separate local SQLite via `platformdirs` — Core's files stay completely untouched.
+| PFETL surface                | What Studio uses it for                                              |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `Personal_Finance_DB.duckdb` | Gold/Silver analytical datasets                                      |
+| Control Plane SQLite         | Runs, sync health, artifacts, providers, failures, retained payloads |
+| `Settings.toml`              | Active profile and runtime paths                                     |
+| `FinancialRules.toml`        | Budget, tax and FIRE rule context                                    |
+| Forensic JSONL               | Run-stage timing, diagnostics and worker activity                    |
 
----
+Studio-owned state such as saved views, custom report definitions, recent profiles and report history lives in a **separate local SQLite database**.
 
-## Workspaces
-
-| Workspace | What it covers |
-|---|---|
-| **Overview** | Top-level KPIs (Net Worth, Income, Expense, Cashflow, Portfolio & XIRR, Total Indicative Tax, FI Coverage, Latest Run) with period/YoY comparisons and trend charts |
-| **Household** | 4 tabs: Income, Expense, Budget & Cashflow, and a searchable Transactions ledger with Silver-field inspection and streaming CSV export |
-| **Wealth** | Market vs Book Net Worth, monthly attribution (savings vs market vs FX), liquid vs illiquid split, asset-class breakdown, and click-to-drill asset detail |
-| **Investments** | 5 tabs: Allocation, Performance & Benchmarks (XIRR, drawdown, FX vs asset P&L), Lot Explorer (open lots + 88-col lot detail), Realized & Reconciliation, and Market Evidence |
-| **Tax** | 4 tabs: FY Overview & Exposure (liability waterfall, multi-FY trends, reference rates), Income Head Breakdown, Reconciliation & Audit, and Tax Events & Harvesting (with LTCG maturity & lot drill-down) |
-| **FIRE** | FI corpus targets, Lean/Coast FI, emergency runway, savings velocity, Monte Carlo P10/P50/P90 trajectories, simulation provenance, and a separate what-if sandbox |
-| **Operations** | 4 tabs: Runs & Sync Health, Sources & Artifacts (with streaming SQLite BLOB downloads), Providers & Failures, and Forensics & Evidence (Settings/Rules diffs + JSONL logs) |
-| **Explorer** | Data Catalog across PFETL Gold/Silver/Control Plane surfaces, Guided Analytics, Saved Views, and a read-only SQL editor (`SELECT` / `WITH ... SELECT` only) |
-| **Reports** | 15 built-in report templates + custom report builder with block reordering, historical run selection, and export to **PDF, PPTX, XLSX, CSV, PNG, and SVG** |
+Core remains untouched.
 
 ---
 
-## Install & Run
+# Nine workspaces, one financial story
+
+## 🧭 Overview
+
+The landing cockpit.
+
+The page starts with the three things you probably care about first:
+
+**Where you stand**
+
+- Market Net Worth
+- Investment Portfolio
+- FI Progress
+
+**What happened**
+
+- Income
+- Spending
+- Net Cash Flow
+
+**What you converted**
+
+- Savings Rate
+- Net Investment Flow
+- Indicative Tax Exposure
+
+Then it opens up into performance, resilience, liquidity, currency exposure, wealth attribution, money flow, asset composition and data health.
+
+Instead of one endless KPI strip, the page moves from **position → activity → conversion → explanation**.
+
+---
+
+## 🏡 Household
+
+Your household economy, not merely a transaction list.
+
+Four tabs cover:
+
+### Income
+
+Trend → composition → resilience → destination.
+
+See active/passive income, category concentration, account mix, deductions, passive-income coverage and transaction evidence.
+
+### Spending
+
+Trend → structure → concentration → funding.
+
+Understand core vs lifestyle spending, real vs nominal movement, category concentration, account mix, timing patterns and exactly which transactions created the result.
+
+A Pareto view helps answer the brutally useful question:
+
+> Which few categories explain most of my spending?
+
+### Budget & Cash Flow
+
+Plan → actual → cash movement → runway.
+
+Targets and actuals are shown as direct comparisons, followed by budget variance, cash-flow bridges, transfer flows and emergency-fund context.
+
+### Transactions
+
+A searchable Silver-level ledger with detailed field inspection and streaming CSV export.
+
+Because sometimes the correct analytical technique is simply:
+
+> Show me the row. 😂
+
+---
+
+## 💰 Wealth
+
+Your personal balance sheet with a memory.
+
+Studio tracks:
+
+- Market vs Book Net Worth
+- Assets and liabilities
+- Liquid vs illiquid wealth
+- Savings-driven vs market-driven growth
+- Asset-group composition
+- Drawdowns
+- Currency exposure
+- Foreign P&L
+- Book-to-market valuation gaps
+- Asset-level history
+
+The narrative is:
+
+> **Wealth Position → Financial Flexibility → Exposure**
+
+Dumbbell comparisons make book-vs-market and contributed-savings-vs-current-value differences visible without making you subtract two bars in your head.
+
+---
+
+## 📈 Investments
+
+Where the analytics machine gets appropriately unhinged. 🤏
+
+Five tabs cover the portfolio from strategic allocation all the way down to lot-level tax evidence.
+
+### Allocation
+
+- portfolio value and P&L
+- asset/instrument allocation
+- target drift
+- concentration
+- holdings
+- geography / sector / currency views
+
+### Performance & Benchmarks
+
+- XIRR
+- after-tax XIRR
+- benchmark XIRR
+- active return
+- drawdown
+- asset-vs-FX P&L
+- segment performance
+- alpha trends
+- risk/return quadrants
+
+Multi-period portfolio-vs-benchmark charts visually expose the alpha gap rather than making you inspect two unrelated lines.
+
+### Tax Lots
+
+Open-lot analytics including:
+
+- holding period
+- STCG / LTCG state
+- days to LTCG
+- tax if sold
+- after-tax gains
+- harvesting recommendations
+- lot-level drill-down
+
+The LTCG maturity view reads more like a timeline than a generic bar chart, because the real question is **when**, not simply **how much**.
+
+### Realized & Reconciliation
+
+Realized transactions, realized P&L and reconciliation evidence.
+
+### Market Evidence
+
+The data behind the investment interpretation: benchmark and market evidence with provenance.
+
+---
+
+## 🧾 Tax
+
+A financial-year tax cockpit rather than a static liability number.
+
+The workspace covers:
+
+- indicative tax position;
+- gross-to-net-payable waterfall;
+- income-head composition;
+- source and sub-head breakdown;
+- effective tax rates;
+- multi-FY trends;
+- ledger-vs-quant reconciliation;
+- completeness;
+- tax events;
+- harvesting exposure;
+- holding-period maturity.
+
+Tax is deliberately shown as a chain:
+
+> **Position → Composition → Reconciliation → Action**
+
+Because a tax number without reconciliation context is just a number wearing formal clothes.
+
+---
+
+## 🔥 FIRE
+
+“How far am I from financial independence?” is simple.
+
+Everything required to answer it responsibly is not.
+
+Studio includes:
+
+- Current FI coverage
+- Lean FI
+- Coast FI
+- Full FI target
+- FI gap
+- savings velocity
+- emergency runway
+- projected time to FI
+- Monte Carlo P10/P50/P90 ranges
+- probability of success
+- scenario projection
+- what-if sensitivity sandbox
+- active FinancialRules assumptions
+- simulation provenance
+
+Current corpus is positioned against Lean / Coast / Target milestones so you can see **which milestone you are actually between**.
+
+Uncertainty stays visible through Monte Carlo ranges instead of being flattened into one fake-precise date.
+
+---
+
+## ⚙️ Operations
+
+Because analytics are only trustworthy if the pipeline underneath them is healthy.
+
+Four operational tabs expose:
+
+### Runs & Sync Health
+
+Run status, commit state, duration trends, historical median runtime and sync outcomes.
+
+### Sources & Artifacts
+
+Source registry, artifact history, row counts, warehouse contracts and retained source payloads.
+
+### Providers & Failures
+
+Provider request telemetry and domain/stage failure analysis.
+
+### Forensics & Evidence
+
+Structured forensic events, operation trees, Settings/FinancialRules snapshot differences and JSONL diagnostics.
+
+Studio can inspect operational evidence without needing write access to Core.
+
+---
+
+## 🧪 Explorer
+
+For when the prebuilt workspaces are not enough and you want to poke the warehouse yourself.
+
+Explorer provides:
+
+- **Data Atlas** for Gold, Silver and Control Plane surfaces;
+- surface previews;
+- guided analytics;
+- semantic metrics/dimensions;
+- starter analytical recipes;
+- saved analyses;
+- read-only SQL.
+
+Expert SQL accepts read-only `SELECT` / `WITH ... SELECT` workflows.
+
+No accidental `DROP TABLE` arc here. 😌
+
+---
+
+## 📄 Reports
+
+The “make this analysis portable” workspace.
+
+Studio ships with **15 built-in report templates**:
+
+- Monthly Financial Review
+- Financial Year Review
+- Income Resilience Review
+- Spending & Lifestyle Review
+- Cash Flow & Budget Review
+- Wealth & Net Worth Review
+- Portfolio Allocation Review
+- Investment Performance & Benchmark Review
+- Investment Tax & Harvesting Review
+- Tax Position Review
+- Financial Independence Review
+- Currency & FX Exposure Review
+- PFETL Operations & Data Health
+- Source Evidence & Change Review
+- Run Forensic Review
+
+You can also build custom reports, reorder blocks, use historical PFETL runs and export the result to:
+
+**PDF · PPTX · XLSX · CSV · PNG · SVG**
+
+Reports retain provenance so the output remains connected to the analytical snapshot that created it.
+
+---
+
+# Information that explains itself
+
+The UI uses a mix of visual forms based on the question being answered:
+
+- KPIs for state;
+- lines for trends;
+- waterfalls for attribution;
+- Sankeys for flow;
+- dumbbells for target/value gaps;
+- Pareto views for concentration;
+- treemaps and sunbursts for hierarchy;
+- heatmaps for timing patterns;
+- scatter/quadrants for multivariate decisions;
+- milestone tracks for FIRE progress;
+- uncertainty bands for simulation ranges.
+
+Major workspaces also use **deterministic summary banners** built from already-computed metrics.
+
+No LLM dependency. No mystery reasoning layer.
+
+Just a concise “here is what happened” before the deeper charts begin.
+
+---
+
+# Profiles & time context
+
+Studio works with PFETL profile pairs:
+
+- `Settings.toml`
+- `FinancialRules.toml`
+
+Once loaded, the shell manages:
+
+- current/historical PFETL run context;
+- analytical period;
+- financial year;
+- comparison period;
+- compatible domain filters;
+- saved tab state;
+- warehouse compatibility/drift information.
+
+Period resolution is backed by PFETL's calendar surfaces rather than re-implementing financial-year rules independently in the UI.
+
+---
+
+# Local-first safety model
+
+A personal-finance analytics tool gets to be opinionated about safety.
+
+### Core warehouse is read only
+
+Studio does not mutate PFETL DuckDB or Control Plane data.
+
+### Pipeline lock awareness
+
+If PFETL Core is actively writing the warehouse, Studio respects `pipeline.lock` and pauses warehouse analytical pages rather than competing for the file.
+
+### Loopback server
+
+The built-in server is designed for loopback use. Non-loopback hosts are rejected by the normal runtime path.
+
+### Separate Studio state
+
+Saved views, report layouts and Studio metadata are stored separately from Core.
+
+### Provenance everywhere it matters
+
+Runs, sources, report outputs, evidence and forensic data retain enough context to answer the second most important question in analytics:
+
+> Where did this number come from?
+
+---
+
+# Install
 
 Requires **Python 3.13+**.
 
-### Grab it
+## PyPI
 
 ```bash
-# With uv (recommended for development)
-uv sync
-
-# Or install from PyPI
 pip install pfetl-analytics-studio
 ```
 
-### Launch
+## Development checkout
 
 ```bash
-# Default Windows tray mode (auto-picks port, opens browser, manages server lifecycle)
-pfetl-studio
-
-# Direct/headless server mode in the current terminal
-pfetl-studio --cli
-
-# Point directly to a PFETL profile
-pfetl-studio --cli --settings path/to/Settings.toml --rules path/to/FinancialRules.toml
+git clone https://github.com/tks18/pfetl-analytics-studio.git
+cd pfetl-analytics-studio
+uv sync
 ```
-
-Useful CLI flags:
-
-| Flag | Description |
-|---|---|
-| `--cli` | Run the NiceGUI server directly in the terminal instead of the system tray host |
-| `--host` | Loopback host to bind (default `127.0.0.1`; non-loopback hosts are rejected) |
-| `--port` | Port to listen on (default `8080`, or `0` with `--auto-port`) |
-| `--auto-port` | Prefer `8080` and fall back to a free loopback port if busy |
-| `--settings` / `--rules` | Paths to PFETL `Settings.toml` and `FinancialRules.toml` |
-| `--no-browser` | Start without opening a browser tab |
-| `--runtime-file` | Write atomic JSON runtime metadata (URL, PID, port) for launcher orchestration |
-
-Additional entrypoints: `pfetl-studio-server` (headless server) and `pfetl-studio-tray` (GUI tray host). Health check is exposed at `/healthz`.
 
 ---
 
-## Project Layout & Stack
+# Launch
+
+## Default desktop / tray mode
+
+```bash
+pfetl-studio
+```
+
+The tray launcher manages the local server lifecycle, chooses an available loopback port and opens the browser.
+
+## Direct CLI server
+
+```bash
+pfetl-studio --cli
+```
+
+## Open a PFETL profile directly
+
+```bash
+pfetl-studio --cli \
+  --settings path/to/Settings.toml \
+  --rules path/to/FinancialRules.toml
+```
+
+Useful options:
+
+| Flag             | Purpose                                                        |
+| ---------------- | -------------------------------------------------------------- |
+| `--cli`          | Run the NiceGUI server directly instead of using the tray host |
+| `--host`         | Loopback host, default `127.0.0.1`                             |
+| `--port`         | Preferred server port                                          |
+| `--auto-port`    | Fall back to a free loopback port                              |
+| `--settings`     | PFETL Settings TOML                                            |
+| `--rules`        | PFETL FinancialRules TOML                                      |
+| `--no-browser`   | Start without opening a browser                                |
+| `--runtime-file` | Write runtime URL/PID/port metadata                            |
+
+Additional entry points:
+
+```text
+pfetl-studio-server
+pfetl-studio-tray
+```
+
+Health endpoint:
+
+```text
+/healthz
+```
+
+---
+
+# Project layout
 
 ```text
 src/pfetl_analytics_studio/
-├── analytics/        # Domain services, DTOs, and DuckDB/SQLite queries
-├── data/             # Read-only DuckDB/Control Plane readers, catalog, streaming exports
-├── semantic/         # Period resolution, filter specs, metric & dataset definitions
-├── pages/            # NiceGUI page & tab views
-├── reports/          # Report templates, builder runtime, PDF/PPTX/XLSX/CSV/image exporters
-├── ui/               # Dark theme, KPI cards, tables, Plotly chart builders
-├── app.py            # NiceGUI app shell & routing
-├── cli.py            # CLI entrypoints
-├── server.py         # Loopback server lifecycle & /healthz
-└── tray.py           # System tray controller
+├── analytics/        # Domain services, models and analytical queries
+├── data/             # Read-only DuckDB / Control Plane / log access
+├── semantic/         # Datasets, metrics, periods and typed filters
+├── pages/            # NiceGUI workspace composition
+├── reports/          # Report models, templates, execution and exporters
+├── ui/               # Theme, components, tables and Plotly chart builders
+├── app.py            # App shell, navigation and profile UI
+├── context.py        # Active profile/run/period/filter session context
+├── profile.py        # PFETL profile loading and validation
+├── state.py          # Studio-owned SQLite persistence
+├── cli.py            # Command-line entrypoints
+├── server.py         # Loopback server lifecycle
+└── tray.py           # Desktop tray controller
 ```
-
-| Layer | Libraries |
-|---|---|
-| UI & Charts | NiceGUI, Plotly, Kaleido |
-| Data & Models | DuckDB, Polars, SQLite, Pydantic |
-| Exports | ReportLab (PDF), python-pptx (PPTX), XlsxWriter (XLSX) |
-| Packaging & Desktop | Hatchling, PyInstaller, pystray, Pillow, platformdirs |
-| Quality | Ruff, Pyright, Mypy, Pylint, Pytest |
 
 ---
 
-## Dev & Vibe Checks
+# Stack
+
+| Area                | Tech                                    |
+| ------------------- | --------------------------------------- |
+| UI                  | NiceGUI                                 |
+| Visualization       | Plotly                                  |
+| Warehouse           | DuckDB                                  |
+| Data frames         | Polars                                  |
+| Models              | Pydantic                                |
+| Local persistence   | SQLite                                  |
+| PDF                 | ReportLab                               |
+| PPTX                | python-pptx                             |
+| XLSX                | XlsxWriter                              |
+| Static chart export | Kaleido                                 |
+| Desktop packaging   | PyInstaller / pystray                   |
+| Quality             | Ruff / Mypy / Pyright / Pylint / Pytest |
+
+---
+
+# Development & quality
 
 ```bash
 uv run pytest
-uv run poe audit-fast
-uv run poe audit-full
+uv run poe audit:fast
+uv run poe audit:full
 uv run pylint src tests
 ```
 
+The repository also includes dedicated audits for:
+
+```bash
+uv run poe audit:docs
+uv run poe audit:arch
+uv run poe audit:typing
+```
+
+The goal is not “pass lint because lint said so”.
+
+The goal is to keep a financial analytics application boringly reliable.
+
 ---
 
-## Author & License
+# Project status: maintenance mode 🔒
 
-Built by **Shan** (`tksudharshan@gmail.com`) — wanted a proper local cockpit for [Personal Finance ETL](https://github.com/tks18/personal-finance-etl) ([PyPI](https://pypi.org/project/personal-finance-etl/)), so here we are.
+Analytics Studio is intentionally **feature-frozen after the final visual-expression closeout release**.
 
-Licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**. See [LICENSE](LICENSE).
+That does not mean abandoned.
+
+It means the product has reached the point where more features are no longer automatically better.
+
+Changes are welcome when they address:
+
+- bugs;
+- PFETL Core compatibility;
+- security/dependency/runtime maintenance;
+- repeated friction discovered through real usage.
+
+Speculative KPI additions, framework rewrites, another page reshuffle or “one more dashboard redesign” go into `docs/FUTURE_IDEAS.md` first.
+
+The next roadmap is usage.
+
+Monthly close. Portfolio review. Tax review. FIRE tracking. Household analysis.
+
+Let the product earn its next feature.
+
+---
+
+# Why this exists
+
+PFETL started as a personal-finance consolidation problem and grew into a fairly serious local financial data system.
+
+At some point, looking at the warehouse directly was technically possible and emotionally unacceptable. 😂
+
+Analytics Studio exists to bridge that gap.
+
+It is not trying to become Bloomberg Terminal, Power BI, a bank, or an AI financial adviser.
+
+It is a purpose-built window into PFETL:
+
+> **Core computes the truth. Studio helps you understand it.**
+
+---
+
+# Related project
+
+### PFETL Core
+
+Repository: [tks18/personal-finance-etl](https://github.com/tks18/personal-finance-etl)
+
+PFETL Core owns ingestion, transformation, finance/tax/quant logic, wealth/FIRE computation, reconciliation, warehouse creation, lineage and operational control.
+
+Studio remains a read-only consumer of those outputs.
+
+---
+
+# Author & license
+
+Built by **Shan**.
+
+Licensed under the **GNU General Public License v3.0 or later**.
+
+See [LICENSE](LICENSE).
+
+---
+
+<p align="center">
+  <strong>Local data. Serious analytics. Zero spreadsheet archaeology.</strong> 📊
+</p>
