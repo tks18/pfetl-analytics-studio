@@ -39,6 +39,7 @@ from pfetl_analytics_studio.ui import (
     kpi_card,
     loading_state_card,
     status_badge,
+    summary_banner,
 )
 
 
@@ -48,6 +49,66 @@ def _has_running_loop() -> bool:
         return True
     except RuntimeError:
         return False
+
+
+def _fmt_ev_kpi(
+    by_id: dict[str, OverviewKPI],
+    kpi_id: str,
+    currency_id: str,
+) -> str | None:
+    kpi = by_id.get(kpi_id)
+    if kpi is None or not kpi.available or kpi.value is None:
+        return None
+    return format_metric_value(
+        kpi.value, kpi.format, currency_id=currency_id, compact=True, unit_suffix=kpi.unit_suffix
+    )
+
+
+def _build_realized_summary(snap: Any, currency_id: str) -> str | None:
+    """Build a rich one-shot summary for the Realized Gains & Reconciliation tab."""
+    by_id = {k.kpi_id: k for k in getattr(snap, "kpis", ())}
+    parts: list[str] = []
+    ev = _fmt_ev_kpi(by_id, "real_events_count", currency_id)
+    proc = _fmt_ev_kpi(by_id, "real_proceeds", currency_id)
+    cost = _fmt_ev_kpi(by_id, "real_cost_basis", currency_id)
+    if proc and cost:
+        parts.append(f"Proceeds {proc} on {cost} cost" + (f" ({ev} events)" if ev else ""))
+    elif proc:
+        parts.append(f"Proceeds {proc}")
+    net = _fmt_ev_kpi(by_id, "real_net_pnl", currency_id)
+    if net:
+        parts.append(f"net P&L {net}")
+    ltcg = _fmt_ev_kpi(by_id, "real_ltcg", currency_id)
+    stcg = _fmt_ev_kpi(by_id, "real_stcg", currency_id)
+    if ltcg and stcg:
+        parts.append(f"LTCG {ltcg} / STCG {stcg}")
+    tax = _fmt_ev_kpi(by_id, "real_est_tax", currency_id)
+    if tax:
+        parts.append(f"est. tax {tax}")
+    return " · ".join(parts) if parts else None
+
+
+def _build_evidence_summary(snap: Any, currency_id: str) -> str | None:
+    """Build a rich one-shot summary for the Market Evidence tab."""
+    by_id = {k.kpi_id: k for k in getattr(snap, "kpis", ())}
+    parts: list[str] = []
+    obs = _fmt_ev_kpi(by_id, "ev_obs_count", currency_id)
+    if obs:
+        parts.append(f"{obs} observations")
+    px = _fmt_ev_kpi(by_id, "ev_latest_price", currency_id)
+    bm = _fmt_ev_kpi(by_id, "ev_latest_bm", currency_id)
+    fx = _fmt_ev_kpi(by_id, "ev_latest_fx", currency_id)
+    if px:
+        parts.append(f"latest price {px}")
+    if bm:
+        parts.append(f"BM {bm}")
+    if fx:
+        parts.append(f"FX {fx}")
+    imp = _fmt_ev_kpi(by_id, "ev_imputed_count", currency_id)
+    gap = _fmt_ev_kpi(by_id, "ev_gap_count", currency_id)
+    if imp or gap:
+        parts.append(f"imputed {imp or '0'} · gaps {gap or '0'}")
+    return " · ".join(parts) if parts else None
 
 
 def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
@@ -264,6 +325,9 @@ def render_realized_tab(  # pylint: disable=too-many-statements
 
         currency_id = snap.currency_id or "INR_INR"
         with body_box:
+            real_summary = _build_realized_summary(snap, currency_id)
+            if real_summary:
+                summary_banner(real_summary, label="Realized Summary", icon="fact_check")
             _render_kpi_grid(snap.kpis, currency_id)
 
             with ui.element("div").classes("studio-chart-grid w-full"):
@@ -494,6 +558,11 @@ def render_evidence_tab(
 
         currency_id = snap.currency_id or "INR_INR"
         with ev_box:
+            ev_summary = _build_evidence_summary(snap, currency_id)
+            if ev_summary:
+                summary_banner(
+                    ev_summary, label="Market Evidence Summary", icon="candlestick_chart"
+                )
             _render_kpi_grid(snap.kpis, currency_id)
 
             with ui.element("div").classes("studio-chart-grid w-full"):
