@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 """Investments page module — allocation, XIRR performance, benchmarks, FX, and lots."""
 
 from __future__ import annotations
