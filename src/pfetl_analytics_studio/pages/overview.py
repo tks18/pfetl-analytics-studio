@@ -462,8 +462,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     chart_panel(
-        "Where Your Net Worth Sits",
-        "Closing market and book value across wealth asset groups, including liabilities.",
+        "Where Is Wealth Concentrated & How Far Is Market From Book?",
+        "Book-to-market dumbbell across wealth asset groups, including liabilities.",
         build_wealth_asset_split_figure(
             snapshot.wealth_split,
             currency_id=snapshot.currency_id,
