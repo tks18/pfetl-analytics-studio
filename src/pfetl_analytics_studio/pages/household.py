@@ -725,8 +725,8 @@ def _render_expense_body(context: AppContext, snapshot: HouseholdExpenseSnapshot
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
-            "Largest Spending Categories",
-            f"Core and lifestyle categories ranked by spend for {snapshot.period_label}; click to drill.",
+            "Which Categories Explain Most Spending?",
+            f"Ranked spend bars with cumulative share % (Pareto) for {snapshot.period_label}; click to drill.",
             build_expense_category_bars_figure(snapshot.category_rows, currency_id=cid),
             source_caption="Source: gold.cashflow_expense_breakdown",
             on_point_click=_on_category_bar_click,
