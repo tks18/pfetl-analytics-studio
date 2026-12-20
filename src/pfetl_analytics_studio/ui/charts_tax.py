@@ -779,7 +779,7 @@ def build_tax_breakdown_yoy_figure(
 def build_tax_effective_rate_figure(
     rows: Sequence[Any],
 ) -> dict[str, Any] | None:
-    """Build horizontal bar of effective tax rate % across top Tax Sub-Heads."""
+    """Build horizontal dot plot of effective tax rate % across top Tax Sub-Heads."""
     rates: list[tuple[str, float]] = []
     for r in rows:
         amt = float(getattr(r, "event_amount_inr", 0.0) or 0.0)
@@ -793,6 +793,11 @@ def build_tax_effective_rate_figure(
     top = list(reversed(rates[:10]))
     labels = [x[0] for x in top]
     vals = [x[1] for x in top]
+    stem_x: list[float | None] = []
+    stem_y: list[str | None] = []
+    for lbl, val in zip(labels, vals, strict=True):
+        stem_x.extend([0.0, val, None])
+        stem_y.extend([lbl, lbl, None])
     x_ticks = numeric_ticks([0.0, *vals], suffix="%")
     layout = studio_plotly_layout(height=340, horizontal_bars=True)
     if x_ticks is not None:
@@ -803,13 +808,24 @@ def build_tax_effective_rate_figure(
     return {
         "data": [
             {
-                "type": "bar",
-                "orientation": "h",
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Rate Stem",
+                "x": stem_x,
+                "y": stem_y,
+                "hoverinfo": "skip",
+                "showlegend": False,
+                "line": {"color": "rgba(167, 139, 250, 0.45)", "width": 2},
+            },
+            {
+                "type": "scatter",
+                "mode": "markers",
+                "name": "Effective Rate",
                 "y": labels,
                 "x": vals,
-                "marker": {"color": "#A78BFA"},
+                "marker": {"color": "#A78BFA", "size": 10, "symbol": "circle"},
                 "hovertemplate": "%{y}<br>Eff. Rate: <b>%{x:.2f}%</b><extra></extra>",
-            }
+            },
         ],
         "layout": layout,
     }
