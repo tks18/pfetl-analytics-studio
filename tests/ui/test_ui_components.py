@@ -275,7 +275,14 @@ def test_formatting_and_chart_figure_builders() -> None:
     assert f_fig is not None and len(f_fig["data"]) == 2
     assert cat_fig is not None and len(cat_fig["data"]) == 1
     assert cls_fig is not None and len(cls_fig["data"]) == 1
-    assert wab_fig is not None and len(wab_fig["data"]) == 2
+    assert wab_fig is not None and len(wab_fig["data"]) == 3
+    assert all(t["type"] == "scatter" for t in wab_fig["data"])
+    assert wab_fig["data"][1]["name"] == "Book Value"
+    assert wab_fig["data"][2]["name"] == "Market Value"
+    wab_comp = build_wealth_asset_split_figure([pt], comp_points=[pt], comp_label="FY25")
+    assert wab_comp is not None and len(wab_comp["data"]) == 4
+    assert wab_comp["data"][3]["name"] == "Market (FY25)"
+    assert build_wealth_asset_split_figure([]) is None
 
     class _IncPt:
         month_end = date(2026, 10, 31)
@@ -455,7 +462,11 @@ def test_formatting_and_chart_figure_builders() -> None:
         unreconciled_difference = 500.0
         monthly_series = (_CfPt(),)
 
-    assert build_budget_target_vs_actual_figure(_BudSnap()) is not None
+    bud_fig = build_budget_target_vs_actual_figure(_BudSnap())
+    assert bud_fig is not None and len(bud_fig["data"]) == 3
+    assert all(t["type"] == "scatter" for t in bud_fig["data"])
+    assert bud_fig["data"][1]["name"] == "Budget Target"
+    assert "Actual" in bud_fig["data"][2]["name"]
     assert build_budget_allocation_trend_figure([_BudPt()], "INR_INR") is not None
     assert build_emergency_runway_figure([_BudPt()], "INR_INR") is not None
     assert build_cashflow_waterfall_figure(_CfSnap()) is not None
@@ -524,7 +535,12 @@ def test_formatting_and_chart_figure_builders() -> None:
     assert build_wealth_pnl_fx_figure([_WealthPt()], "INR_INR") is not None
     assert build_wealth_liquidity_debt_figure([_WealthPt()]) is not None
     assert build_wealth_drawdown_figure([_WealthAsset()], "INR_INR") is not None
-    assert build_wealth_savings_vs_market_figure([_WealthAsset()], "INR_INR") is not None
+    svm_fig = build_wealth_savings_vs_market_figure([_WealthAsset()], "INR_INR")
+    assert svm_fig is not None and len(svm_fig["data"]) == 3
+    assert all(t["type"] == "scatter" for t in svm_fig["data"])
+    assert svm_fig["data"][1]["customdata"][0]["key"] == _WealthAsset.asset_id
+    assert svm_fig["data"][2]["customdata"][0]["key"] == _WealthAsset.asset_id
+    assert build_wealth_savings_vs_market_figure([], "INR_INR") is None
 
 
 def test_new_chart_primitives_and_audit_fixes() -> None:
@@ -765,3 +781,49 @@ def test_ui_package_has_no_data_or_analytics_imports() -> None:
                 assert not node.module.startswith(forbidden_prefixes), (
                     f"Forbidden import-from '{node.module}' in {py_file.name}"
                 )
+
+
+def test_phase2_drift_dumbbell_and_tax_dot_plot() -> None:
+    """Verify investment drift dumbbell ordering/endpoints and tax effective-rate dot plot."""
+    from types import SimpleNamespace
+
+    from pfetl_analytics_studio.ui import (
+        build_inv_class_target_drift_figure,
+        build_tax_effective_rate_figure,
+    )
+
+    assert build_inv_class_target_drift_figure([]) is None
+    holdings = [
+        SimpleNamespace(instrument_class="Debt", class_weight=0.22, class_target_weight=0.20),
+        SimpleNamespace(instrument_class="Equity", class_weight=0.68, class_target_weight=0.60),
+    ]
+    drift_fig = build_inv_class_target_drift_figure(holdings)
+    assert drift_fig is not None
+    assert len(drift_fig["data"]) == 3
+    assert all(t["type"] == "scatter" for t in drift_fig["data"])
+    # Largest absolute drift (Equity: 8pp) should appear last so it renders at top
+    assert drift_fig["data"][2]["y"] == ["Debt", "Equity"]
+    assert drift_fig["data"][1]["x"] == [20.0, 60.0]
+    assert drift_fig["data"][2]["x"] == [22.0, 68.0]
+    assert drift_fig["data"][2]["customdata"][1]["drift"] == "+8.00 pp"
+
+    assert build_tax_effective_rate_figure([]) is None
+    tax_rows = [
+        SimpleNamespace(
+            tax_sub_head="Salary",
+            source_type="LEDGER",
+            event_amount_inr=100_000.0,
+            estimated_tax_inr=20_000.0,
+        ),
+        SimpleNamespace(
+            tax_sub_head="LTCG",
+            source_type="EQUITY",
+            event_amount_inr=50_000.0,
+            estimated_tax_inr=5_000.0,
+        ),
+    ]
+    tax_fig = build_tax_effective_rate_figure(tax_rows)
+    assert tax_fig is not None
+    assert len(tax_fig["data"]) == 2
+    assert all(t["type"] == "scatter" for t in tax_fig["data"])
+    assert tax_fig["data"][1]["x"] == [10.0, 20.0]
