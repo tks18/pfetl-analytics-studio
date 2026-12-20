@@ -1624,13 +1624,13 @@ def render_operations_page(  # pylint: disable=too-many-statements
                     )
                     chart_panel(
                         title="How Run Time Is Changing",
-                        subtitle="Observed runtime from finished_at minus started_at.",
+                        subtitle="Observed runtime vs historical median (finished_at minus started_at).",
                         figure=build_ops_duration_trend_figure(snap.runs),
                         source_caption="Source: cp_runs",
                     )
                     chart_panel(
                         title="What Happened During Each Sync?",
-                        subtitle="Synced, healed, failed and deferred actionable file counts per run.",
+                        subtitle="Synced, healed, failed and deferred counts per run (hover for % share).",
                         figure=build_ops_sync_outcomes_figure(snap.runs),
                         source_caption="Source: cp_run_sync_summaries",
                     )
