@@ -356,7 +356,7 @@ def build_inv_risk_return_scatter_figure(
 def build_inv_class_target_drift_figure(
     holdings: Sequence[Any],
 ) -> dict[str, Any] | None:
-    """Build Actual vs Target Weight % grouped bars by Asset Class."""
+    """Build horizontal dumbbell of Actual vs Target Weight % ordered by absolute drift."""
     by_class: dict[str, tuple[float, float]] = {}
     for h in holdings:
         cls = str(getattr(h, "instrument_class", "Unclassified"))
@@ -366,35 +366,94 @@ def build_inv_class_target_drift_figure(
             by_class[cls] = (_pct(cw), _pct(tw))
     if not by_class:
         return None
-    labels = list(by_class.keys())
-    actual = [by_class[k][0] for k in labels]
-    target = [by_class[k][1] for k in labels]
-    x_ticks = numeric_ticks([*actual, *target], suffix="%")
+    # Order by absolute allocation drift ascending so largest drift renders at top
+    ordered_items = sorted(by_class.items(), key=lambda kv: abs(kv[1][0] - kv[1][1]))
+    labels = [k for k, _ in ordered_items]
+    actual = [v[0] for _, v in ordered_items]
+    target = [v[1] for _, v in ordered_items]
+    hover_rows = [
+        {
+            "actual": f"{act:.2f}%",
+            "target": f"{tgt:.2f}%",
+            "drift": f"{act - tgt:+.2f} pp",
+        }
+        for act, tgt in zip(actual, target, strict=True)
+    ]
+    conn_x: list[float | None] = []
+    conn_y: list[str | None] = []
+    for lbl, tgt, act in zip(labels, target, actual, strict=True):
+        conn_x.extend([tgt, act, None])
+        conn_y.extend([lbl, lbl, None])
+    text_actual = [
+        f" {act:.1f}% ({act - tgt:+.1f} pp)" for act, tgt in zip(actual, target, strict=True)
+    ]
+    all_x = [*actual, *target]
+    x_min = min(all_x, default=0.0)
+    x_max = max(all_x, default=0.0)
+    span = max(x_max - x_min, 1.0)
+    x_ticks = numeric_ticks(all_x, suffix="%")
     layout = studio_plotly_layout(
         height=340,
-        barmode="group",
         horizontal_bars=True,
         x_currency_ticks=x_ticks,
     )
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
+    layout["xaxis"]["range"] = [max(0.0, x_min - span * 0.06), x_max + span * 0.25]
+    layout["margin"]["r"] = 95
     return {
         "data": [
             {
-                "type": "bar",
-                "y": labels,
-                "x": actual,
-                "name": "Actual Weight %",
-                "orientation": "h",
-                "marker": {"color": "#38BDF8"},
-                "hovertemplate": "%{y}<br>Actual: %{x:.2f}%<extra></extra>",
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Allocation Drift",
+                "x": conn_x,
+                "y": conn_y,
+                "hoverinfo": "skip",
+                "showlegend": False,
+                "line": {"color": "rgba(148, 163, 184, 0.70)", "width": 4},
             },
             {
-                "type": "bar",
+                "type": "scatter",
+                "mode": "markers",
                 "y": labels,
                 "x": target,
                 "name": "Target Weight %",
-                "orientation": "h",
-                "marker": {"color": "#94A3B8"},
-                "hovertemplate": "%{y}<br>Target: %{x:.2f}%<extra></extra>",
+                "customdata": hover_rows,
+                "marker": {
+                    "color": "#0F172A",
+                    "size": 10,
+                    "symbol": "circle",
+                    "line": {"color": "#94A3B8", "width": 2},
+                },
+                "hovertemplate": (
+                    "%{y}<br>Target Weight: <b>%{customdata.target}</b>"
+                    "<br>Actual Weight: %{customdata.actual}"
+                    "<br>Drift: %{customdata.drift}<extra></extra>"
+                ),
+            },
+            {
+                "type": "scatter",
+                "mode": "markers+text",
+                "y": labels,
+                "x": actual,
+                "name": "Actual Weight %",
+                "text": text_actual,
+                "textposition": "middle right",
+                "textfont": {"size": 10, "color": "#CBD5E1"},
+                "cliponaxis": False,
+                "customdata": hover_rows,
+                "marker": {
+                    "color": "#38BDF8",
+                    "size": 12,
+                    "symbol": "circle",
+                    "line": {"color": "#0F172A", "width": 1.2},
+                },
+                "hovertemplate": (
+                    "%{y}<br>Actual Weight: <b>%{customdata.actual}</b>"
+                    "<br>Target Weight: %{customdata.target}"
+                    "<br>Drift: %{customdata.drift}<extra></extra>"
+                ),
             },
         ],
         "layout": layout,
