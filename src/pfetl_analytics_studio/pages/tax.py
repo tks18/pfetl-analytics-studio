@@ -55,6 +55,7 @@ from pfetl_analytics_studio.ui import (
     loading_state_card,
     open_lot_detail_dialog,
     status_badge,
+    summary_banner,
 )
 
 
@@ -177,6 +178,25 @@ def render_tax_page(  # pylint: disable=too-many-statements
                         icon="account_balance",
                     )
                 else:
+                    ov_parts: list[str] = []
+                    for k in summary.kpis:
+                        if k.available and k.value is not None:
+                            val_txt = format_metric_value(
+                                k.value,
+                                k.format,
+                                currency_id=currency_id,
+                                compact=True,
+                                unit_suffix=k.unit_suffix,
+                            )
+                            ov_parts.append(f"{k.label} {val_txt}")
+                        if len(ov_parts) >= 4:
+                            break
+                    if ov_parts:
+                        summary_banner(
+                            " · ".join(ov_parts),
+                            label=f"FY {active_fy} Tax Summary" if active_fy else "Tax Summary",
+                            icon="account_balance",
+                        )
                     _render_kpi_grid(summary.kpis, currency_id)
                     with ui.element("div").classes("studio-chart-grid w-full mb-4"):
                         _render_chart_card(
@@ -481,6 +501,11 @@ def _render_breakdown_body(snap: Any, fy: str, currency_id: str) -> None:
 
         body_box.clear()
         with body_box:
+            tax_summary = _build_tax_breakdown_summary(
+                tot_amt, tot_tax, eff_rate, tot_miss, currency_id
+            )
+            if tax_summary:
+                summary_banner(tax_summary, label="Tax Summary", icon="receipt_long")
             with ui.element("div").classes("studio-kpi-grid w-full"):
                 kpi_card(
                     title="Taxable Event Base in View",
@@ -712,6 +737,19 @@ def _render_reconciliation_body(snap: Any, fy: str, currency_id: str) -> None:
     comp_subs = sum(1 for r in snap.rows if r.total_tax_estimate_complete)
     prev_liab = sum(r.total_indicative_tax_liability for r in prior_rows) if prior_rows else None
     yoy_liab = ((tot_liab - prev_liab) / abs(prev_liab)) if prev_liab not in (None, 0.0) else None
+
+    rec_summary = (
+        f"Gross liability {format_currency(tot_liab, currency_id, compact=True)} · "
+        f"credits {format_currency(tot_cred, currency_id, compact=True)} ({tot_cred_ev} events) · "
+        f"net payable {format_currency(tot_net, currency_id, compact=True)} · "
+        f"ledger diff {format_currency(tot_diff, currency_id, compact=True, signed=True)} · "
+        f"{comp_subs}/{len(snap.rows)} sub-heads complete"
+    )
+    summary_banner(
+        rec_summary,
+        label=f"FY {fy} Reconciliation" if fy else "Reconciliation",
+        icon="fact_check",
+    )
 
     with ui.element("div").classes("studio-kpi-grid w-full mb-4"):
         kpi_card(
@@ -1314,6 +1352,27 @@ def _param_tile(label: str, value: str) -> None:
         ui.label(value).classes("text-body2 font-semibold").style(
             "color: var(--studio-text-primary);"
         )
+
+
+def _build_tax_breakdown_summary(
+    tot_amt: float,
+    tot_tax: float,
+    eff_rate: float | None,
+    tot_miss: int,
+    currency_id: str,
+) -> str | None:
+    """Build a concise, measurable takeaway for the active tax slice."""
+    if tot_amt <= 0 and tot_tax == 0:
+        return None
+    parts: list[str] = [
+        f"Estimated tax {format_currency(tot_tax, currency_id, compact=True)} "
+        f"on {format_currency(tot_amt, currency_id, compact=True)} base"
+    ]
+    if eff_rate is not None:
+        parts.append(f"effective rate {format_percent(eff_rate, decimals=1)}")
+    if tot_miss > 0:
+        parts.append(f"{tot_miss} estimate{'s' if tot_miss != 1 else ''} missing")
+    return " · ".join(parts)
 
 
 def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
