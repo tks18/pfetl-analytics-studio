@@ -1429,7 +1429,7 @@ wheels = [
 
 [[package]]
 name = "pfetl-analytics-studio"
-version = "1.5.4"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
