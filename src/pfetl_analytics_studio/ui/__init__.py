@@ -14,6 +14,7 @@ from pfetl_analytics_studio.ui.cards import (
     loading_state_card,
     locked_warehouse_banner,
     status_badge,
+    summary_banner,
 )
 from pfetl_analytics_studio.ui.charts import (
     ChartInteractionMode,
@@ -426,5 +427,6 @@ __all__ = [
     "rows_to_csv_bytes",
     "status_badge",
     "studio_plotly_layout",
+    "summary_banner",
     "trigger_file_download",
 ]
