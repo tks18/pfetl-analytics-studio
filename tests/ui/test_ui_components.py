@@ -752,8 +752,8 @@ def test_new_chart_primitives_and_audit_fixes() -> None:
     )
 
     class _LotSum:
-        ltcg_market_value = 750_000.0
-        stcg_market_value = 250_000.0
+        ltcg_value = 750_000.0
+        stcg_value = 250_000.0
 
     assert build_lot_ltcg_gauge_figure(_LotSum()) is not None
     assert build_tax_head_sankey_figure([_TaxRow()], "INR_INR") is not None
@@ -827,3 +827,143 @@ def test_phase2_drift_dumbbell_and_tax_dot_plot() -> None:
     assert len(tax_fig["data"]) == 2
     assert all(t["type"] == "scatter" for t in tax_fig["data"])
     assert tax_fig["data"][1]["x"] == [10.0, 20.0]
+
+
+def test_phase3_pareto_benchmark_ltcg_and_ops() -> None:
+    """Verify Pareto cumulative %, benchmark shading, LTCG lollipop, median line, and sync %."""
+    import statistics
+    from types import SimpleNamespace
+
+    from pfetl_analytics_studio.ui import (
+        build_expense_category_bars_figure,
+        build_inv_perf_xirr_vs_bm_figure,
+        build_lot_days_to_ltcg_figure,
+        build_ops_duration_trend_figure,
+        build_ops_sync_outcomes_figure,
+    )
+
+    # 1. Pareto cumulative % ends at ~100% and preserves drill keys
+    exp_rows = [
+        SimpleNamespace(
+            category_name="Rent",
+            category_group="Housing",
+            is_core=True,
+            spend_type="Fixed",
+            amount=600.0,
+            share_pct=0.60,
+        ),
+        SimpleNamespace(
+            category_name="Food",
+            category_group="Living",
+            is_core=True,
+            spend_type="Variable",
+            amount=400.0,
+            share_pct=0.40,
+        ),
+        SimpleNamespace(
+            category_name="Refund",
+            category_group="Other",
+            is_core=False,
+            spend_type="Variable",
+            amount=-50.0,
+            share_pct=None,
+        ),
+    ]
+    pareto = build_expense_category_bars_figure(exp_rows, currency_id="INR_INR")  # pyright: ignore[reportArgumentType]
+    assert pareto is not None and len(pareto["data"]) == 2
+    assert pareto["data"][0]["type"] == "bar"
+    assert pareto["data"][0]["customdata"][0]["key"] == "Refund"
+    assert pareto["data"][1]["xaxis"] == "x2"
+    assert abs(pareto["data"][1]["x"][-1] - 100.0) < 0.1
+
+    # 2. XIRR vs Benchmark: single-date bar, multi-date shaded lines
+    one_pt = [SimpleNamespace(xirr=0.12, after_tax_xirr=0.10, bm_xirr=0.09)]
+    single_fig = build_inv_perf_xirr_vs_bm_figure(one_pt)
+    assert single_fig is not None and single_fig["data"][0]["type"] == "bar"
+    multi_pts = [
+        SimpleNamespace(closing_date="2026-01-31", xirr=0.11, bm_xirr=0.09),
+        SimpleNamespace(closing_date="2026-02-28", xirr=0.13, bm_xirr=0.10),
+    ]
+    multi_fig = build_inv_perf_xirr_vs_bm_figure(multi_pts)
+    assert multi_fig is not None and len(multi_fig["data"]) == 2
+    assert multi_fig["data"][1]["fill"] == "tonexty"
+
+    # 3. Lot LTCG lollipop: STCG only, soonest at top, empty returns None
+    assert (
+        build_lot_days_to_ltcg_figure(
+            [SimpleNamespace(holding_type="LTCG", days_to_ltcg=0, close_value=100.0)],
+            "INR_INR",
+        )
+        is None
+    )
+    lots = [
+        SimpleNamespace(
+            holding_type="STCG",
+            days_to_ltcg=90,
+            close_value=200.0,
+            instrument_name="Fund B",
+            isin="INF2",
+            unrealized_pl=20.0,
+        ),
+        SimpleNamespace(
+            holding_type="STCG",
+            days_to_ltcg=15,
+            close_value=500.0,
+            instrument_name="Fund A",
+            isin="INF1",
+            unrealized_pl=50.0,
+        ),
+    ]
+    lolli = build_lot_days_to_ltcg_figure(lots, "INR_INR")
+    assert lolli is not None and len(lolli["data"]) == 2
+    assert all(t["type"] == "scatter" for t in lolli["data"])
+    assert lolli["data"][1]["x"] == [90, 15]
+
+    # 4. Operations duration median line equals statistics.median
+    runs = [
+        SimpleNamespace(
+            run_id="r3",
+            started_at=None,
+            started_at_raw="2026-01-03T10:00",
+            duration_seconds=30.0,
+            status="SUCCESS",
+            is_unfinished=False,
+            sync=SimpleNamespace(synced_count=8, healed_count=1, failed_count=1, deferred_count=0),
+        ),
+        SimpleNamespace(
+            run_id="r2",
+            started_at=None,
+            started_at_raw="2026-01-02T10:00",
+            duration_seconds=10.0,
+            status="SUCCESS",
+            is_unfinished=False,
+            sync=SimpleNamespace(synced_count=0, healed_count=0, failed_count=0, deferred_count=0),
+        ),
+        SimpleNamespace(
+            run_id="r1",
+            started_at=None,
+            started_at_raw="2026-01-01T10:00",
+            duration_seconds=14.0,
+            status="SUCCESS",
+            is_unfinished=False,
+            sync=SimpleNamespace(synced_count=5, healed_count=0, failed_count=0, deferred_count=5),
+        ),
+    ]
+    dur_fig = build_ops_duration_trend_figure(runs)  # pyright: ignore[reportArgumentType]
+    assert len(dur_fig["data"]) == 3
+    expected_median = statistics.median([30.0, 10.0, 14.0])
+    assert dur_fig["data"][2]["y"] == [expected_median] * 3
+
+    # 5. Sync outcomes keep absolute counts and expose % composition in customdata
+    sync_fig = build_ops_sync_outcomes_figure(runs)  # pyright: ignore[reportArgumentType]
+    assert len(sync_fig["data"]) == 4
+    assert sync_fig["data"][0]["y"] == [5, 0, 8]
+    assert sync_fig["data"][0]["customdata"] == ["50.0%", "0.0%", "80.0%"]
+
+    # 6. LTCG gauge uses real `ltcg_value` / `stcg_value` fields on summary
+    from pfetl_analytics_studio.ui import build_lot_ltcg_gauge_figure
+
+    assert build_lot_ltcg_gauge_figure(None) is None
+    gauge_fig = build_lot_ltcg_gauge_figure(SimpleNamespace(ltcg_value=75.0, stcg_value=25.0))
+    assert gauge_fig is not None
+    assert gauge_fig["data"][0]["value"] == 75.0
