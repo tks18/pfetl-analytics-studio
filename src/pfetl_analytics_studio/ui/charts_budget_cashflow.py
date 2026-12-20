@@ -32,7 +32,7 @@ from pfetl_analytics_studio.ui.theme import StudioColor
 def build_budget_target_vs_actual_figure(
     snapshot: Any,
 ) -> dict[str, Any] | None:
-    """Build grouped bar chart comparing Budget Target vs Actual across all 4 buckets."""
+    """Build horizontal dumbbell chart comparing Budget Target vs Actual across buckets."""
     if getattr(snapshot, "state", "") != "ready" or not getattr(snapshot, "monthly_series", ()):
         return None
     buckets = ["Income", "Core Expense", "Non-Core Expense", "Investment", "Surplus Buffer"]
@@ -54,49 +54,102 @@ def build_budget_target_vs_actual_figure(
         return None
 
     cid = str(snapshot.currency_id)
-    # Color Actual bars by budget health: Income/Inv/Buffer higher is good; Core/Non-Core lower is good
     higher_is_good = (True, False, False, True, True)
+    # Reverse for top-down reading order matching the original bucket list
+    ord_buckets = list(reversed(buckets))
+    ord_targets = list(reversed(targets))
+    ord_actuals = list(reversed(actuals))
+    ord_good_up = list(reversed(higher_is_good))
     actual_colors = [
         (
             StudioColor.SUCCESS.value
             if (act >= tgt if good_up else act <= tgt)
             else StudioColor.WARNING.value
         )
-        for act, tgt, good_up in zip(actuals, targets, higher_is_good, strict=True)
+        for act, tgt, good_up in zip(ord_actuals, ord_targets, ord_good_up, strict=True)
     ]
     actual_hovers = [
         (
             f"{format_currency(act, cid, compact=True)} "
             f"({format_currency(act - tgt, cid, compact=True, signed=True)} vs Target)"
         )
-        for act, tgt in zip(actuals, targets, strict=True)
+        for act, tgt in zip(ord_actuals, ord_targets, strict=True)
     ]
+    conn_x: list[float | None] = []
+    conn_y: list[str | None] = []
+    for lbl, tgt, act in zip(ord_buckets, ord_targets, ord_actuals, strict=True):
+        conn_x.extend([tgt, act, None])
+        conn_y.extend([lbl, lbl, None])
+    text_actual = [
+        (
+            f" {format_currency(act, cid, compact=True)}"
+            f" ({format_currency(act - tgt, cid, compact=True, signed=True)})"
+        )
+        for tgt, act in zip(ord_targets, ord_actuals, strict=True)
+    ]
+    all_x = [*ord_targets, *ord_actuals]
+    x_min = min(all_x, default=0.0)
+    x_max = max(all_x, default=0.0)
+    span = max(x_max - x_min, 1.0)
+    layout = studio_plotly_layout(
+        height=340,
+        horizontal_bars=True,
+        x_currency_ticks=currency_ticks(all_x, cid, include_zero=True),
+    )
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
+    layout["xaxis"]["zeroline"] = True
+    layout["xaxis"]["zerolinecolor"] = "rgba(148, 163, 184, 0.45)"
+    layout["xaxis"]["range"] = [min(0.0, x_min) - span * 0.04, x_max + span * 0.28]
+    layout["margin"]["r"] = 100
     return {
         "data": [
             {
-                "type": "bar",
-                "name": "Budget Target",
-                "x": buckets,
-                "y": targets,
-                "customdata": [format_currency(v, cid, compact=True) for v in targets],
-                "hovertemplate": "%{x}<br>Target: <b>%{customdata}</b><extra></extra>",
-                "marker": {"color": StudioColor.DIM.value, "opacity": 0.55},
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Variance",
+                "x": conn_x,
+                "y": conn_y,
+                "hoverinfo": "skip",
+                "showlegend": False,
+                "line": {"color": "rgba(148, 163, 184, 0.70)", "width": 4},
             },
             {
-                "type": "bar",
+                "type": "scatter",
+                "mode": "markers",
+                "name": "Budget Target",
+                "x": ord_targets,
+                "y": ord_buckets,
+                "customdata": [format_currency(v, cid, compact=True) for v in ord_targets],
+                "hovertemplate": "%{y}<br>Target: <b>%{customdata}</b><extra></extra>",
+                "marker": {
+                    "color": "#0F172A",
+                    "size": 10,
+                    "symbol": "circle",
+                    "line": {"color": StudioColor.DIM.value, "width": 2},
+                },
+            },
+            {
+                "type": "scatter",
+                "mode": "markers+text",
                 "name": "Actual (Green = On Target)",
-                "x": buckets,
-                "y": actuals,
+                "x": ord_actuals,
+                "y": ord_buckets,
+                "text": text_actual,
+                "textposition": "middle right",
+                "textfont": {"size": 10, "color": "#CBD5E1"},
+                "cliponaxis": False,
                 "customdata": actual_hovers,
-                "hovertemplate": "%{x}<br>Actual: <b>%{customdata}</b><extra></extra>",
-                "marker": {"color": actual_colors},
+                "hovertemplate": "%{y}<br>Actual: <b>%{customdata}</b><extra></extra>",
+                "marker": {
+                    "color": actual_colors,
+                    "size": 12,
+                    "symbol": "circle",
+                    "line": {"color": "#0F172A", "width": 1.2},
+                },
             },
         ],
-        "layout": studio_plotly_layout(
-            y_ticks=currency_ticks([*targets, *actuals], cid, include_zero=True),
-            x_axis_type="category",
-            barmode="group",
-        ),
+        "layout": layout,
         "config": chart_config("cockpit"),
     }
 

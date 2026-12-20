@@ -1143,7 +1143,7 @@ def _render_budget_cashflow_body(
     with ui.grid(columns=1).classes("lg:grid-cols-2 w-full gap-4"):
         chart_panel(
             title="Plan vs Actual: Where the Month Landed",
-            subtitle="Income, core spend, lifestyle spend and investing compared with canonical targets.",
+            subtitle="Horizontal target-to-actual dumbbell across income, spending, investing and surplus buffer.",
             figure=build_budget_target_vs_actual_figure(budget_snap),
             source_caption="Source: gold.forecast_budget_variance",
         )
