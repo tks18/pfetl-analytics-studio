@@ -59,6 +59,7 @@ from pfetl_analytics_studio.ui import (
     kpi_card,
     loading_state_card,
     status_badge,
+    summary_banner,
     trigger_file_download,
 )
 
@@ -107,6 +108,24 @@ def _fmt_bytes(n: int) -> str:
     if n >= 1024:
         return f"{n / 1024:.1f} KB"
     return f"{n} B"
+
+
+def _build_ops_summary(
+    runs: tuple[OperationRunRecord, ...] | list[OperationRunRecord],
+) -> str | None:
+    """Build a concise, measurable takeaway from the visible Control Plane runs."""
+    if not runs:
+        return None
+    total = len(runs)
+    succeeded = sum(1 for r in runs if r.status.upper() == "SUCCESS")
+    failed = sum(1 for r in runs if r.status.upper() == "FAILED")
+    durations = [float(r.duration_seconds) for r in runs if r.duration_seconds is not None]
+    parts: list[str] = [f"{succeeded}/{total} runs succeeded ({succeeded / total * 100.0:.0f}%)"]
+    if failed > 0:
+        parts.append(f"{failed} failed")
+    if durations:
+        parts.append(f"latest duration {durations[0]:.1f}s")
+    return " · ".join(parts)
 
 
 def _render_kpi_grid(kpis: tuple[OverviewKPI, ...]) -> None:
@@ -633,6 +652,16 @@ def _render_sources_tab(
                 )
                 return
 
+            src_parts = [
+                f"{len(getattr(src, 'files', ()))} source files",
+                f"{len(getattr(evs, 'events', ()))} artifact events",
+            ]
+            if getattr(src, "available_categories", None):
+                src_parts.append(f"{len(src.available_categories)} categories")
+            summary_banner(
+                " · ".join(src_parts), label="Sources & Lineage Summary", icon="folder_copy"
+            )
+
             def _set_cat(v: Any) -> None:
                 state["category"] = str(v) or None
                 _draw()
@@ -868,6 +897,19 @@ def _render_providers_tab(
                 ).props("dense outlined dark").classes("w-44")
 
             if prov.kpis:
+                prov_parts = [
+                    f"{k.label} {format_metric_value(k.value, k.format, compact=True, unit_suffix=k.unit_suffix)}"
+                    for k in prov.kpis
+                    if k.available and k.value is not None
+                ][:4]
+                if getattr(fails, "failures", None):
+                    prov_parts.append(f"{len(fails.failures)} failures recorded")
+                if prov_parts:
+                    summary_banner(
+                        " · ".join(prov_parts),
+                        label="Providers & Failures Summary",
+                        icon="cloud_sync",
+                    )
                 _render_kpi_grid(prov.kpis)
 
             if prov.requests:
@@ -1189,6 +1231,14 @@ def _render_forensics_tab(
             if not run_id:
                 empty_state_panel("No Runs Available", "No PFETL runs found to inspect logs.")
                 return
+
+            ev_count = len(getattr(ev_snap, "events", ()) or ())
+            f_parts = [f"Run {run_id[:8]}", f"{ev_count} forensic events"]
+            if getattr(summary, "total_operations", None) is not None:
+                f_parts.append(f"{summary.total_operations} operations")
+            if getattr(summary, "error_count", None):
+                f_parts.append(f"{summary.error_count} errors")
+            summary_banner(" · ".join(f_parts), label="Forensics Summary", icon="troubleshoot")
 
             def _set(key: str, val: Any) -> None:
                 state[key] = str(val) or None
@@ -1560,6 +1610,9 @@ def render_operations_page(  # pylint: disable=too-many-statements
                     _render_warehouse_section(warehouse)
                     return
 
+                ops_summary = _build_ops_summary(snap.runs)
+                if ops_summary:
+                    summary_banner(ops_summary, label="Run Summary", icon="engineering")
                 _render_kpi_grid(snap.kpis)
 
                 with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4 my-4"):
