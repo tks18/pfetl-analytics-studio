@@ -232,6 +232,21 @@ def test_fire_summary_history_and_charts(tmp_path: Path) -> None:
     for fig in figs:
         assert len(fig["data"]) >= 1
 
+    # Milestone bullet progression checks (empty, single-point, exact latest values)
+    empty_fig = build_fire_corpus_targets_figure([], currency_id=snap.currency_id)
+    assert empty_fig["data"] == []
+    single_fig = build_fire_corpus_targets_figure([snap.latest], currency_id=snap.currency_id)
+    assert len(single_fig["data"]) == 2
+    assert single_fig["data"][0]["type"] == "bar"
+    assert single_fig["data"][1]["type"] == "scatter"
+    expected_corpus = max(snap.latest.target_fi_today - snap.latest.fi_gap, 0.0)
+    assert single_fig["data"][1]["x"][0] == expected_corpus
+    assert set(single_fig["data"][0]["x"]) == {
+        snap.latest.lean_fi_today,
+        snap.latest.coast_fi_today,
+        snap.latest.target_fi_today,
+    }
+
     # Simulation history includes failed runs & FinancialRules
     sim_hist = FireAnalytics.simulation_history(
         profile, run_id=prov.run_id, provenance=prov, cache=cache

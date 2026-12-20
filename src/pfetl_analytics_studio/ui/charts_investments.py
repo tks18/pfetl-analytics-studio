@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 """Plotly chart builders for the Investments Overview & Allocation workspace."""
 
 from __future__ import annotations
@@ -356,7 +357,7 @@ def build_inv_risk_return_scatter_figure(
 def build_inv_class_target_drift_figure(
     holdings: Sequence[Any],
 ) -> dict[str, Any] | None:
-    """Build Actual vs Target Weight % grouped bars by Asset Class."""
+    """Build horizontal dumbbell of Actual vs Target Weight % ordered by absolute drift."""
     by_class: dict[str, tuple[float, float]] = {}
     for h in holdings:
         cls = str(getattr(h, "instrument_class", "Unclassified"))
@@ -366,35 +367,94 @@ def build_inv_class_target_drift_figure(
             by_class[cls] = (_pct(cw), _pct(tw))
     if not by_class:
         return None
-    labels = list(by_class.keys())
-    actual = [by_class[k][0] for k in labels]
-    target = [by_class[k][1] for k in labels]
-    x_ticks = numeric_ticks([*actual, *target], suffix="%")
+    # Order by absolute allocation drift ascending so largest drift renders at top
+    ordered_items = sorted(by_class.items(), key=lambda kv: abs(kv[1][0] - kv[1][1]))
+    labels = [k for k, _ in ordered_items]
+    actual = [v[0] for _, v in ordered_items]
+    target = [v[1] for _, v in ordered_items]
+    hover_rows = [
+        {
+            "actual": f"{act:.2f}%",
+            "target": f"{tgt:.2f}%",
+            "drift": f"{act - tgt:+.2f} pp",
+        }
+        for act, tgt in zip(actual, target, strict=True)
+    ]
+    conn_x: list[float | None] = []
+    conn_y: list[str | None] = []
+    for lbl, tgt, act in zip(labels, target, actual, strict=True):
+        conn_x.extend([tgt, act, None])
+        conn_y.extend([lbl, lbl, None])
+    text_actual = [
+        f" {act:.1f}% ({act - tgt:+.1f} pp)" for act, tgt in zip(actual, target, strict=True)
+    ]
+    all_x = [*actual, *target]
+    x_min = min(all_x, default=0.0)
+    x_max = max(all_x, default=0.0)
+    span = max(x_max - x_min, 1.0)
+    x_ticks = numeric_ticks(all_x, suffix="%")
     layout = studio_plotly_layout(
         height=340,
-        barmode="group",
         horizontal_bars=True,
         x_currency_ticks=x_ticks,
     )
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
+    layout["xaxis"]["range"] = [max(0.0, x_min - span * 0.06), x_max + span * 0.25]
+    layout["margin"]["r"] = 95
     return {
         "data": [
             {
-                "type": "bar",
-                "y": labels,
-                "x": actual,
-                "name": "Actual Weight %",
-                "orientation": "h",
-                "marker": {"color": "#38BDF8"},
-                "hovertemplate": "%{y}<br>Actual: %{x:.2f}%<extra></extra>",
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Allocation Drift",
+                "x": conn_x,
+                "y": conn_y,
+                "hoverinfo": "skip",
+                "showlegend": False,
+                "line": {"color": "rgba(148, 163, 184, 0.70)", "width": 4},
             },
             {
-                "type": "bar",
+                "type": "scatter",
+                "mode": "markers",
                 "y": labels,
                 "x": target,
                 "name": "Target Weight %",
-                "orientation": "h",
-                "marker": {"color": "#94A3B8"},
-                "hovertemplate": "%{y}<br>Target: %{x:.2f}%<extra></extra>",
+                "customdata": hover_rows,
+                "marker": {
+                    "color": "#0F172A",
+                    "size": 10,
+                    "symbol": "circle",
+                    "line": {"color": "#94A3B8", "width": 2},
+                },
+                "hovertemplate": (
+                    "%{y}<br>Target Weight: <b>%{customdata.target}</b>"
+                    "<br>Actual Weight: %{customdata.actual}"
+                    "<br>Drift: %{customdata.drift}<extra></extra>"
+                ),
+            },
+            {
+                "type": "scatter",
+                "mode": "markers+text",
+                "y": labels,
+                "x": actual,
+                "name": "Actual Weight %",
+                "text": text_actual,
+                "textposition": "middle right",
+                "textfont": {"size": 10, "color": "#CBD5E1"},
+                "cliponaxis": False,
+                "customdata": hover_rows,
+                "marker": {
+                    "color": "#38BDF8",
+                    "size": 12,
+                    "symbol": "circle",
+                    "line": {"color": "#0F172A", "width": 1.2},
+                },
+                "hovertemplate": (
+                    "%{y}<br>Actual Weight: <b>%{customdata.actual}</b>"
+                    "<br>Target Weight: %{customdata.target}"
+                    "<br>Drift: %{customdata.drift}<extra></extra>"
+                ),
             },
         ],
         "layout": layout,
@@ -627,17 +687,21 @@ def build_inv_perf_xirr_vs_bm_figure(
                 "type": "scatter",
                 "mode": "lines+markers",
                 "x": dates,
-                "y": xirr,
-                "name": "Portfolio XIRR",
-                "line": {"color": "#38BDF8", "width": 2.5},
+                "y": bm,
+                "name": "Benchmark XIRR",
+                "line": {"color": "#94A3B8", "width": 2, "dash": "dot"},
+                "hovertemplate": "%{x}<br>Benchmark: <b>%{y:.2f}%</b><extra></extra>",
             },
             {
                 "type": "scatter",
                 "mode": "lines+markers",
                 "x": dates,
-                "y": bm,
-                "name": "Benchmark XIRR",
-                "line": {"color": "#94A3B8", "width": 2, "dash": "dot"},
+                "y": xirr,
+                "name": "Portfolio XIRR",
+                "fill": "tonexty",
+                "fillcolor": "rgba(56, 189, 248, 0.14)",
+                "line": {"color": "#38BDF8", "width": 2.5},
+                "hovertemplate": "%{x}<br>Portfolio: <b>%{y:.2f}%</b><extra></extra>",
             },
         ],
         "layout": layout,
@@ -998,7 +1062,7 @@ def build_lot_days_to_ltcg_figure(
     chart_rows: Sequence[Any],
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build STCG lots maturing toward LTCG bucketed by Days_To_LTCG."""
+    """Build horizontal timeline/lollipop showing when soonest STCG lots mature into LTCG."""
     stcg = [
         r
         for r in chart_rows
@@ -1007,33 +1071,82 @@ def build_lot_days_to_ltcg_figure(
     ]
     if not stcg:
         return None
-    bins = {"0-30d": 0.0, "31-90d": 0.0, "91-180d": 0.0, "181d+": 0.0}
-    for r in stcg:
+    stcg.sort(key=lambda r: int(getattr(r, "days_to_ltcg", 0) or 0))
+    # Cap to 15 soonest-maturing lots so labels stay legible; reverse so soonest sits at top
+    top = list(reversed(stcg[:15]))
+    labels: list[str] = []
+    days: list[int] = []
+    vals: list[float] = []
+    hover_rows: list[dict[str, str]] = []
+    for idx, r in enumerate(top):
+        name = str(getattr(r, "instrument_name", "") or getattr(r, "isin", "") or f"Lot {idx + 1}")
+        isin = str(getattr(r, "isin", "") or "")
+        short = f"{name[:22]}…" if len(name) > 23 else name
         d = int(getattr(r, "days_to_ltcg", 0) or 0)
         val = float(getattr(r, "close_value", 0.0) or 0.0)
-        if d <= 30:
-            bins["0-30d"] += val
-        elif d <= 90:
-            bins["31-90d"] += val
-        elif d <= 180:
-            bins["91-180d"] += val
-        else:
-            bins["181d+"] += val
-    labels = list(bins.keys())
-    vals = list(bins.values())
-    y_ticks = currency_ticks(vals, currency_id, include_zero=True)
-    layout = studio_plotly_layout(height=340, y_ticks=y_ticks, x_axis_type="category")
+        upl = getattr(r, "unrealized_pl", None)
+        labels.append(f"{short} ({d}d)")
+        days.append(d)
+        vals.append(val)
+        hover_rows.append(
+            {
+                "name": name,
+                "isin": isin or "—",
+                "days": f"{d}d",
+                "value": format_currency(val, currency_id, compact=True),
+                "upl": (
+                    format_currency(float(upl), currency_id, compact=True, signed=True)
+                    if upl is not None
+                    else "—"
+                ),
+                "cls": str(getattr(r, "holding_type", "STCG")),
+            }
+        )
+    max_val = max(vals, default=1.0) or 1.0
+    sizes = [round(8.0 + (max(0.0, v) / max_val) * 10.0, 1) for v in vals]
+    stem_x: list[int | None] = []
+    stem_y: list[str | None] = []
+    for lbl, d in zip(labels, days, strict=True):
+        stem_x.extend([0, d, None])
+        stem_y.extend([lbl, lbl, None])
+    x_ticks = numeric_ticks([0.0, *[float(d) for d in days]], suffix="d")
+    layout = studio_plotly_layout(height=360, horizontal_bars=True, x_currency_ticks=x_ticks)
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
     layout["showlegend"] = False
     return {
         "data": [
             {
-                "type": "bar",
-                "x": labels,
-                "y": vals,
-                "marker": {"color": "#A78BFA"},
-                "hovertemplate": "%{x}<br>STCG Value: %{customdata}<extra></extra>",
-                "customdata": [format_currency(v, currency_id) for v in vals],
-            }
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Days Remaining",
+                "x": stem_x,
+                "y": stem_y,
+                "hoverinfo": "skip",
+                "showlegend": False,
+                "line": {"color": "rgba(167, 139, 250, 0.55)", "width": 2.5},
+            },
+            {
+                "type": "scatter",
+                "mode": "markers",
+                "name": "STCG Lot",
+                "x": days,
+                "y": labels,
+                "customdata": hover_rows,
+                "marker": {
+                    "color": "#A78BFA",
+                    "size": sizes,
+                    "symbol": "circle",
+                    "line": {"color": "#0F172A", "width": 1.2},
+                },
+                "hovertemplate": (
+                    "<b>%{customdata.name}</b> (%{customdata.isin})<br>"
+                    "Days to LTCG: <b>%{customdata.days}</b><br>"
+                    "Market Value: %{customdata.value}<br>"
+                    "Unrealized P&L: %{customdata.upl}<br>"
+                    "Tax Class: %{customdata.cls}<extra></extra>"
+                ),
+            },
         ],
         "layout": layout,
     }
@@ -1432,8 +1545,8 @@ def build_lot_ltcg_gauge_figure(summary: Any) -> dict[str, Any] | None:
     """Build % of Lot Market Value in LTCG-Mature status radial gauge."""
     if summary is None:
         return None
-    ltcg = float(getattr(summary, "ltcg_market_value", 0.0) or 0.0)
-    stcg = float(getattr(summary, "stcg_market_value", 0.0) or 0.0)
+    ltcg = float(getattr(summary, "ltcg_value", 0.0) or 0.0)
+    stcg = float(getattr(summary, "stcg_value", 0.0) or 0.0)
     tot = ltcg + stcg
     if tot <= 0:
         return None

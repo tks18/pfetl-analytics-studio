@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 """Household page module — Income, Expense, Budget & Cashflow, and Transaction Evidence."""
 
 from __future__ import annotations
@@ -60,6 +61,7 @@ from pfetl_analytics_studio.ui import (
     kpi_card,
     loading_state_card,
     status_badge,
+    summary_banner,
 )
 
 _INCOME_KPI_ICONS: dict[str, str] = {
@@ -101,6 +103,79 @@ def _tone_from_name(name: str) -> BadgeTone:
         "info": BadgeTone.INFO,
         "recovery": BadgeTone.RECOVERY,
     }.get(name, BadgeTone.NEUTRAL)
+
+
+def _build_income_summary(snapshot: HouseholdIncomeSnapshot) -> str | None:
+    """Build a concise, measurable takeaway for the Income tab."""
+    if snapshot.net_income_total <= 0 and snapshot.gross_positive_income <= 0:
+        return None
+    cid = snapshot.currency_id
+    parts: list[str] = [
+        f"Net income {format_currency(snapshot.net_income_total, cid, compact=True)}"
+    ]
+    if snapshot.salary_deductions > 0:
+        parts.append(
+            f"gross {format_currency(snapshot.gross_positive_income, cid, compact=True)}, "
+            f"deductions {format_currency(snapshot.salary_deductions, cid, compact=True)}"
+        )
+    top_cat = snapshot.category_rows[0] if snapshot.category_rows else None
+    if top_cat is not None and top_cat.share_pct is not None:
+        parts.append(
+            f"top source: {top_cat.category_name} "
+            f"{format_currency(top_cat.amount, cid, compact=True)} ({format_percent(top_cat.share_pct, decimals=1)})"
+        )
+    return " · ".join(parts)
+
+
+def _build_expense_summary(snapshot: HouseholdExpenseSnapshot) -> str | None:
+    """Build a concise, measurable takeaway for the Spending tab."""
+    if snapshot.total_spend <= 0:
+        return None
+    cid = snapshot.currency_id
+    core_share = (
+        (snapshot.core_spend / snapshot.total_spend) * 100.0 if snapshot.total_spend > 0 else 0.0
+    )
+    parts: list[str] = [
+        f"Total spend {format_currency(snapshot.total_spend, cid, compact=True)}",
+        f"core {format_currency(snapshot.core_spend, cid, compact=True)} ({core_share:.1f}%)",
+        f"non-core {format_currency(snapshot.non_core_spend, cid, compact=True)}",
+    ]
+    top_cat = next((r for r in snapshot.category_rows if r.amount > 0), None)
+    if top_cat is not None and top_cat.share_pct is not None:
+        parts.append(
+            f"largest: {top_cat.category_name} "
+            f"{format_currency(top_cat.amount, cid, compact=True)} ({format_percent(top_cat.share_pct, decimals=1)})"
+        )
+    return " · ".join(parts)
+
+
+def _build_budget_summary(snapshot: HouseholdBudgetSnapshot) -> str | None:
+    """Build a concise, measurable takeaway for the Budget tab."""
+    if snapshot.state != "ready" or not snapshot.monthly_series:
+        return None
+    cid = snapshot.currency_id
+    parts: list[str] = []
+    if snapshot.total_budget_income > 0 or snapshot.total_actual_income > 0:
+        inc_diff = snapshot.total_actual_income - snapshot.total_budget_income
+        parts.append(
+            f"Income {format_currency(snapshot.total_actual_income, cid, compact=True)} vs "
+            f"{format_currency(snapshot.total_budget_income, cid, compact=True)} plan "
+            f"({format_currency(inc_diff, cid, compact=True, signed=True)})"
+        )
+    if snapshot.total_budget_core > 0 or snapshot.total_actual_core > 0:
+        core_diff = snapshot.total_actual_core - snapshot.total_budget_core
+        parts.append(
+            f"Core {format_currency(snapshot.total_actual_core, cid, compact=True)} vs "
+            f"{format_currency(snapshot.total_budget_core, cid, compact=True)} "
+            f"({format_currency(core_diff, cid, compact=True, signed=True)})"
+        )
+    if snapshot.total_budget_investment > 0 or snapshot.total_actual_investment > 0:
+        inv_diff = snapshot.total_actual_investment - snapshot.total_budget_investment
+        parts.append(
+            f"Invested {format_currency(snapshot.total_actual_investment, cid, compact=True)} "
+            f"({format_currency(inv_diff, cid, compact=True, signed=True)} vs plan)"
+        )
+    return " · ".join(parts) if parts else None
 
 
 def _render_income_kpi_grid(
@@ -427,6 +502,10 @@ def _render_income_body(context: AppContext, snapshot: HouseholdIncomeSnapshot) 
         )
         return
 
+    income_summary = _build_income_summary(snapshot)
+    if income_summary:
+        summary_banner(income_summary, label="Income Summary", icon="payments")
+
     ui.label("What Came In & How It Was Earned").classes(
         "text-xs font-semibold uppercase tracking-wider"
     ).style(f"color: {StudioColor.DIM}")
@@ -603,6 +682,10 @@ def _render_expense_body(context: AppContext, snapshot: HouseholdExpenseSnapshot
             if refresh_fn is not None:
                 refresh_fn()
 
+    expense_summary = _build_expense_summary(snapshot)
+    if expense_summary:
+        summary_banner(expense_summary, label="Spending Summary", icon="receipt")
+
     ui.label("What Was Spent & What Was Essential").classes(
         "text-xs font-semibold uppercase tracking-wider"
     ).style(f"color: {StudioColor.DIM}")
@@ -642,8 +725,8 @@ def _render_expense_body(context: AppContext, snapshot: HouseholdExpenseSnapshot
             source_caption="Source: gold.cashflow_efficiency_analytics",
         )
         chart_panel(
-            "Largest Spending Categories",
-            f"Core and lifestyle categories ranked by spend for {snapshot.period_label}; click to drill.",
+            "Which Categories Explain Most Spending?",
+            f"Ranked spend bars with cumulative share % (Pareto) for {snapshot.period_label}; click to drill.",
             build_expense_category_bars_figure(snapshot.category_rows, currency_id=cid),
             source_caption="Source: gold.cashflow_expense_breakdown",
             on_point_click=_on_category_bar_click,
@@ -1048,6 +1131,10 @@ def _render_budget_cashflow_body(
 
     all_kpis: tuple[OverviewKPI, ...] = (*budget_snap.kpis, *cashflow_snap.kpis)
     if all_kpis:
+        budget_summary = _build_budget_summary(budget_snap)
+        if budget_summary:
+            summary_banner(budget_summary, label="Budget vs Plan", icon="track_changes")
+
         ui.label("Plan → Actual → Cash Movement → Runway").classes(
             "text-xs font-semibold uppercase tracking-wider pt-1"
         ).style(f"color: {StudioColor.DIM}")
@@ -1056,7 +1143,7 @@ def _render_budget_cashflow_body(
     with ui.grid(columns=1).classes("lg:grid-cols-2 w-full gap-4"):
         chart_panel(
             title="Plan vs Actual: Where the Month Landed",
-            subtitle="Income, core spend, lifestyle spend and investing compared with canonical targets.",
+            subtitle="Horizontal target-to-actual dumbbell across income, spending, investing and surplus buffer.",
             figure=build_budget_target_vs_actual_figure(budget_snap),
             source_caption="Source: gold.forecast_budget_variance",
         )

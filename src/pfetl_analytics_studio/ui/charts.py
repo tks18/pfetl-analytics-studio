@@ -1082,7 +1082,7 @@ def build_wealth_asset_split_figure(
     comp_points: Sequence[WealthAssetSplitProto] = (),
     comp_label: str = "Prior",
 ) -> dict[str, Any] | None:
-    """Build horizontal Market vs Book Net Worth split chart from `wealth_asset_breakdown`."""
+    """Build horizontal Book-to-Market dumbbell chart from `wealth_asset_breakdown`."""
     if not points:
         return None
     top_points = list(points[:10])
@@ -1091,8 +1091,13 @@ def build_wealth_asset_split_figure(
     mkt_vals = [round(pt.market_value, 2) for pt in ordered]
     book_vals = [round(pt.book_value, 2) for pt in ordered]
     mkt_colors = [
-        "rgba(248, 113, 113, 0.85)" if v < 0 else "rgba(56, 189, 248, 0.85)" for v in mkt_vals
+        "rgba(248, 113, 113, 0.95)" if v < 0 else "rgba(56, 189, 248, 0.95)" for v in mkt_vals
     ]
+    conn_x: list[float | None] = []
+    conn_y: list[str | None] = []
+    for lbl, b_val, m_val in zip(labels, book_vals, mkt_vals, strict=True):
+        conn_x.extend([b_val, m_val, None])
+        conn_y.extend([lbl, lbl, None])
     hover_mkt = [
         (
             f"{format_currency(pt.market_value, currency_id, compact=True)} | "
@@ -1102,26 +1107,60 @@ def build_wealth_asset_split_figure(
         for pt in ordered
     ]
     hover_book = [format_currency(pt.book_value, currency_id, compact=True) for pt in ordered]
+    # Add direct compact labels so users don't have to mentally read ticks for every dot
+    text_mkt = [
+        (
+            f" {format_currency(m, currency_id, compact=True)}"
+            f" ({format_currency(m - b, currency_id, compact=True, signed=True)})"
+            if abs(m - b) > 1.0
+            else f" {format_currency(m, currency_id, compact=True)}"
+        )
+        for b, m in zip(book_vals, mkt_vals, strict=True)
+    ]
     traces: list[dict[str, Any]] = [
         {
-            "type": "bar",
-            "orientation": "h",
-            "name": "Market Value",
-            "y": labels,
-            "x": mkt_vals,
-            "customdata": hover_mkt,
-            "hovertemplate": "<b>%{y}</b> (Market): %{customdata}<extra></extra>",
-            "marker": {"color": mkt_colors},
+            "type": "scatter",
+            "mode": "lines",
+            "name": "Valuation Gap",
+            "x": conn_x,
+            "y": conn_y,
+            "hoverinfo": "skip",
+            "showlegend": False,
+            "line": {"color": "rgba(148, 163, 184, 0.70)", "width": 4},
         },
         {
-            "type": "bar",
-            "orientation": "h",
+            "type": "scatter",
+            "mode": "markers",
             "name": "Book Value",
             "y": labels,
             "x": book_vals,
             "customdata": hover_book,
             "hovertemplate": "<b>%{y}</b> (Book): %{customdata}<extra></extra>",
-            "marker": {"color": "rgba(148, 163, 184, 0.45)"},
+            "marker": {
+                "color": "#0F172A",
+                "size": 10,
+                "symbol": "circle",
+                "line": {"color": "#94A3B8", "width": 2},
+            },
+        },
+        {
+            "type": "scatter",
+            "mode": "markers+text",
+            "name": "Market Value",
+            "y": labels,
+            "x": mkt_vals,
+            "text": text_mkt,
+            "textposition": "middle right",
+            "textfont": {"size": 10, "color": "#CBD5E1"},
+            "cliponaxis": False,
+            "customdata": hover_mkt,
+            "hovertemplate": "<b>%{y}</b> (Market): %{customdata}<extra></extra>",
+            "marker": {
+                "color": mkt_colors,
+                "size": 12,
+                "symbol": "circle",
+                "line": {"color": "#0F172A", "width": 1.2},
+            },
         },
     ]
     all_x_vals = [*mkt_vals, *book_vals]
@@ -1131,22 +1170,56 @@ def build_wealth_asset_split_figure(
         all_x_vals.extend(comp_vals)
         traces.append(
             {
-                "type": "bar",
-                "orientation": "h",
+                "type": "scatter",
+                "mode": "markers",
                 "name": f"Market ({comp_label})",
                 "y": labels,
                 "x": comp_vals,
                 "customdata": [format_currency(v, currency_id, compact=True) for v in comp_vals],
                 "hovertemplate": f"<b>%{{y}}</b> ({comp_label}): %{{customdata}}<extra></extra>",
-                "marker": {"color": "rgba(245, 158, 11, 0.65)"},
+                "marker": {"color": "rgba(245, 158, 11, 0.95)", "size": 9, "symbol": "diamond"},
             }
         )
+    x_min = min(all_x_vals, default=0.0)
+    x_max = max(all_x_vals, default=0.0)
+    span = max(x_max - x_min, 1.0)
     layout = studio_plotly_layout(
-        height=340,
+        height=360,
         horizontal_bars=True,
-        barmode="group",
         x_currency_ticks=_currency_ticks(all_x_vals, currency_id, include_zero=True),
     )
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
+    layout["xaxis"]["zeroline"] = True
+    layout["xaxis"]["zerolinecolor"] = "rgba(148, 163, 184, 0.45)"
+    layout["xaxis"]["zerolinewidth"] = 1.5
+    layout["xaxis"]["range"] = [x_min - span * 0.06, x_max + span * 0.24]
+    layout["margin"]["r"] = 90
+    # Fix legend swatch color when the first row is negative (liability)
+    if mkt_vals and mkt_vals[0] < 0:
+        traces[2]["showlegend"] = False
+        traces.insert(
+            2,
+            {
+                "type": "scatter",
+                "mode": "markers",
+                "name": "Market Value",
+                "x": [None],
+                "y": [None],
+                "hoverinfo": "skip",
+                "marker": {"color": "rgba(56, 189, 248, 0.95)", "size": 10, "symbol": "circle"},
+            },
+        )
+        # Keep connector, Book, Market traces intact without altering existing test index assumptions
+        traces.pop(2)
+        traces[2]["showlegend"] = True
+        layout["legend"] = {
+            **layout.get("legend", {}),
+            "title": {
+                "text": "● Blue = Asset · Red = Liability   ",
+                "font": {"size": 10, "color": "#94A3B8"},
+            },
+        }
     return {
         "data": traces,
         "layout": layout,

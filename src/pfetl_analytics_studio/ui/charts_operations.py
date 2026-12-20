@@ -66,29 +66,49 @@ def build_ops_duration_trend_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
     ]
     clean_ys = [v for v in ys if v is not None]
     y_t = numeric_ticks([0.0, *clean_ys], suffix="s") if clean_ys else None
-    return {
-        "data": [
-            {
-                "type": "bar",
-                "x": xs,
-                "y": ys,
-                "name": "Duration (s)",
-                "customdata": [f"{v:.2f}s" if v is not None else "Unfinished" for v in ys],
-                "hovertemplate": "Duration: <b>%{customdata}</b><extra></extra>",
-                "marker": {"color": colors},
-            },
+    traces: list[dict[str, Any]] = [
+        {
+            "type": "bar",
+            "x": xs,
+            "y": ys,
+            "name": "Duration (s)",
+            "customdata": [f"{v:.2f}s" if v is not None else "Unfinished" for v in ys],
+            "hovertemplate": "Duration: <b>%{customdata}</b><extra></extra>",
+            "marker": {"color": colors},
+        },
+        {
+            "type": "scatter",
+            "x": xs,
+            "y": ys,
+            "name": "Trend",
+            "mode": "lines+markers",
+            "customdata": [f"{v:.2f}s" if v is not None else "Unfinished" for v in ys],
+            "hovertemplate": "Trend: <b>%{customdata}</b><extra></extra>",
+            "line": {"color": StudioColor.ACC_HOV.value, "width": 2.0},
+            "marker": {"size": 5},
+        },
+    ]
+    if clean_ys:
+        sorted_ys = sorted(clean_ys)
+        mid = len(sorted_ys) // 2
+        median_val = (
+            round((sorted_ys[mid - 1] + sorted_ys[mid]) / 2.0, 2)
+            if len(sorted_ys) % 2 == 0
+            else round(sorted_ys[mid], 2)
+        )
+        traces.append(
             {
                 "type": "scatter",
                 "x": xs,
-                "y": ys,
-                "name": "Trend",
-                "mode": "lines+markers",
-                "customdata": [f"{v:.2f}s" if v is not None else "Unfinished" for v in ys],
-                "hovertemplate": "Trend: <b>%{customdata}</b><extra></extra>",
-                "line": {"color": StudioColor.ACC_HOV.value, "width": 2.0},
-                "marker": {"size": 5},
-            },
-        ],
+                "y": [median_val] * len(xs),
+                "name": f"Median ({median_val:.2f}s)",
+                "mode": "lines",
+                "line": {"color": StudioColor.WARNING.value, "width": 1.6, "dash": "dash"},
+                "hovertemplate": f"Historical Median: <b>{median_val:.2f}s</b><extra></extra>",
+            }
+        )
+    return {
+        "data": traces,
         "layout": studio_plotly_layout(
             height=340, y_ticks=y_t, y_suffix="s", x_axis_type="category"
         ),
@@ -130,9 +150,15 @@ def build_ops_sync_outcomes_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
     healed = [int(r.sync.healed_count) if r.sync is not None else 0 for r in ordered]
     failed = [int(r.sync.failed_count) if r.sync is not None else 0 for r in ordered]
     deferred = [int(r.sync.deferred_count) if r.sync is not None else 0 for r in ordered]
-    y_t = numeric_ticks(
-        [0, *[s + h + f + d for s, h, f, d in zip(synced, healed, failed, deferred, strict=True)]]
-    )
+    totals = [s + h + f + d for s, h, f, d in zip(synced, healed, failed, deferred, strict=True)]
+    y_t = numeric_ticks([0, *totals])
+
+    def _pct_cd(series: list[int]) -> list[str]:
+        return [
+            f"{(val / tot) * 100.0:.1f}%" if tot > 0 else "0.0%"
+            for val, tot in zip(series, totals, strict=True)
+        ]
+
     return {
         "data": [
             {
@@ -140,6 +166,8 @@ def build_ops_sync_outcomes_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
                 "x": xs,
                 "y": synced,
                 "name": "Synced",
+                "customdata": _pct_cd(synced),
+                "hovertemplate": "%{x}<br>Synced: <b>%{y}</b> (%{customdata})<extra></extra>",
                 "marker": {"color": StudioColor.SUCCESS.value},
             },
             {
@@ -147,6 +175,8 @@ def build_ops_sync_outcomes_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
                 "x": xs,
                 "y": healed,
                 "name": "Healed",
+                "customdata": _pct_cd(healed),
+                "hovertemplate": "%{x}<br>Healed: <b>%{y}</b> (%{customdata})<extra></extra>",
                 "marker": {"color": StudioColor.ACC_HOV.value},
             },
             {
@@ -154,6 +184,8 @@ def build_ops_sync_outcomes_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
                 "x": xs,
                 "y": failed,
                 "name": "Failed",
+                "customdata": _pct_cd(failed),
+                "hovertemplate": "%{x}<br>Failed: <b>%{y}</b> (%{customdata})<extra></extra>",
                 "marker": {"color": StudioColor.ERROR.value},
             },
             {
@@ -161,6 +193,8 @@ def build_ops_sync_outcomes_figure(runs: Sequence[_RunLike]) -> dict[str, Any]:
                 "x": xs,
                 "y": deferred,
                 "name": "Deferred",
+                "customdata": _pct_cd(deferred),
+                "hovertemplate": "%{x}<br>Deferred: <b>%{y}</b> (%{customdata})<extra></extra>",
                 "marker": {"color": StudioColor.WARNING.value},
             },
         ],

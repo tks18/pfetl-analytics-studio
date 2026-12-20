@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 """Investments page module — allocation, XIRR performance, benchmarks, FX, and lots."""
 
 from __future__ import annotations
@@ -71,6 +72,7 @@ from pfetl_analytics_studio.ui import (
     loading_state_card,
     open_lot_detail_dialog,
     status_badge,
+    summary_banner,
     trigger_file_download,
 )
 
@@ -339,6 +341,9 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                     tone=BadgeTone.NEUTRAL,
                 )
 
+    portfolio_summary = _build_portfolio_summary(snapshot)
+    if portfolio_summary:
+        summary_banner(portfolio_summary, label="Portfolio Summary", icon="trending_up")
     _render_kpi_grid(snapshot.kpis, currency_id)
 
     dimension_state = {"primary": AllocationDimension.CLASS.value, "sub": "none"}
@@ -519,7 +524,7 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                     build_inv_class_drift_figure(alloc_rows, dimension_label=effective_label),
                 )
                 _render_chart_card(
-                    "Allocation Drift vs Target",
+                    "Where Is Allocation Off Target?",
                     build_inv_class_target_drift_figure(snapshot.holdings),
                 )
                 _render_chart_card(
@@ -604,6 +609,118 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
     dim_select.on_value_change(_on_primary_change)
     sub_dim_select.on_value_change(_on_sub_change)
     _render_allocation_section(dimension_state["primary"], dimension_state["sub"])
+
+
+def _fmt_kpi(
+    by_id: dict[str, OverviewKPI],
+    kpi_id: str,
+    currency_id: str,
+) -> str | None:
+    kpi = by_id.get(kpi_id)
+    if kpi is None or not kpi.available or kpi.value is None:
+        return None
+    return format_metric_value(
+        kpi.value, kpi.format, currency_id=currency_id, compact=True, unit_suffix=kpi.unit_suffix
+    )
+
+
+def _build_portfolio_summary(snapshot: InvestmentPortfolioSnapshot) -> str | None:
+    """Build a rich one-shot summary for the Portfolio & Allocation tab."""
+    cid = snapshot.currency_id
+    by_id = {k.kpi_id: k for k in snapshot.kpis}
+    parts: list[str] = []
+    cur = _fmt_kpi(by_id, "inv_current_value", cid)
+    inv = _fmt_kpi(by_id, "inv_invested_value", cid)
+    if cur and inv:
+        parts.append(f"Value {cur} on {inv} invested")
+    elif cur:
+        parts.append(f"Value {cur}")
+    pl = _fmt_kpi(by_id, "inv_unrealized_pl", cid)
+    if pl:
+        parts.append(f"unrealized P&L {pl}")
+    xirr = _fmt_kpi(by_id, "inv_xirr", cid)
+    at_xirr = _fmt_kpi(by_id, "inv_after_tax_xirr", cid)
+    if xirr and at_xirr:
+        parts.append(f"XIRR {xirr} (after-tax {at_xirr})")
+    elif xirr:
+        parts.append(f"XIRR {xirr}")
+    tax = _fmt_kpi(by_id, "inv_tax_if_sold", cid)
+    if tax:
+        parts.append(f"tax if sold {tax}")
+    fx = _fmt_kpi(by_id, "inv_fx_pnl", cid)
+    if fx:
+        parts.append(f"FX P&L {fx}")
+    if snapshot.holdings:
+        top = max(snapshot.holdings, key=lambda h: float(getattr(h, "close_value", 0.0) or 0.0))
+        top_name = str(getattr(top, "instrument_name", "") or getattr(top, "isin", ""))[:24]
+        top_w = getattr(top, "portfolio_weight", None)
+        w_str = f" ({format_percent(float(top_w), decimals=1)})" if top_w is not None else ""
+        parts.append(f"{len(snapshot.holdings)} holdings, top: {top_name}{w_str}")
+    return " · ".join(parts) if parts else None
+
+
+def _build_performance_summary(snap: Any, currency_id: str) -> str | None:
+    """Build a rich one-shot summary for the Performance & Benchmark tab."""
+    by_id = {k.kpi_id: k for k in getattr(snap, "kpis", ())}
+    parts: list[str] = []
+    xirr = _fmt_kpi(by_id, "perf_xirr", currency_id)
+    bm = _fmt_kpi(by_id, "perf_bm_xirr", currency_id)
+    active = _fmt_kpi(by_id, "perf_active_return", currency_id)
+    if xirr and bm:
+        ret_str = f"XIRR {xirr} vs BM {bm}"
+        if active:
+            ret_str += f" (active {active})"
+        parts.append(ret_str)
+    elif xirr:
+        parts.append(f"XIRR {xirr}")
+    at_xirr = _fmt_kpi(by_id, "perf_after_tax_xirr", currency_id)
+    if at_xirr:
+        parts.append(f"after-tax {at_xirr}")
+    dd = _fmt_kpi(by_id, "perf_max_drawdown", currency_id)
+    if dd:
+        parts.append(f"max DD {dd}")
+    ap = _fmt_kpi(by_id, "perf_asset_pnl", currency_id)
+    fp = _fmt_kpi(by_id, "perf_fx_pnl", currency_id)
+    if ap and fp:
+        parts.append(f"asset P&L {ap}, FX {fp}")
+    elif ap:
+        parts.append(f"asset P&L {ap}")
+    real = _fmt_kpi(by_id, "perf_fy_realized_net", currency_id)
+    if real:
+        parts.append(f"FY realized {real}")
+    lag = _fmt_kpi(by_id, "perf_laggards", currency_id)
+    if lag:
+        parts.append(f"laggards: {lag}")
+    return " · ".join(parts) if parts else None
+
+
+def _build_lots_summary(snap: Any, currency_id: str) -> str | None:
+    """Build a rich one-shot summary for the Tax Lots tab."""
+    by_id = {k.kpi_id: k for k in getattr(snap, "kpis", ())}
+    parts: list[str] = []
+    cnt = _fmt_kpi(by_id, "lot_total_count", currency_id)
+    val = _fmt_kpi(by_id, "lot_close_value", currency_id)
+    buy = _fmt_kpi(by_id, "lot_buy_value", currency_id)
+    if cnt and val:
+        parts.append(f"{cnt} open lots worth {val}" + (f" (cost {buy})" if buy else ""))
+    elif val:
+        parts.append(f"Open lots {val}")
+    pl = _fmt_kpi(by_id, "lot_unrealized_pl", currency_id)
+    if pl:
+        parts.append(f"unrealized {pl}")
+    ltcg = _fmt_kpi(by_id, "lot_ltcg_value", currency_id)
+    if ltcg:
+        parts.append(f"LTCG-eligible {ltcg}")
+    tax = _fmt_kpi(by_id, "lot_tax_if_sold", currency_id)
+    if tax:
+        parts.append(f"tax if sold {tax}")
+    harv = _fmt_kpi(by_id, "lot_harvest_loss", currency_id)
+    if harv:
+        parts.append(f"harvestable loss {harv}")
+    mat90 = _fmt_kpi(by_id, "lot_maturing_90d", currency_id)
+    if mat90:
+        parts.append(f"maturing ≤90d: {mat90}")
+    return " · ".join(parts) if parts else None
 
 
 def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
@@ -856,6 +973,9 @@ def _render_performance_tab(
                         status_badge(f"Period: {snap.period_label}", tone=BadgeTone.NEUTRAL)
                     status_badge(f"Segment: {dim_label}", tone=BadgeTone.NEUTRAL)
 
+            perf_summary = _build_performance_summary(snap, currency_id)
+            if perf_summary:
+                summary_banner(perf_summary, label="Performance Summary", icon="show_chart")
             _render_kpi_grid(snap.kpis, currency_id)
 
             with ui.element("div").classes("studio-chart-grid w-full"):
@@ -1221,6 +1341,9 @@ def _render_lots_tab(  # pylint: disable=too-many-statements
                         )
                     status_badge(f"Matching Lots: {snap.total_count}", tone=BadgeTone.NEUTRAL)
 
+            lots_summary = _build_lots_summary(snap, currency_id)
+            if lots_summary:
+                summary_banner(lots_summary, label="Tax Lots Summary", icon="inventory_2")
             _render_kpi_grid(snap.kpis, currency_id)
 
             with ui.element("div").classes("studio-chart-grid w-full"):

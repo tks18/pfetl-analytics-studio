@@ -2,6 +2,54 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.0.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.4...2.0.0) (2026-12-20)
+
+
+### Bug Fixes 🛠
+
+* **tray:** kill spawned server via Windows Job Object ([fb80e03](https://github.com/tks18/pfetl-analytics-studio/commit/fb80e03f0cea2c921e96fb048c32786a4429df86))
+
+
+### Tests 🧪
+
+* **fire:** assert milestone bullet values and empty state ([d4df0c6](https://github.com/tks18/pfetl-analytics-studio/commit/d4df0c6902dbaf8e3000c6ffdc960071ff332a30))
+* **pages:** add unit tests for narrative summaries ([a10dccd](https://github.com/tks18/pfetl-analytics-studio/commit/a10dccdfa7b494a0c65d5beeb43f528226ca359b))
+* **ui:** assert dumbbell endpoints, drift order, and dot plot ([3635bab](https://github.com/tks18/pfetl-analytics-studio/commit/3635bab2fa56a6809b930aa4328031c0b82c7f1c))
+* **ui:** cover Pareto, benchmark shading, LTCG, and ops charts ([ada72d3](https://github.com/tks18/pfetl-analytics-studio/commit/ada72d36d06642f501a6138f7bde2c3a69283c6c))
+
+
+### Others 🔧
+
+* **investments:** allow >1500 lines for pylint check ([10f9382](https://github.com/tks18/pfetl-analytics-studio/commit/10f93821df0f12b016ee8522a84bb0eb11364129))
+
+
+### Features 🔥
+
+* **fire:** add top summary banners across all 3 tabs ([497a567](https://github.com/tks18/pfetl-analytics-studio/commit/497a56742d23e40f17e6b3b8da777b56957be35a))
+* **fire:** convert corpus targets chart to milestone bullet ([a9d0569](https://github.com/tks18/pfetl-analytics-studio/commit/a9d056943010a947be562413e58dc0da9e7b71b4))
+* **household:** add Pareto cumulative % line to spending bars ([f66a151](https://github.com/tks18/pfetl-analytics-studio/commit/f66a151f54a28e3ca2e5fcc430e01fc300330e49))
+* **household:** add top summary banners for all main tabs ([5fce237](https://github.com/tks18/pfetl-analytics-studio/commit/5fce237091af06e2e411102bba6688b8b99267f3))
+* **household:** convert budget target vs actual to dumbbell ([ca0d50b](https://github.com/tks18/pfetl-analytics-studio/commit/ca0d50b72882fd906ae89217306294ac018f9c75))
+* **investments:** add top summary banners across 5 tabs ([0914f4f](https://github.com/tks18/pfetl-analytics-studio/commit/0914f4f298b368ad1ce3c8265593822f992e0982))
+* **investments:** convert target drift chart to dumbbell ([85772d7](https://github.com/tks18/pfetl-analytics-studio/commit/85772d7c9d6cb6325fe71ca0722f5d0ba38e65d6))
+* **investments:** shade XIRR vs BM and add LTCG lollipop ([b91d4d6](https://github.com/tks18/pfetl-analytics-studio/commit/b91d4d6a6d920f6d5ab0a344bc1aed302425fb4f))
+* **operations:** add duration median line and sync % hover ([175fc79](https://github.com/tks18/pfetl-analytics-studio/commit/175fc791cc407abcc0c0c8b42ebe3993bc0421f1))
+* **operations:** add top summary banners across 4 tabs ([83bced9](https://github.com/tks18/pfetl-analytics-studio/commit/83bced9bf0d6154caccd129636ab1298fe6712a4))
+* **overview:** add measurable top summary banner ([868f71a](https://github.com/tks18/pfetl-analytics-studio/commit/868f71acdf49ff79ee68c9f36e959db82df59e9b))
+* **overview:** convert asset split chart to dumbbell ([e116c63](https://github.com/tks18/pfetl-analytics-studio/commit/e116c63695c0f32ecf9975b0b5a9d9133eb1b747))
+* **shell:** add subtle shan.tk GitHub link in sidebar footer ([aa9ae07](https://github.com/tks18/pfetl-analytics-studio/commit/aa9ae070f8b767a01a98622082c2259de7986fed))
+* **tax:** add top summary banners across main tax tabs ([e230a8c](https://github.com/tks18/pfetl-analytics-studio/commit/e230a8ccbeaf9b185fac93e4b3a2a8b4495c7827))
+* **tax:** convert effective tax rate chart to dot plot ([e94c9e5](https://github.com/tks18/pfetl-analytics-studio/commit/e94c9e52b72c8d4b48c600c3faffa7fdfa096d0c))
+* **ui:** add summary_banner component for top page takeaways ([b42ad56](https://github.com/tks18/pfetl-analytics-studio/commit/b42ad56e1bc9fc7fc19333e78dd7884cb3be9103))
+* **wealth:** add measurable top summary banner ([69fb561](https://github.com/tks18/pfetl-analytics-studio/commit/69fb56115dce94bd447b3b39d153da724eeb356a))
+* **wealth:** convert savings vs market chart to dumbbell ([0e7681e](https://github.com/tks18/pfetl-analytics-studio/commit/0e7681ef314be1bf2f5378b8926807fcfb22fec9))
+
+
+### Docs 📃
+
+* **freeze:** add future ideas quarantine and maintenance policy ([21381fb](https://github.com/tks18/pfetl-analytics-studio/commit/21381fbf6d708a4e059b3a37686e60123674e613))
+* update readme for final stable release ([9f0ca92](https://github.com/tks18/pfetl-analytics-studio/commit/9f0ca9261dcf89f7b3195ddb94e1766c6b818e48))
+
 ### [1.5.4](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.3...1.5.4) (2026-12-18)
 
 

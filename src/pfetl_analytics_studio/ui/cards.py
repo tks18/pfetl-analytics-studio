@@ -328,6 +328,35 @@ def locked_warehouse_banner(
     return banner
 
 
+def summary_banner(
+    text: str,
+    *,
+    label: str = "Summary",
+    icon: str = "summarize",
+) -> ui.row:
+    """Render a prominent, scannable top takeaway banner using already-computed snapshot metrics."""
+    banner = (
+        ui.row()
+        .classes("w-full items-center gap-3 px-4 py-3 rounded-xl no-wrap")
+        .style(
+            f"background-color: rgba(30, 58, 138, 0.20); "
+            f"border: 1px solid rgba(96, 165, 250, 0.26); "
+            f"border-left: 3px solid {StudioColor.ACC_HOV}; "
+            f"color: {StudioColor.TEXT}"
+        )
+    )
+    with banner:
+        ui.icon(icon, size="18px").classes("shrink-0").style(f"color: {StudioColor.ACC_HOV}")
+        with ui.row().classes("items-baseline gap-2 flex-wrap flex-1 min-w-0"):
+            ui.label(label.upper()).classes("text-[11px] font-bold tracking-wider shrink-0").style(
+                f"color: {StudioColor.ACC_HOV}"
+            )
+            ui.label(text).classes("text-sm font-medium leading-snug").style(
+                f"color: {StudioColor.TEXT}"
+            )
+    return banner
+
+
 def loading_state_card(
     title: str = "Loading analytical view...",
     subtitle: str | None = None,

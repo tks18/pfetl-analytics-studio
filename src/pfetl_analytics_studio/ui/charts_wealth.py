@@ -1057,7 +1057,7 @@ def build_wealth_savings_vs_market_figure(
     assets: Sequence[Any],
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build Cumulative Net Savings vs Market Balance grouped bars for top 10 assets."""
+    """Build horizontal dumbbell comparing Cumulative Net Savings vs Market Balance."""
     ranked = sorted(
         [
             a
@@ -1079,9 +1079,10 @@ def build_wealth_savings_vs_market_figure(
     )[:10]
     if not ranked:
         return None
-    names = [f"{a.asset_name[:17]}…" if len(a.asset_name) > 18 else a.asset_name for a in ranked]
-    full_names = [a.asset_name for a in ranked]
-    sav_vals = [round(float(a.cumulative_net_savings or 0.0), 2) for a in ranked]
+    ordered = list(reversed(ranked))
+    names = [f"{a.asset_name[:17]}…" if len(a.asset_name) > 18 else a.asset_name for a in ordered]
+    full_names = [a.asset_name for a in ordered]
+    sav_vals = [round(float(a.cumulative_net_savings or 0.0), 2) for a in ordered]
     mkt_vals = [
         round(
             float(
@@ -1091,54 +1092,105 @@ def build_wealth_savings_vs_market_figure(
             ),
             2,
         )
-        for a in ranked
+        for a in ordered
     ]
+    conn_x: list[float | None] = []
+    conn_y: list[str | None] = []
+    for lbl, s_val, m_val in zip(names, sav_vals, mkt_vals, strict=True):
+        conn_x.extend([s_val, m_val, None])
+        conn_y.extend([lbl, lbl, None])
+    text_mkt = [
+        (
+            f" {format_currency(m, currency_id, compact=True)}"
+            f" ({format_currency(m - s, currency_id, compact=True, signed=True)})"
+            if abs(m - s) > 1.0
+            else f" {format_currency(m, currency_id, compact=True)}"
+        )
+        for s, m in zip(sav_vals, mkt_vals, strict=True)
+    ]
+    all_x = [*sav_vals, *mkt_vals]
+    x_min = min(all_x, default=0.0)
+    x_max = max(all_x, default=0.0)
+    span = max(x_max - x_min, 1.0)
+    layout = studio_plotly_layout(
+        height=360,
+        horizontal_bars=True,
+        x_currency_ticks=currency_ticks(all_x, currency_id, include_zero=True),
+    )
+    layout["yaxis"]["showgrid"] = True
+    layout["yaxis"]["gridcolor"] = "rgba(148, 163, 184, 0.10)"
+    layout["xaxis"]["zeroline"] = True
+    layout["xaxis"]["zerolinecolor"] = "rgba(148, 163, 184, 0.45)"
+    layout["xaxis"]["range"] = [min(0.0, x_min) - span * 0.04, x_max + span * 0.28]
+    layout["margin"]["r"] = 100
     return {
         "data": [
             {
-                "type": "bar",
+                "type": "scatter",
+                "mode": "lines",
+                "name": "Valuation Gap",
+                "x": conn_x,
+                "y": conn_y,
+                "hoverinfo": "skip",
+                "showlegend": False,
+                "line": {"color": "rgba(148, 163, 184, 0.70)", "width": 4},
+            },
+            {
+                "type": "scatter",
+                "mode": "markers",
                 "name": "Cumulative Net Savings",
-                "x": names,
-                "y": sav_vals,
+                "x": sav_vals,
+                "y": names,
                 "customdata": [
                     {
                         "key": a.asset_id,
                         "full_name": fn,
                         "val": format_currency(v, currency_id, compact=True),
                     }
-                    for a, fn, v in zip(ranked, full_names, sav_vals, strict=True)
+                    for a, fn, v in zip(ordered, full_names, sav_vals, strict=True)
                 ],
                 "hovertemplate": (
                     "%{customdata.full_name}<br>Cum. Savings: <b>%{customdata.val}</b><extra></extra>"
                 ),
-                "marker": {"color": "#64748B"},
+                "marker": {
+                    "color": "#0F172A",
+                    "size": 10,
+                    "symbol": "circle",
+                    "line": {"color": "#94A3B8", "width": 2},
+                },
             },
             {
-                "type": "bar",
+                "type": "scatter",
+                "mode": "markers+text",
                 "name": "Market Balance",
-                "x": names,
-                "y": mkt_vals,
+                "x": mkt_vals,
+                "y": names,
+                "text": text_mkt,
+                "textposition": "middle right",
+                "textfont": {"size": 10, "color": "#CBD5E1"},
+                "cliponaxis": False,
                 "customdata": [
                     {
                         "key": a.asset_id,
                         "full_name": fn,
                         "val": format_currency(v, currency_id, compact=True),
+                        "diff": format_currency(v - s, currency_id, compact=True, signed=True),
                     }
-                    for a, fn, v in zip(ranked, full_names, mkt_vals, strict=True)
+                    for a, fn, v, s in zip(ordered, full_names, mkt_vals, sav_vals, strict=True)
                 ],
                 "hovertemplate": (
-                    "%{customdata.full_name}<br>Market Bal: <b>%{customdata.val}</b><extra></extra>"
+                    "%{customdata.full_name}<br>Market Bal: <b>%{customdata.val}</b>"
+                    "<br>Diff vs Savings: %{customdata.diff}<extra></extra>"
                 ),
-                "marker": {"color": "#38BDF8"},
+                "marker": {
+                    "color": "#38BDF8",
+                    "size": 12,
+                    "symbol": "circle",
+                    "line": {"color": "#0F172A", "width": 1.2},
+                },
             },
         ],
-        "layout": studio_plotly_layout(
-            height=360,
-            y_ticks=currency_ticks([*sav_vals, *mkt_vals], currency_id, include_zero=True),
-            x_axis_type="category",
-            x_categories=names,
-            barmode="group",
-        ),
+        "layout": layout,
         "config": chart_config("cockpit"),
     }
 

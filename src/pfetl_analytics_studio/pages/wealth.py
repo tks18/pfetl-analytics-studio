@@ -46,6 +46,7 @@ from pfetl_analytics_studio.ui import (
     kpi_card,
     loading_state_card,
     status_badge,
+    summary_banner,
 )
 
 _WEALTH_KPI_ICONS: dict[str, str] = {
@@ -59,6 +60,33 @@ _WEALTH_KPI_ICONS: dict[str, str] = {
     "wealth_foreign_exposure": "public",
     "wealth_real_nw_growth": "trending_up",
 }
+
+
+def _build_wealth_summary(snapshot: WealthSummarySnapshot) -> str | None:
+    """Build a concise, measurable takeaway from already-computed wealth attribution."""
+    attr = snapshot.attribution
+    if attr is None:
+        return None
+    cid = snapshot.currency_id
+    delta = attr.asset_market_delta
+    if abs(delta) <= 1e-6:
+        return "Asset market value held flat across the selected period (Δ 0)."
+    direction = "grew" if delta > 0 else "fell"
+    drivers: list[str] = []
+    if abs(attr.net_savings_flow) > 1e-6:
+        drivers.append(
+            f"savings {format_currency(attr.net_savings_flow, cid, compact=True, signed=True)}"
+        )
+    if abs(attr.market_return_flow) > 1e-6:
+        drivers.append(
+            f"market {format_currency(attr.market_return_flow, cid, compact=True, signed=True)}"
+        )
+    if abs(attr.attribution_residual) > 1e-6:
+        drivers.append(
+            f"residual {format_currency(attr.attribution_residual, cid, compact=True, signed=True)}"
+        )
+    base = f"Asset market value {direction} {format_currency(abs(delta), cid, compact=True)}"
+    return f"{base} · {' · '.join(drivers)}" if drivers else base
 
 
 def _render_wealth_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
@@ -291,6 +319,10 @@ def _render_wealth_body(context: AppContext, snapshot: WealthSummarySnapshot) ->
                 f"Market {format_currency(attr.market_return_flow, cid, signed=True)} + "
                 f"Residual {format_currency(attr.attribution_residual, cid, signed=True)}"
             ).classes("text-xs font-mono").style(f"color: {StudioColor.MUTED}")
+
+    wealth_summary = _build_wealth_summary(snapshot)
+    if wealth_summary:
+        summary_banner(wealth_summary, label="Wealth Summary", icon="account_balance")
 
     ui.label("Wealth Position → Financial Flexibility → Exposure").classes(
         "text-xs font-semibold uppercase tracking-wider pt-1"

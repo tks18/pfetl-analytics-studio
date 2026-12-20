@@ -35,6 +35,7 @@ from pfetl_analytics_studio.ui import (
     kpi_card,
     loading_state_card,
     status_badge,
+    summary_banner,
 )
 
 _KPI_ICONS: dict[str, str] = {
@@ -129,6 +130,56 @@ def _format_kpi_card_inputs(
     as_of_note = f"\nAs of: {kpi.as_of_date.isoformat()}" if kpi.as_of_date else ""
     tooltip = f"{kpi.tooltip}\n{exact_note}{as_of_note}"
     return val_str, delta_str, delta_tone, tooltip, tuple(formatted_breakups)
+
+
+def _build_position_summary(snapshot: OverviewSnapshot) -> str | None:
+    """Build a concise, measurable takeaway from already-computed overview KPIs and bridge."""
+    cid = snapshot.currency_id
+    parts: list[str] = []
+    bridge = snapshot.attribution_bridge
+    if bridge is not None:
+        nw_delta = bridge.closing_net_worth - bridge.opening_net_worth
+        pct_str = (
+            f" ({nw_delta / abs(bridge.opening_net_worth) * 100.0:+.1f}%)"
+            if abs(bridge.opening_net_worth) > 1e-6
+            else ""
+        )
+        if abs(nw_delta) > 1e-6:
+            direction = "grew" if nw_delta > 0 else "fell"
+            drivers: list[str] = []
+            if abs(bridge.net_savings_flow) > 1e-6:
+                drivers.append(
+                    f"cash flow {format_currency(bridge.net_savings_flow, cid, compact=True, signed=True)}"
+                )
+            if abs(bridge.market_return_flow) > 1e-6:
+                drivers.append(
+                    f"market {format_currency(bridge.market_return_flow, cid, compact=True, signed=True)}"
+                )
+            base = (
+                f"Net worth {direction} {format_currency(abs(nw_delta), cid, compact=True)}{pct_str} "
+                f"to {format_currency(bridge.closing_net_worth, cid, compact=True)}"
+            )
+            parts.append(f"{base} ({', '.join(drivers)})" if drivers else base)
+        else:
+            parts.append(
+                f"Net worth held flat at {format_currency(bridge.closing_net_worth, cid, compact=True)}"
+            )
+
+    fi_kpi = next(
+        (
+            k
+            for k in (*snapshot.primary_kpis, *snapshot.secondary_kpis)
+            if k.kpi_id == "fi_coverage"
+        ),
+        None,
+    )
+    if fi_kpi is not None and fi_kpi.available and isinstance(fi_kpi.value, (int, float)):
+        fi_text = f"FI coverage {format_percent(float(fi_kpi.value), decimals=1)}"
+        if fi_kpi.delta_value is not None and abs(fi_kpi.delta_value) > 1e-9:
+            fi_text += f" ({fi_kpi.delta_value * 100.0:+.1f} pp)"
+        parts.append(fi_text)
+
+    return " · ".join(parts) if parts else None
 
 
 def _render_kpi_strip(
@@ -356,6 +407,12 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
         _render_health_footer(snapshot)
         return
 
+    pos_summary = _build_position_summary(snapshot)
+    if pos_summary:
+        summary_banner(
+            pos_summary, label=snapshot.period_label or "Period Summary", icon="insights"
+        )
+
     ui.label("Where You Stand → What Happened → What You Converted").classes(
         "text-xs font-semibold uppercase tracking-wider"
     ).style(f"color: {StudioColor.DIM}")
@@ -405,8 +462,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
         "text-xs font-semibold uppercase tracking-wider mt-2"
     ).style(f"color: {StudioColor.DIM}")
     chart_panel(
-        "Where Your Net Worth Sits",
-        "Closing market and book value across wealth asset groups, including liabilities.",
+        "Where Is Wealth Concentrated & How Far Is Market From Book?",
+        "Book-to-market dumbbell across wealth asset groups, including liabilities.",
         build_wealth_asset_split_figure(
             snapshot.wealth_split,
             currency_id=snapshot.currency_id,

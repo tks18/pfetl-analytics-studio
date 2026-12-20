@@ -429,7 +429,7 @@ def build_expense_category_bars_figure(
     *,
     currency_id: str = "INR_INR",
 ) -> dict[str, Any] | None:
-    """Build ranked horizontal Expense Category bars with drill keys in `customdata`."""
+    """Build Pareto horizontal Expense Category bars + cumulative % line with drill keys."""
     if not rows:
         return None
     pos = [r for r in rows if r.amount > 0][:10]
@@ -471,13 +471,47 @@ def build_expense_category_bars_figure(
             "marker": {"color": colors},
         }
     ]
+    layout = studio_plotly_layout(
+        height=360,
+        horizontal_bars=True,
+        x_currency_ticks=currency_ticks(amounts, currency_id, include_zero=True),
+    )
+    # Cumulative % Pareto line derived strictly from positive displayed rows (largest -> smallest)
+    total_pos = sum(r.amount for r in pos)
+    if total_pos > 0.0:
+        cum_labels: list[str] = []
+        cum_pcts: list[float] = []
+        running = 0.0
+        for r in pos:
+            running += r.amount
+            cum_labels.append(r.category_name)
+            cum_pcts.append(round((running / total_pos) * 100.0, 2))
+        traces.append(
+            {
+                "type": "scatter",
+                "mode": "lines+markers",
+                "name": "Cumulative Share %",
+                "xaxis": "x2",
+                "y": cum_labels,
+                "x": cum_pcts,
+                "line": {"color": "#F59E0B", "width": 2.2},
+                "marker": {"color": "#F59E0B", "size": 6},
+                "hovertemplate": "<b>%{y}</b><br>Cumulative Share: <b>%{x:.1f}%</b><extra></extra>",
+            }
+        )
+        layout["xaxis2"] = {
+            "overlaying": "x",
+            "side": "top",
+            "range": [0, 105],
+            "ticksuffix": "%",
+            "showgrid": False,
+            "tickfont": {"size": 10, "color": "#F59E0B"},
+            "linecolor": "rgba(245, 158, 11, 0.30)",
+        }
+        layout["margin"]["t"] = 44
     return {
         "data": traces,
-        "layout": studio_plotly_layout(
-            height=350,
-            horizontal_bars=True,
-            x_currency_ticks=currency_ticks(amounts, currency_id, include_zero=True),
-        ),
+        "layout": layout,
         "config": chart_config("cockpit"),
     }
 

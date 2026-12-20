@@ -47,6 +47,7 @@ from pfetl_analytics_studio.ui import (
     loading_state_card,
     locked_warehouse_banner,
     status_badge,
+    summary_banner,
 )
 
 
@@ -179,8 +180,34 @@ def _render_kpi_grid(kpis: tuple[OverviewKPI, ...], currency_id: str) -> None:
             )
 
 
+def _build_fire_summary(snap: FireSummarySnapshot) -> str | None:
+    """Build a concise, measurable takeaway from the latest FIRE snapshot point."""
+    latest = snap.latest
+    if latest is None:
+        return None
+    parts: list[str] = []
+    if latest.current_fi_coverage_pct is not None:
+        parts.append(f"FI coverage {format_percent(latest.current_fi_coverage_pct, decimals=1)}")
+    if latest.target_fi_today > 0:
+        parts.append(
+            f"target {format_currency(latest.target_fi_today, snap.currency_id, compact=True)}"
+        )
+    if latest.fi_gap > 0:
+        parts.append(f"gap {format_currency(latest.fi_gap, snap.currency_id, compact=True)}")
+    elif latest.fi_gap <= 0 and latest.target_fi_today > 0:
+        parts.append("Target FI reached")
+    if latest.probability_of_success_pct is not None:
+        parts.append(
+            f"success probability {format_percent(latest.probability_of_success_pct, decimals=1)}"
+        )
+    return " · ".join(parts) if parts else None
+
+
 def _render_trajectory_tab(snap: FireSummarySnapshot) -> None:
     pts = snap.history
+    fire_summary = _build_fire_summary(snap)
+    if fire_summary:
+        summary_banner(fire_summary, label="FI Summary", icon="local_fire_department")
     gauge_fig = build_fire_milestones_gauge_figure(snap.latest, currency_id=snap.currency_id)
     if gauge_fig is not None:
         chart_panel(
@@ -197,8 +224,8 @@ def _render_trajectory_tab(snap: FireSummarySnapshot) -> None:
             source_caption="Source: gold.wealth_fire_analytics",
         )
         chart_panel(
-            title="Current Wealth vs FI Milestone Targets",
-            subtitle="FIRE-base wealth compared with Lean, Coast and full FI targets.",
+            title="Which FI Milestone Is Current Wealth Between?",
+            subtitle="Latest FIRE-base corpus marker against Lean FI, Coast FI and Full Target FI bars.",
             figure=build_fire_corpus_targets_figure(pts, currency_id=snap.currency_id),
             source_caption="Source: gold.wealth_fire_analytics",
         )
@@ -475,6 +502,28 @@ def _render_sensitivity_sandbox(snap: FireSummarySnapshot) -> None:
 
 def _render_runway_tab(snap: FireSummarySnapshot) -> None:
     pts = snap.history
+    latest = snap.latest
+    if latest is not None:
+        rw_parts: list[str] = []
+        if latest.savings_rate_actual is not None:
+            sr_txt = f"Savings rate {format_percent(latest.savings_rate_actual, decimals=1)}"
+            if latest.savings_rate_required is not None:
+                sr_txt += f" vs {format_percent(latest.savings_rate_required, decimals=1)} required"
+            rw_parts.append(sr_txt)
+        if latest.withdrawal_rate_if_retired_now is not None:
+            rw_parts.append(
+                f"implied SWR {format_percent(latest.withdrawal_rate_if_retired_now, decimals=2)}"
+            )
+        if latest.runway_months_base_p50 is not None:
+            rw_parts.append(f"base runway {format_months(latest.runway_months_base_p50)}")
+        if latest.runway_months_stressed_p10 is not None:
+            rw_parts.append(f"stressed P10 {format_months(latest.runway_months_stressed_p10)}")
+        if rw_parts:
+            summary_banner(
+                " · ".join(rw_parts),
+                label="Runway & Savings Summary",
+                icon="savings",
+            )
     with ui.column().classes("w-full gap-4"):
         with ui.grid().classes("w-full grid-cols-1 lg:grid-cols-2 gap-4"):
             chart_panel(
@@ -517,8 +566,17 @@ def _render_runway_tab(snap: FireSummarySnapshot) -> None:
 
 
 def _render_provenance_tab(sim_snap: SimulationHistorySnapshot) -> None:
+    meta = sim_snap.latest_meta
+    if meta is not None:
+        prov_parts: list[str] = [f"Model {meta.model_implementation_version or 'n/a'}"]
+        if meta.iterations:
+            prov_parts.append(f"{meta.iterations:,} iterations")
+        if meta.horizon is not None:
+            prov_parts.append(f"horizon {meta.horizon} mos ({meta.horizon / 12.0:.1f} yrs)")
+        if meta.input_as_of_date is not None:
+            prov_parts.append(f"as of {meta.input_as_of_date.isoformat()}")
+        summary_banner(" · ".join(prov_parts), label="Simulation Provenance", icon="verified")
     with ui.column().classes("w-full gap-4"):
-        meta = sim_snap.latest_meta
         if meta is not None:
             horizon_str = (
                 f"{meta.horizon} mos ({meta.horizon / 12.0:.1f} yrs)"
