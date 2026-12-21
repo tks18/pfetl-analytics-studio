@@ -1044,3 +1044,71 @@ def test_sanitize_excel_sheet_name_and_filename() -> None:
     assert len(s2) <= 31
     assert s1 != s2
     assert sanitize_filename("bad:file/name?.pdf") == "bad_file_name_.pdf"
+
+
+def test_export_xlsx_preserves_literal_strings_and_numeric_types(tmp_path: Path) -> None:
+    """Verify XLSX export writes formula-like text literally with zero formula XML nodes."""
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    table_block = RenderedTableBlock(
+        block_id="literal_table",
+        source_id="synthetic.test",
+        title="Literal Values",
+        columns=("label", "identifier", "amount", "note"),
+        rows=(
+            {
+                "label": "=1+1",
+                "identifier": "00123",
+                "amount": -42.5,
+                "note": "₹1,234.50",
+            },
+            {
+                "label": "+SUM(A1:A2)",
+                "identifier": "2026-12-21",
+                "amount": 0,
+                "note": None,
+            },
+        ),
+        total_rows=2,
+        source_tables=("synthetic.test",),
+    )
+    base = _make_fixture_report_result()
+    result = base.model_copy(update={"blocks": (table_block,)})
+
+    xlsx_path = tmp_path / "literal_values.xlsx"
+    export_res = ReportExporter.export_xlsx(result, xlsx_path)
+    assert export_res.path.exists()
+
+    ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with zipfile.ZipFile(xlsx_path, "r") as zf:
+        shared_strings: list[str] = []
+        if "xl/sharedStrings.xml" in zf.namelist():
+            sst_root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+            for si in sst_root.findall("s:si", ns):
+                text = "".join(t.text or "" for t in si.findall(".//s:t", ns))
+                shared_strings.append(text)
+
+        sheet_names = [
+            name for name in zf.namelist() if name.startswith("xl/worksheets/sheet") and name.endswith(".xml")
+        ]
+        assert sheet_names
+        formula_nodes: list[ET.Element] = []
+        numeric_values: list[float] = []
+        for s_name in sheet_names:
+            root = ET.fromstring(zf.read(s_name))
+            formula_nodes.extend(root.findall(".//s:f", ns))
+            for cell in root.findall(".//s:c", ns):
+                cell_type = cell.attrib.get("t")
+                val_el = cell.find("s:v", ns)
+                if cell_type is None and val_el is not None and val_el.text is not None:
+                    numeric_values.append(float(val_el.text))
+
+    assert formula_nodes == []
+    assert "=1+1" in shared_strings
+    assert "+SUM(A1:A2)" in shared_strings
+    assert "00123" in shared_strings
+    assert "₹1,234.50" in shared_strings
+    assert "2026-12-21" in shared_strings
+    assert -42.5 in numeric_values
+    assert 0.0 in numeric_values
