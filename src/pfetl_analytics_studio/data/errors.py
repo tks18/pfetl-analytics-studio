@@ -64,3 +64,7 @@ class ReadOnlyViolationError(PFETLDataAccessError):
 
 class DatabaseCorruptedError(PFETLDataAccessError):
     """Raised when DuckDB or SQLite files cannot be opened due to disk/format corruption."""
+
+
+class PublicationConsistencyError(PFETLDataAccessError):
+    """Raised when DuckDB publication state disagrees with Control Plane commit state."""

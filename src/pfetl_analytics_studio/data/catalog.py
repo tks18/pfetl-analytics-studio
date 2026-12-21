@@ -35,6 +35,10 @@ from pfetl_analytics_studio.data.errors import (
     PFETLDataAccessError,
     WarehouseState,
 )
+from pfetl_analytics_studio.data.publication import (
+    PublicationConsistencyReport,
+    verify_publication_consistency,
+)
 from pfetl_analytics_studio.profile import PFETLProfile, ProfileDriftStatus
 
 
@@ -162,6 +166,7 @@ class CompatibilityReport:
     missing_required_columns: dict[str, list[str]]
     extra_columns: dict[str, list[str]]
     diagnostics: list[str]
+    publication: PublicationConsistencyReport | None = None
 
 
 @dataclass(frozen=True)
@@ -1074,18 +1079,20 @@ class PFETLCatalog:
                 f"Control Plane SQLite unavailable at '{self.profile.control_plane_path}'."
             )
 
-        if (
-            warehouse_state == WarehouseState.AVAILABLE
-            and cp_state == ControlPlaneState.AVAILABLE
-            and "meta.m_Publication_State" in entries
-        ):
-            self._check_publication_consistency(diagnostics)
+        publication_report: PublicationConsistencyReport | None = None
+        if warehouse_state == WarehouseState.AVAILABLE and cp_state == ControlPlaneState.AVAILABLE:
+            publication_report = verify_publication_consistency(self.duckdb_reader, self.cp_reader)
+            if publication_report.requires_recovery:
+                diagnostics.append(publication_report.reason)
+                if publication_report.remediation:
+                    diagnostics.append(publication_report.remediation)
 
         report = self._build_compatibility_report(
             entries=entries,
             warehouse_state=warehouse_state,
             cp_state=cp_state,
             diagnostics=diagnostics,
+            publication=publication_report,
         )
         return entries, report
 
@@ -1106,21 +1113,6 @@ class PFETLCatalog:
             return {str(r["run_id"]) for r in rows if r.get("run_id")}
         except PFETLDataAccessError:
             return None
-
-    def _check_publication_consistency(self, diagnostics: list[str]) -> None:
-        """Flag when SQLite's latest committed run is missing from DuckDB publication state."""
-        published_ids = self.get_published_run_ids()
-        if published_ids is None:
-            return
-        latest_prov = self.get_latest_provenance()
-        if latest_prov is None:
-            return
-        if latest_prov.run_id not in published_ids:
-            diagnostics.append(
-                "Publication mismatch: Control Plane committed run "
-                f"'{latest_prov.run_id}' is not recorded in meta.m_Publication_State. "
-                "Re-run Core or restore a consistent database pair before relying on financial views."
-            )
 
     def _discover_duckdb(
         self,
@@ -1280,6 +1272,7 @@ class PFETLCatalog:
         warehouse_state: WarehouseState,
         cp_state: ControlPlaneState,
         diagnostics: list[str],
+        publication: PublicationConsistencyReport | None = None,
     ) -> CompatibilityReport:
         """Evaluate catalog discoveries against `SURFACE_ATLAS` expectations."""
         layer_counts: dict[SurfaceLayer, int] = {layer: 0 for layer in SurfaceLayer}
@@ -1326,8 +1319,12 @@ class PFETLCatalog:
                 missing_required_surfaces.append(phys)
                 diagnostics.append(f"Required upstream surface missing: '{phys}'.")
 
+        has_publication_mismatch = bool(publication is not None and publication.requires_recovery)
         has_structural_failure = bool(
-            unexpected_new_surfaces or missing_required_surfaces or missing_required_columns
+            unexpected_new_surfaces
+            or missing_required_surfaces
+            or missing_required_columns
+            or has_publication_mismatch
         )
         if has_structural_failure:
             status = CompatibilityStatus.INCOMPATIBLE
@@ -1353,6 +1350,7 @@ class PFETLCatalog:
             missing_required_columns=missing_required_columns,
             extra_columns=extra_columns,
             diagnostics=diagnostics,
+            publication=publication,
         )
 
     def get_latest_provenance(self) -> RunProvenance | None:
