@@ -25,6 +25,7 @@ from pfetl_analytics_studio.data.errors import (
     WarehouseState,
 )
 from pfetl_analytics_studio.data.exports import write_rows_csv_file
+from pfetl_analytics_studio.data.lock_probe import is_duckdb_busy_error, probe_pipeline_lock
 from pfetl_analytics_studio.profile import PFETLProfile
 
 IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -280,14 +281,14 @@ class DuckDBReader:
         return WarehouseState.AVAILABLE
 
     def is_locked(self) -> bool:
-        """Check whether PFETL is actively executing and pipeline.lock exists.
+        """Check whether an active OS lock currently guards the PFETL warehouse.
 
         Returns
         -------
         bool
-            True if pipeline.lock exists on disk, False otherwise.
+            True if the lock file is actively held or ownership is indeterminate.
         """
-        return self.lock_path.exists()
+        return probe_pipeline_lock(self.lock_path)
 
     def is_available(self) -> bool:
         """Check whether the warehouse is unlocked and ready for queries.
@@ -335,6 +336,12 @@ class DuckDBReader:
             return duckdb.connect(database=str(self.db_path), read_only=True)
         except duckdb.Error as exc:
             msg = str(exc)
+            if is_duckdb_busy_error(exc):
+                raise PFETLLockedError(
+                    f"DuckDB warehouse is temporarily unavailable (active file lock): {exc}",
+                    path=self.db_path,
+                    profile_id=self.profile_id,
+                ) from exc
             if "corrupt" in msg.lower() or "not a valid" in msg.lower():
                 raise DatabaseCorruptedError(
                     f"DuckDB database appears corrupted: {exc}",

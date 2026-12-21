@@ -34,15 +34,35 @@ def test_profile_database_connections(profile_with_databases: PFETLProfile) -> N
 
 
 def test_independent_locked_availability(profile_with_databases: PFETLProfile) -> None:
-    """Verify DuckDB warehouse is locked while Control Plane remains available."""
+    """Verify active DuckDB OS lock blocks warehouse reads while Control Plane remains available."""
+    import subprocess
+    import sys
+
     duck_reader = DuckDBReader(profile_with_databases)
     cp_reader = ControlPlaneReader(profile_with_databases)
 
-    # Create pipeline lock file
     lock_file = profile_with_databases.lock_path
-    lock_file.write_text("PID 9999 Core writing", encoding="utf-8")
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; from filelock import FileLock; "
+                f"lock = FileLock({str(lock_file)!r}, preserve_lock_file=True); "
+                "lock.acquire(timeout=5); "
+                "print('LOCKED', flush=True); "
+                "sys.stdin.readline(); "
+                "lock.release()"
+            ),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
 
     try:
+        assert holder.stdout is not None
+        assert holder.stdout.readline().strip() == "LOCKED"
         assert duck_reader.is_locked()
         assert duck_reader.get_state() == WarehouseState.LOCKED
         assert not duck_reader.is_available()
@@ -56,8 +76,13 @@ def test_independent_locked_availability(profile_with_databases: PFETLProfile) -
         with pytest.raises(PFETLLockedError):
             duck_reader.fetch_scalar("SELECT 1;")
     finally:
-        if lock_file.exists():
-            lock_file.unlink()
+        if holder.stdin is not None and holder.poll() is None:
+            holder.stdin.write("\n")
+            holder.stdin.flush()
+            holder.wait(timeout=5)
+        elif holder.poll() is None:
+            holder.kill()
+            holder.wait(timeout=5)
 
 
 def test_partial_availability_missing_duckdb(
