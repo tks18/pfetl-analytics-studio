@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.0.2](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.1...2.0.2) (2026-12-21)
+
+
+### Bug Fixes 🛠
+
+* **publication:** enforce latest commit consistency checks ([8d8bc29](https://github.com/tks18/pfetl-analytics-studio/commit/8d8bc291894418bb8c8b5da3d0781098b8a74bab))
+* **reports:** guard render against inconsistent snapshots ([50fb148](https://github.com/tks18/pfetl-analytics-studio/commit/50fb1489133da9b63c72c3e2739450a55e97bfa8))
+* **ui:** block warehouse routes on publication mismatch ([7679490](https://github.com/tks18/pfetl-analytics-studio/commit/7679490e5407c41a5fdf9bdd43b31b8f89370a0c))
+
+
+### Tests 🧪
+
+* **publication:** cover interrupted commits and recovery ([d045b8c](https://github.com/tks18/pfetl-analytics-studio/commit/d045b8cde9f8734794d299db57dd9b74bf14a79f))
+
 ### [2.0.1](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.0...2.0.1) (2026-12-21)
 
 
