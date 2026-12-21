@@ -263,7 +263,7 @@ class OverviewRunHealth(BaseModel):
     gold_tables_populated: int = 0
     compatibility_status: str = "UNKNOWN"
     surfaces_discovered: int = 0
-    surfaces_expected: int = 82
+    surfaces_expected: int = 83
 
 
 class OverviewSnapshot(BaseModel):

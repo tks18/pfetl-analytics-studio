@@ -1,4 +1,4 @@
-"""Explorer page module — 82-surface Data Catalog & Guided Whitelisted Analytics."""
+"""Explorer page module — 83-surface Data Catalog & Guided Whitelisted Analytics."""
 
 from __future__ import annotations
 
@@ -398,13 +398,13 @@ def _render_surface_preview_card(
 
 
 def _render_catalog_overview(browse: CatalogBrowseResult) -> None:
-    """Render 82-surface KPI strip and layer/row-count overview charts."""
+    """Render 83-surface KPI strip and layer/row-count overview charts."""
     cov = browse.coverage
     with ui.element("div").classes("studio-kpi-grid w-full"):
         kpi_card(
             title="Expected Data Surfaces",
             value=str(cov.total_expected),
-            subtitle="20 Bronze · 24 Silver · 22 Gold · 6 Meta · 10 Control Plane.",
+            subtitle="20 Bronze · 24 Silver · 22 Gold · 7 Meta · 10 Control Plane.",
             status_pill="Atlas",
             status_pill_tone=BadgeTone.INFO,
         )
@@ -476,7 +476,7 @@ def _render_catalog_tab(  # pylint: disable=too-many-statements
     run_id: str,
     catalog_snapshot: CatalogSnapshot | None,
 ) -> None:
-    """Render the 82-surface Data Catalog browser, per-table filterer, and full CSV export."""
+    """Render the 83-surface Data Catalog browser, per-table filterer, and full CSV export."""
     state: dict[str, Any] = {
         "layer": "all",
         "domain": "all",
@@ -720,7 +720,7 @@ def _render_catalog_tab(  # pylint: disable=too-many-statements
                 rows=table_rows,
                 row_key="physical_name",
                 pagination=15,
-                title="82-Surface Upstream Data Catalog (click row to inspect, filter & export)",
+                title="83-Surface Upstream Data Catalog (click row to inspect, filter & export)",
                 on_row_click=_select_table,
             )
 
@@ -750,7 +750,7 @@ def _render_catalog_tab(  # pylint: disable=too-many-statements
 
         if not catalog_slot.default_slot.children:
             with catalog_slot:
-                loading_state_card("Discovering 82-surface PFETL Data Catalog...")
+                loading_state_card("Discovering 83-surface PFETL Data Catalog...")
 
         async def _load_cat_async() -> None:
             try:
@@ -1211,7 +1211,7 @@ def render_explorer_page(context: AppContext) -> None:
         context=context,
         route=ROUTES_BY_ID["explorer"],
         workspace_views=(
-            "82-Surface Data Catalog",
+            "83-Surface Data Catalog",
             "Guided Whitelisted Analytics",
             "Saved Views",
             "Advanced Read-Only SQL",

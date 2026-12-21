@@ -144,7 +144,8 @@ disable_file_discoverer = false
 
 def test_coverage_all_catalog_tables_classified_and_metrics_have_datasets() -> None:
     """Every SURFACE_ATLAS entry is classified and every MetricSpec targets a DatasetSpec."""
-    assert len(SURFACE_ATLAS) == 82
+    assert len(SURFACE_ATLAS) == 83
+    assert sum(1 for spec in SURFACE_ATLAS.values() if spec.required) == 82
     for name, spec in SURFACE_ATLAS.items():
         assert spec.usage in SurfaceUsageCategory, f"Unclassified surface: {name}"
         assert spec.layer in SurfaceLayer
@@ -158,11 +159,11 @@ def test_coverage_all_catalog_tables_classified_and_metrics_have_datasets() -> N
 
 
 def test_catalog_entries_filtering_and_charts(explorer_profile: PFETLProfile) -> None:
-    """Filter 82-surface catalog by layer, domain, usage, and search term."""
+    """Filter full catalog by layer, domain, usage, and search term."""
     cache = QueryCache()
     full = ExplorerAnalytics.catalog_entries(explorer_profile, cache=cache)
-    assert full.coverage.total_expected == 82
-    assert full.coverage.total_discovered == 82
+    assert full.coverage.total_expected == 83
+    assert full.coverage.total_discovered == 83
     assert full.coverage.layer_counts[SurfaceLayer.GOLD] == 22
     assert full.coverage.layer_counts[SurfaceLayer.CONTROL_PLANE] == 10
 

@@ -1,8 +1,9 @@
+# pylint: disable=too-many-lines
 """Upstream PFETL runtime catalog, compatibility checking, provenance, and profile drift engine.
 
 Owns
 ----
-- Complete 82-surface classification baseline (`SURFACE_ATLAS`).
+- Complete 83-surface classification baseline (`SURFACE_ATLAS`).
 - Runtime schema discovery across DuckDB (`information_schema`, `meta.*`) and Control Plane SQLite.
 - Structural compatibility diagnostics (`CompatibilityReport`).
 - Historical and latest successful run provenance resolution with immutable snapshot parsing.
@@ -251,7 +252,14 @@ def _gold_spec(
     )
 
 
-def _meta_spec(name: str, grain: str, purpose: str, cols: tuple[str, ...]) -> SurfaceSpec:
+def _meta_spec(
+    name: str,
+    grain: str,
+    purpose: str,
+    cols: tuple[str, ...],
+    *,
+    required: bool = True,
+) -> SurfaceSpec:
     """Build classification spec for a Meta warehouse table."""
     return SurfaceSpec(
         physical_name=f"meta.{name}",
@@ -262,6 +270,7 @@ def _meta_spec(name: str, grain: str, purpose: str, cols: tuple[str, ...]) -> Su
         usage=SurfaceUsageCategory.OPERATIONS,
         purpose=purpose,
         required_columns=cols,
+        required=required,
     )
 
 
@@ -699,7 +708,7 @@ _ATLAS_SPECS: tuple[SurfaceSpec, ...] = (
         ("MONTH_START_DATE", "MONTH_END_DATE", "Opening_Cash_Balance", "Unreconciled_Difference"),
         ("MONTH_START_DATE",),
     ),
-    # --- 6 Meta Tables ---
+    # --- 7 Meta Tables ---
     _meta_spec(
         "m_File_Registry",
         "File",
@@ -744,6 +753,13 @@ _ATLAS_SPECS: tuple[SurfaceSpec, ...] = (
         "Simulation",
         "Latest simulation fingerprints, seed, horizon, snapshots, and model version",
         ("simulation_id", "run_id", "created_at", "root_seed", "iterations", "horizon", "status"),
+    ),
+    _meta_spec(
+        "m_Publication_State",
+        "Publication",
+        "Durable warehouse publication run identifiers committed inside DuckDB transactions",
+        ("run_id", "published_at", "schema_version", "status"),
+        required=False,
     ),
     # --- 10 Control Plane Tables ---
     _cp_spec(
@@ -1058,6 +1074,13 @@ class PFETLCatalog:
                 f"Control Plane SQLite unavailable at '{self.profile.control_plane_path}'."
             )
 
+        if (
+            warehouse_state == WarehouseState.AVAILABLE
+            and cp_state == ControlPlaneState.AVAILABLE
+            and "meta.m_Publication_State" in entries
+        ):
+            self._check_publication_consistency(diagnostics)
+
         report = self._build_compatibility_report(
             entries=entries,
             warehouse_state=warehouse_state,
@@ -1065,6 +1088,39 @@ class PFETLCatalog:
             diagnostics=diagnostics,
         )
         return entries, report
+
+    def get_published_run_ids(self) -> set[str] | None:
+        """Return committed run IDs recorded in `meta.m_Publication_State`, or None if absent."""
+        if self.duckdb_reader.get_state() != WarehouseState.AVAILABLE:
+            return None
+        try:
+            if not self.duckdb_reader.table_exists("meta", "m_Publication_State"):
+                return None
+            rows = self.duckdb_reader.fetch_all(
+                """
+                SELECT run_id
+                FROM meta.m_Publication_State
+                WHERE UPPER(status) = 'COMMITTED';
+                """
+            )
+            return {str(r["run_id"]) for r in rows if r.get("run_id")}
+        except PFETLDataAccessError:
+            return None
+
+    def _check_publication_consistency(self, diagnostics: list[str]) -> None:
+        """Flag when SQLite's latest committed run is missing from DuckDB publication state."""
+        published_ids = self.get_published_run_ids()
+        if published_ids is None:
+            return
+        latest_prov = self.get_latest_provenance()
+        if latest_prov is None:
+            return
+        if latest_prov.run_id not in published_ids:
+            diagnostics.append(
+                "Publication mismatch: Control Plane committed run "
+                f"'{latest_prov.run_id}' is not recorded in meta.m_Publication_State. "
+                "Re-run Core or restore a consistent database pair before relying on financial views."
+            )
 
     def _discover_duckdb(
         self,
@@ -1451,5 +1507,5 @@ class PFETLCatalog:
 
 
 def iter_classified_surfaces() -> Iterable[SurfaceSpec]:
-    """Iterate all classified surfaces in the authoritative 82-surface atlas."""
+    """Iterate all classified surfaces in the authoritative 83-surface atlas."""
     return SURFACE_ATLAS.values()

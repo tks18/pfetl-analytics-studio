@@ -1,8 +1,8 @@
-"""Explorer analytical service for 82-surface Data Catalog & Guided Explorer.
+"""Explorer analytical service for 83-surface Data Catalog & Guided Explorer.
 
 Owns
 ----
-- `ExplorerAnalytics.catalog_entries(...)`: searchable, layer/domain/usage-filtered 82-surface catalog.
+- `ExplorerAnalytics.catalog_entries(...)`: searchable, layer/domain/usage-filtered 83-surface catalog.
 - `ExplorerAnalytics.preview(...)`: strictly bounded, read-only raw surface preview.
 - `ExplorerAnalytics.execute_guided(...)`: validated, whitelisted GuidedQuery execution with
   deterministic chart recommendation and in-memory `QueryCache` support.
@@ -87,7 +87,7 @@ class ExplorerAnalytics:
         run_id: str = "latest",
         cache: QueryCache | None = None,
     ) -> CatalogBrowseResult:
-        """Discover and filter all 82 PFETL upstream surfaces with coverage telemetry."""
+        """Discover and filter all 83 PFETL upstream surfaces with coverage telemetry."""
         active_filter = catalog_filter or CatalogFilter()
 
         def _compute() -> CatalogBrowseResult:
