@@ -259,6 +259,12 @@ def create_full_atlas_databases(
             "INSERT INTO meta.m_Table_Row_Counts VALUES (?, ?, ?, ?);",
             row_count_rows,
         )
+        dcon.execute(
+            """
+            INSERT INTO meta.m_Publication_State (run_id, published_at, schema_version, status)
+            VALUES ('run-latest-002', '2026-11-24T14:00:10', 'v3', 'COMMITTED');
+            """
+        )
         dcon.commit()
     finally:
         dcon.close()

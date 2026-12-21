@@ -409,7 +409,11 @@ def test_catalog_supports_optional_publication_state_surface(
         dcon.close()
 
     _, mismatch_report = catalog.discover()
-    assert any("Publication mismatch" in d for d in mismatch_report.diagnostics)
+    assert mismatch_report.status == CompatibilityStatus.INCOMPATIBLE
+    assert mismatch_report.is_compatible is False
+    assert mismatch_report.publication is not None
+    assert mismatch_report.publication.requires_recovery is True
+    assert any("run-hist-001" in d and "run-latest-002" in d for d in mismatch_report.diagnostics)
 
     # Older warehouse without meta.m_Publication_State remains COMPATIBLE
     dcon = duckdb.connect(str(profile_with_full_atlas.duckdb_path))

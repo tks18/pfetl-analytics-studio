@@ -25,10 +25,13 @@ from pfetl_analytics_studio.analytics import ExplorerAnalytics
 from pfetl_analytics_studio.analytics.explorer_models import GuidedQueryResult, SqlQueryResult
 from pfetl_analytics_studio.context import AppContext
 from pfetl_analytics_studio.data import (
+    ControlPlaneReader,
     DuckDBReader,
     PFETLCatalog,
+    PublicationConsistencyError,
     QueryCache,
     RunProvenance,
+    verify_publication_consistency,
 )
 from pfetl_analytics_studio.reports.models import (
     ChartBlock,
@@ -246,6 +249,15 @@ class ReportService:
             currency_mode=currency_mode,
         )
 
+    @staticmethod
+    def _warehouse_file_fingerprint(profile_path: Path) -> tuple[int, int] | None:
+        """Capture DuckDB file `(size, mtime_ns)` to detect swaps during report rendering."""
+        try:
+            stat = profile_path.stat()
+        except OSError:
+            return None
+        return (stat.st_size, stat.st_mtime_ns)
+
     def render(
         self,
         definition: ReportDefinition,
@@ -258,6 +270,24 @@ class ReportService:
     ) -> ReportResult:
         """Execute all blocks of `definition` in order and return `ReportResult`."""
         started = time.perf_counter()
+        profile = app_context.profile
+        pre_pub_run_id: str | None = None
+        pre_fingerprint: tuple[int, int] | None = None
+
+        if profile is not None:
+            pre_pub = verify_publication_consistency(
+                DuckDBReader(profile),
+                ControlPlaneReader(profile),
+            )
+            if pre_pub.requires_recovery:
+                raise PublicationConsistencyError(
+                    pre_pub.reason,
+                    path=profile.duckdb_path,
+                    profile_id=profile.profile_id,
+                )
+            pre_pub_run_id = pre_pub.duckdb_latest_run_id
+            pre_fingerprint = self._warehouse_file_fingerprint(profile.duckdb_path)
+
         report_ctx = self.resolve_context(
             app_context,
             definition=definition,
@@ -277,6 +307,30 @@ class ReportService:
             rendered_blocks.append(rendered)
             if block_warning is not None:
                 warnings.append(block_warning)
+
+        if profile is not None:
+            post_pub = verify_publication_consistency(
+                DuckDBReader(profile),
+                ControlPlaneReader(profile),
+            )
+            post_fingerprint = self._warehouse_file_fingerprint(profile.duckdb_path)
+            if post_pub.requires_recovery:
+                raise PublicationConsistencyError(
+                    post_pub.reason,
+                    path=profile.duckdb_path,
+                    profile_id=profile.profile_id,
+                )
+            if pre_pub_run_id != post_pub.duckdb_latest_run_id or (
+                pre_fingerprint is not None
+                and post_fingerprint is not None
+                and pre_fingerprint != post_fingerprint
+            ):
+                raise PublicationConsistencyError(
+                    "Warehouse publication changed during report rendering; "
+                    "discarded result to prevent mixed-run attribution.",
+                    path=profile.duckdb_path,
+                    profile_id=profile.profile_id,
+                )
 
         duration_ms = round((time.perf_counter() - started) * 1000.0, 2)
 

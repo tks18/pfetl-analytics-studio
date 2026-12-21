@@ -36,6 +36,7 @@ from pfetl_analytics_studio.data.errors import (
     DatabaseNotFoundError,
     PFETLDataAccessError,
     PFETLLockedError,
+    PublicationConsistencyError,
     ReadOnlyViolationError,
     WarehouseState,
 )
@@ -47,6 +48,11 @@ from pfetl_analytics_studio.data.exports import (
 )
 from pfetl_analytics_studio.data.lock_probe import is_duckdb_busy_error, probe_pipeline_lock
 from pfetl_analytics_studio.data.log_reader import ArchivedLogReader, LogReadResult, LogSource
+from pfetl_analytics_studio.data.publication import (
+    PublicationConsistencyReport,
+    PublicationStatus,
+    verify_publication_consistency,
+)
 
 __all__ = [
     "SURFACE_ATLAS",
@@ -71,6 +77,9 @@ __all__ = [
     "PFETLCatalog",
     "PFETLDataAccessError",
     "PFETLLockedError",
+    "PublicationConsistencyError",
+    "PublicationConsistencyReport",
+    "PublicationStatus",
     "QueryCache",
     "ReadOnlyViolationError",
     "RunProvenance",
@@ -86,5 +95,6 @@ __all__ = [
     "probe_pipeline_lock",
     "studio_export_dir",
     "validate_identifier",
+    "verify_publication_consistency",
     "write_rows_csv_file",
 ]

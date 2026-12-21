@@ -51,6 +51,7 @@ from pfetl_analytics_studio.ui import (
     BadgeTone,
     StudioColor,
     apply_studio_theme,
+    error_state_panel,
     filter_chips_bar,
     locked_warehouse_banner,
     period_selector,
@@ -1163,6 +1164,38 @@ def create_app(profile: PFETLProfile | None = None) -> None:
                 locked_warehouse_banner()
 
             _render_analytical_toolbar(session, ctx, active_path, route.route_id)
+
+            if route.requires_warehouse and ctx.is_publication_inconsistent:
+                pub = ctx.publication_report
+                details: list[str] = []
+                if pub is not None:
+                    if pub.duckdb_latest_run_id:
+                        details.append(
+                            f"DuckDB latest publication: {pub.duckdb_latest_run_id} "
+                            f"({pub.duckdb_latest_status or 'UNKNOWN'})"
+                        )
+                    if pub.sqlite_latest_committed_run_id:
+                        details.append(
+                            "Control Plane latest committed run: "
+                            f"{pub.sqlite_latest_committed_run_id}"
+                        )
+                    if pub.remediation:
+                        details.append(pub.remediation)
+                error_state_panel(
+                    title=f"{route.label} Blocked — Warehouse Recovery Required",
+                    message=(
+                        pub.reason
+                        if pub is not None and pub.reason
+                        else "DuckDB publication state disagrees with Control Plane commit history."
+                    ),
+                    details=details,
+                )
+                ui.button(
+                    "Open Operations & Diagnostics",
+                    icon="engineering",
+                    on_click=lambda: ui.navigate.to("/operations"),
+                ).props("outline color=primary")
+                return
 
             if route.route_id == "overview":
                 render_overview_page(ctx, cache=session.cache)

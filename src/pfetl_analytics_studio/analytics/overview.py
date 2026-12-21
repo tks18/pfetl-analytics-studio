@@ -82,6 +82,7 @@ from pfetl_analytics_studio.data import (
     RunProvenance,
     WarehouseState,
     build_cache_key,
+    verify_publication_consistency,
 )
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import FilterSet, MetricFormat, PeriodContext
@@ -219,6 +220,29 @@ class OverviewService:
                 run_health=run_health,
                 diagnostics=(f"Warehouse unavailable ({wh_state.value}).",),
             )
+
+        if compatibility is not None and compatibility.publication is not None:
+            if compatibility.publication.requires_recovery:
+                return OverviewSnapshot(
+                    state="empty",
+                    currency_id=currency_id,
+                    period_label=period_context.label if period_context else "",
+                    run_health=run_health,
+                    diagnostics=(
+                        compatibility.publication.reason,
+                        compatibility.publication.remediation,
+                    ),
+                )
+        else:
+            pub_check = verify_publication_consistency(duck_reader, ControlPlaneReader(profile))
+            if pub_check.requires_recovery:
+                return OverviewSnapshot(
+                    state="empty",
+                    currency_id=currency_id,
+                    period_label=period_context.label if period_context else "",
+                    run_health=run_health,
+                    diagnostics=(pub_check.reason, pub_check.remediation),
+                )
 
         if period_context is None or period_context.is_empty:
             return OverviewSnapshot(

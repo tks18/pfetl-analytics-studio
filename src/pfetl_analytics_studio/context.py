@@ -28,11 +28,13 @@ from pfetl_analytics_studio.data import (
     DuckDBReader,
     PFETLCatalog,
     PFETLDataAccessError,
+    PublicationConsistencyReport,
     QueryCache,
     RunProvenance,
     WarehouseState,
     evaluate_profile_drift,
     probe_pipeline_lock,
+    verify_publication_consistency,
 )
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (
@@ -201,11 +203,22 @@ class AppContext(BaseModel):
 
     @property
     def is_incompatible(self) -> bool:
-        """Return True when upstream schema compatibility failed structurally."""
+        """Return True when upstream schema compatibility or publication checks failed."""
         return (
             self.compatibility is not None
             and self.compatibility.status == CompatibilityStatus.INCOMPATIBLE
         )
+
+    @property
+    def publication_report(self) -> PublicationConsistencyReport | None:
+        """Return latest DuckDB-to-Control-Plane publication consistency report, if evaluated."""
+        return self.compatibility.publication if self.compatibility is not None else None
+
+    @property
+    def is_publication_inconsistent(self) -> bool:
+        """Return True when DuckDB publication state disagrees with Control Plane commit state."""
+        report = self.publication_report
+        return bool(report is not None and report.requires_recovery)
 
     @property
     def cache_namespace(self) -> tuple[str, str]:
@@ -417,13 +430,16 @@ class AppSessionManager:
                 latest_id = None
 
         run_changed = bool(latest_id and latest_id != self._context.analytical_run_id)
-        if not (run_changed or fingerprint_changed or availability_changed):
+        prev_pub = self._context.publication_report
+        curr_pub = verify_publication_consistency(DuckDBReader(profile), cp_reader)
+        publication_changed = prev_pub is not None and prev_pub.status != curr_pub.status
+        if not (run_changed or fingerprint_changed or availability_changed or publication_changed):
             return False
 
         prof_id = self._context.profile_id
         old_id = self._context.analytical_run_id
         if prof_id:
-            if fingerprint_changed or availability_changed or not old_id:
+            if fingerprint_changed or availability_changed or publication_changed or not old_id:
                 self.cache.invalidate_profile(prof_id)
             else:
                 self.cache.invalidate_run(prof_id, old_id)
