@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 """Overview cockpit typed query service backed exclusively by Gold, Meta, and Control Plane.
 
 Owns
@@ -16,9 +17,10 @@ Does not own
 
 from __future__ import annotations
 
+import calendar
 import tomllib
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from pfetl_analytics_studio.analytics.overview_models import (
@@ -233,7 +235,7 @@ class OverviewService:
         cache_key = build_cache_key(
             profile.profile_id,
             eff_run,
-            "overview_snapshot_v3",
+            "overview_snapshot_strict_baseline",
             period=period_context,
             filters=active_filters,
         )
@@ -314,7 +316,7 @@ class OverviewService:
             else CompatibilityStatus.COMPATIBLE.value
         )
         discovered = compatibility.total_discovered if compatibility is not None else 0
-        expected = compatibility.total_expected if compatibility is not None else 82
+        expected = compatibility.total_expected if compatibility is not None else 83
 
         cp_reader = ControlPlaneReader(profile)
         cp_row: dict[str, Any] | None = None
@@ -390,9 +392,10 @@ class OverviewService:
         *,
         period_context: PeriodContext,
         start_date: date,
+        end_date: date,
         has_core_stock: bool,
     ) -> tuple[float | None, float | None, float | None, float | None, str | None]:
-        """Compute comparison or MoM baseline values for NW, Cashflow, Income, and Expense."""
+        """Compute explicit comparison or adjacent single-month MoM baseline values."""
         comp = period_context.comparison
         if comp is not None and not comp.is_empty and comp.start_date and comp.end_date:
             c_flow, c_stock = query_core_monthly(duck_reader, comp.start_date, comp.end_date)
@@ -402,7 +405,18 @@ class OverviewService:
             comp_exp = _as_float(c_flow["exp"]) if c_flow else None
             return comp_nw, comp_cf, comp_inc, comp_exp, f"vs {comp.label}"
 
+        last_day_of_start_month = calendar.monthrange(start_date.year, start_date.month)[1]
+        is_single_full_month = (
+            start_date.day == 1
+            and end_date.year == start_date.year
+            and end_date.month == start_date.month
+            and end_date.day == last_day_of_start_month
+        )
+        if not is_single_full_month:
+            return None, None, None, None, None
+
         if has_core_stock and duck_reader.table_exists("gold", "core_monthly_fact"):
+            prev_month_end = start_date - timedelta(days=1)
             prev_row = duck_reader.fetch_one(
                 """
                 SELECT
@@ -411,11 +425,10 @@ class OverviewService:
                     "Total_Income" AS inc,
                     "Total_Expense" AS exp
                 FROM gold.core_monthly_fact
-                WHERE "MONTH_END_DATE" < ?
-                ORDER BY "MONTH_END_DATE" DESC
+                WHERE "MONTH_END_DATE" = ?
                 LIMIT 1;
                 """,
-                (start_date,),
+                (prev_month_end,),
             )
             if prev_row is not None:
                 return (
@@ -1293,6 +1306,7 @@ class OverviewService:
                     db,
                     period_context=period_context,
                     start_date=start_date,
+                    end_date=end_date,
                     has_core_stock=core_stock is not None,
                 )
                 income_breakup = query_income_breakup(
