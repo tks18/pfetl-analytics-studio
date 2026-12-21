@@ -133,3 +133,75 @@ def test_toml_immutability_guarantee(valid_settings_path: Path, valid_rules_path
 
     assert settings_before == settings_after, "Settings file was modified by Studio!"
     assert rules_before == rules_after, "FinancialRules file was modified by Studio!"
+
+
+def test_relative_profile_is_cwd_independent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify relative target_db_base_path anchors to settings parent across working directories."""
+    cfg_dir = tmp_path / "profile with spaces"
+    cfg_dir.mkdir(parents=True)
+    db_dir = cfg_dir / "warehouse outputs"
+    db_dir.mkdir()
+    settings_file = cfg_dir / "settings.toml"
+    rules_file = cfg_dir / "rules.toml"
+    settings_file.write_text(
+        '[database]\n'
+        'target_db_base_path = "warehouse outputs"\n'
+        'target_db_name = "Custom_DB.duckdb"\n'
+        'raw_document_store_name = "Custom_CP.sqlite"\n'
+        '[observability]\n'
+        'logs_directory = "logs/runs"\n',
+        encoding="utf-8",
+    )
+    rules_file.write_text('DEFAULT_CURRENCY_ID = "INR_INR"\n', encoding="utf-8")
+
+    alt_cwd_a = tmp_path / "launch_a"
+    alt_cwd_b = tmp_path / "launch_b"
+    alt_cwd_a.mkdir()
+    alt_cwd_b.mkdir()
+
+    monkeypatch.chdir(alt_cwd_a)
+    res_a = PFETLProfile.load(settings_file, rules_file)
+    monkeypatch.chdir(alt_cwd_b)
+    res_b = PFETLProfile.load(settings_file, rules_file)
+
+    assert res_a.is_ok and res_b.is_ok
+    assert res_a.profile is not None and res_b.profile is not None
+    assert res_a.profile.target_db_base_path == db_dir.resolve()
+    assert res_a.profile.target_db_base_path == res_b.profile.target_db_base_path
+    assert res_a.profile.duckdb_path == (db_dir / "Custom_DB.duckdb").resolve()
+    assert res_a.profile.control_plane_path == (db_dir / "Custom_CP.sqlite").resolve()
+    assert res_a.profile.lock_path == (db_dir / "pipeline.lock").resolve()
+    assert res_a.profile.logs_path == (db_dir / "logs" / "runs").resolve()
+
+
+def test_ambiguous_relative_database_path_rejected(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify load stops with both candidate paths when anchored and CWD DB directories exist."""
+    cfg_dir = tmp_path / "cfg"
+    cwd_dir = tmp_path / "other_cwd"
+    anchored_db_dir = cfg_dir / "outputs"
+    legacy_db_dir = cwd_dir / "outputs"
+    for d in (anchored_db_dir, legacy_db_dir):
+        d.mkdir(parents=True)
+        (d / "Personal_Finance_DB.duckdb").write_bytes(b"placeholder")
+
+    settings_file = cfg_dir / "settings.toml"
+    rules_file = cfg_dir / "rules.toml"
+    settings_file.write_text(
+        '[database]\ntarget_db_base_path = "outputs"\n',
+        encoding="utf-8",
+    )
+    rules_file.write_text('DEFAULT_CURRENCY_ID = "INR_INR"\n', encoding="utf-8")
+
+    monkeypatch.chdir(cwd_dir)
+    res = PFETLProfile.load(settings_file, rules_file)
+    assert not res.is_ok
+    assert res.error is not None
+    assert res.error.code == ProfileLoadErrorCode.AMBIGUOUS_DATABASE_PATH
+    assert str(anchored_db_dir.resolve()) in res.error.message
+    assert str(legacy_db_dir.resolve()) in res.error.message
