@@ -32,6 +32,7 @@ from pfetl_analytics_studio.data import (
     RunProvenance,
     WarehouseState,
     evaluate_profile_drift,
+    probe_pipeline_lock,
 )
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.semantic import (
@@ -120,7 +121,7 @@ NAV_ROUTES: tuple[NavRoute, ...] = (
         path="/explorer",
         label="Explorer",
         icon="explore",
-        description="82-surface data catalog, guided safe analytics, and read-only SQL",
+        description="83-surface data catalog, guided safe analytics, and read-only SQL",
     ),
     NavRoute(
         route_id="reports",
@@ -192,11 +193,11 @@ class AppContext(BaseModel):
 
     @property
     def is_warehouse_locked(self) -> bool:
-        """Return True if PFETL `pipeline.lock` currently guards DuckDB."""
+        """Return True if an active OS lock currently guards DuckDB."""
         if self.compatibility is not None:
             if self.compatibility.warehouse_state == WarehouseState.LOCKED:
                 return True
-        return self.profile.lock_path.exists() if self.profile is not None else False
+        return probe_pipeline_lock(self.profile.lock_path) if self.profile is not None else False
 
     @property
     def is_incompatible(self) -> bool:
@@ -231,6 +232,7 @@ class AppSessionManager:
         """
         self.cache = cache if cache is not None else QueryCache(max_entries=256)
         self._hydrated = False
+        self._warehouse_fingerprint: tuple[str, int, int] | None = None
         self._context = AppContext(profile=initial_profile)
 
     @property
@@ -274,6 +276,7 @@ class AppSessionManager:
             refresh_token=self._context.refresh_token + 1,
         )
         self._hydrated = False
+        self._warehouse_fingerprint = None
         if hydrate and new_profile is not None:
             self._hydrate_from_stores()
         return self._context
@@ -361,34 +364,69 @@ class AppSessionManager:
             self._hydrate_from_stores()
         return self._context
 
+    @staticmethod
+    def _compute_warehouse_fingerprint(profile: PFETLProfile) -> tuple[str, int, int] | None:
+        """Capture resolved DuckDB file identity `(path, size, mtime_ns)` for swap detection."""
+        try:
+            stat = profile.duckdb_path.stat()
+        except OSError:
+            return None
+        return (str(profile.duckdb_path.resolve()), stat.st_size, stat.st_mtime_ns)
+
     def check_run_freshness(self) -> bool:
-        """Detect newly completed PFETL runs in Control Plane and invalidate stale cache."""
+        """Detect newly completed runs, restored snapshots, or lock release and refresh cache."""
         profile = self._context.profile
         if profile is None or not self._hydrated:
             return False
+
+        current_fp = self._compute_warehouse_fingerprint(profile)
+        previous_wh_state = (
+            self._context.compatibility.warehouse_state
+            if self._context.compatibility is not None
+            else None
+        )
+        current_wh_state = DuckDBReader(profile).get_state()
+        availability_changed = (
+            previous_wh_state is not None
+            and previous_wh_state != current_wh_state
+            and current_wh_state == WarehouseState.AVAILABLE
+        )
+        fingerprint_changed = (
+            self._warehouse_fingerprint is not None
+            and current_fp is not None
+            and current_fp != self._warehouse_fingerprint
+        )
+
+        latest_id: str | None = None
         cp_reader = ControlPlaneReader(profile)
-        if cp_reader.get_state() != ControlPlaneState.AVAILABLE or not cp_reader.table_exists(
+        if cp_reader.get_state() == ControlPlaneState.AVAILABLE and cp_reader.table_exists(
             "cp_runs"
         ):
+            try:
+                row = cp_reader.fetch_one(
+                    """
+                    SELECT run_id
+                    FROM cp_runs
+                    WHERE UPPER(COALESCE(status, '')) = 'SUCCESS'
+                    ORDER BY started_at DESC
+                    LIMIT 1;
+                    """
+                )
+                latest_id = str(row["run_id"]) if row and row.get("run_id") else None
+            except PFETLDataAccessError:
+                latest_id = None
+
+        run_changed = bool(latest_id and latest_id != self._context.analytical_run_id)
+        if not (run_changed or fingerprint_changed or availability_changed):
             return False
-        try:
-            row = cp_reader.fetch_one(
-                """
-                SELECT run_id
-                FROM cp_runs
-                WHERE UPPER(COALESCE(status, '')) = 'SUCCESS'
-                ORDER BY started_at DESC
-                LIMIT 1;
-                """
-            )
-        except PFETLDataAccessError:
-            return False
-        latest_id = str(row["run_id"]) if row and row.get("run_id") else None
-        if not latest_id or latest_id == self._context.analytical_run_id:
-            return False
+
+        prof_id = self._context.profile_id
         old_id = self._context.analytical_run_id
-        if self._context.profile_id and old_id:
-            self.cache.invalidate_run(self._context.profile_id, old_id)
+        if prof_id:
+            if fingerprint_changed or availability_changed or not old_id:
+                self.cache.invalidate_profile(prof_id)
+            else:
+                self.cache.invalidate_run(prof_id, old_id)
         self._context = self._context.model_copy(
             update={
                 "period_options": None,
@@ -404,6 +442,7 @@ class AppSessionManager:
         """Inspect upstream read-only DuckDB & Control Plane safely without raising."""
         profile = self._context.profile
         if profile is None:
+            self._warehouse_fingerprint = None
             self._hydrated = True
             return
 
@@ -412,6 +451,7 @@ class AppSessionManager:
         cat_snap = CatalogSnapshot.from_entries(entries)
         runs = self._load_run_options(profile)
         latest_prov = catalog.get_latest_provenance()
+        self._warehouse_fingerprint = self._compute_warehouse_fingerprint(profile)
 
         self._context = self._context.model_copy(
             update={

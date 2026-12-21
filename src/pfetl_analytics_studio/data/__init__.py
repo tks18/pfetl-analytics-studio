@@ -45,6 +45,7 @@ from pfetl_analytics_studio.data.exports import (
     studio_export_dir,
     write_rows_csv_file,
 )
+from pfetl_analytics_studio.data.lock_probe import is_duckdb_busy_error, probe_pipeline_lock
 from pfetl_analytics_studio.data.log_reader import ArchivedLogReader, LogReadResult, LogSource
 
 __all__ = [
@@ -81,6 +82,8 @@ __all__ = [
     "cleanup_old_exports",
     "create_temp_export_path",
     "evaluate_profile_drift",
+    "is_duckdb_busy_error",
+    "probe_pipeline_lock",
     "studio_export_dir",
     "validate_identifier",
     "write_rows_csv_file",

@@ -23,8 +23,10 @@ from tests.fixtures.build_fixture_databases import create_full_atlas_databases
 
 
 def test_authoritative_atlas_covers_all_82_surfaces() -> None:
-    """Assert exact 82-surface coverage across all 5 layers and usage categories."""
-    assert len(SURFACE_ATLAS) == 82
+    """Assert 82 required surfaces plus optional publication state across all 5 layers."""
+    assert len(SURFACE_ATLAS) == 83
+    assert sum(1 for spec in SURFACE_ATLAS.values() if spec.required) == 82
+    assert SURFACE_ATLAS["meta.m_Publication_State"].required is False
 
     counts = {layer: 0 for layer in SurfaceLayer}
     for spec in SURFACE_ATLAS.values():
@@ -38,14 +40,14 @@ def test_authoritative_atlas_covers_all_82_surfaces() -> None:
     assert counts[SurfaceLayer.BRONZE] == 20
     assert counts[SurfaceLayer.SILVER] == 24
     assert counts[SurfaceLayer.GOLD] == 22
-    assert counts[SurfaceLayer.META] == 6
+    assert counts[SurfaceLayer.META] == 7
     assert counts[SurfaceLayer.CONTROL_PLANE] == 10
 
 
 def test_full_catalog_discovery_and_classification(
     profile_with_full_atlas: PFETLProfile,
 ) -> None:
-    """Verify full 82-surface discovery, meta hydration, and clean compatibility status."""
+    """Verify full surface discovery, meta hydration, and clean compatibility status."""
     catalog = PFETLCatalog(profile_with_full_atlas)
     entries, report = catalog.discover()
 
@@ -53,8 +55,8 @@ def test_full_catalog_discovery_and_classification(
     assert report.is_compatible is True
     assert report.warehouse_state == WarehouseState.AVAILABLE
     assert report.control_plane_state == ControlPlaneState.AVAILABLE
-    assert report.total_expected == 82
-    assert report.total_discovered == 82
+    assert report.total_expected == 83
+    assert report.total_discovered == 83
     assert report.missing_required_surfaces == []
     assert report.unexpected_new_surfaces == []
     assert report.missing_required_columns == {}
@@ -62,7 +64,7 @@ def test_full_catalog_discovery_and_classification(
     assert report.layer_counts[SurfaceLayer.BRONZE] == 20
     assert report.layer_counts[SurfaceLayer.SILVER] == 24
     assert report.layer_counts[SurfaceLayer.GOLD] == 22
-    assert report.layer_counts[SurfaceLayer.META] == 6
+    assert report.layer_counts[SurfaceLayer.META] == 7
     assert report.layer_counts[SurfaceLayer.CONTROL_PLANE] == 10
 
     cal_entry = entries["silver.dim_calendar"]
@@ -308,10 +310,31 @@ def test_archived_log_reader_fallback_and_malformed_lines(
 def test_catalog_degrades_gracefully_under_pipeline_lock(
     profile_with_full_atlas: PFETLProfile,
 ) -> None:
-    """Verify warehouse lock blocks DuckDB access while Control Plane and provenance work."""
+    """Verify active OS lock blocks DuckDB access while Control Plane and provenance work."""
+    import subprocess
+    import sys
+
     lock_file = profile_with_full_atlas.lock_path
-    lock_file.write_text("LOCKED", encoding="utf-8")
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; from filelock import FileLock; "
+                f"lock = FileLock({str(lock_file)!r}, preserve_lock_file=True); "
+                "lock.acquire(timeout=5); "
+                "print('LOCKED', flush=True); "
+                "sys.stdin.readline(); "
+                "lock.release()"
+            ),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
     try:
+        assert holder.stdout is not None
+        assert holder.stdout.readline().strip() == "LOCKED"
         catalog = PFETLCatalog(profile_with_full_atlas)
         entries, report = catalog.discover()
 
@@ -327,5 +350,76 @@ def test_catalog_degrades_gracefully_under_pipeline_lock(
         assert prov is not None
         assert prov.run_id == "run-latest-002"
     finally:
-        if lock_file.exists():
-            lock_file.unlink()
+        if holder.stdin is not None and holder.poll() is None:
+            holder.stdin.write("\n")
+            holder.stdin.flush()
+            holder.wait(timeout=5)
+        elif holder.poll() is None:
+            holder.kill()
+            holder.wait(timeout=5)
+
+
+def test_catalog_supports_optional_publication_state_surface(
+    profile_with_full_atlas: PFETLProfile,
+) -> None:
+    """Verify meta.m_Publication_State is accepted and flags mismatched committed runs."""
+    import duckdb
+
+    dcon = duckdb.connect(str(profile_with_full_atlas.duckdb_path))
+    try:
+        dcon.execute("DROP TABLE IF EXISTS meta.m_Publication_State;")
+        dcon.execute(
+            """
+            CREATE TABLE meta.m_Publication_State (
+                run_id TEXT PRIMARY KEY,
+                published_at TIMESTAMP NOT NULL,
+                schema_version TEXT NOT NULL,
+                status TEXT NOT NULL
+            );
+            """
+        )
+        dcon.execute(
+            """
+            INSERT INTO meta.m_Publication_State
+            VALUES ('run-latest-002', TIMESTAMP '2026-10-31 10:00:00', 'v3', 'COMMITTED');
+            """
+        )
+    finally:
+        dcon.close()
+
+    catalog = PFETLCatalog(profile_with_full_atlas)
+    entries, report = catalog.discover()
+    assert "meta.m_Publication_State" in entries
+    assert report.status == CompatibilityStatus.COMPATIBLE
+    assert report.is_compatible is True
+    assert catalog.get_published_run_ids() == {"run-latest-002"}
+    assert not any("Publication mismatch" in d for d in report.diagnostics)
+
+    # Simulate a split commit where DuckDB records only an older run ID
+    dcon = duckdb.connect(str(profile_with_full_atlas.duckdb_path))
+    try:
+        dcon.execute("DELETE FROM meta.m_Publication_State;")
+        dcon.execute(
+            """
+            INSERT INTO meta.m_Publication_State
+            VALUES ('run-hist-001', TIMESTAMP '2026-09-30 10:00:00', 'v3', 'COMMITTED');
+            """
+        )
+    finally:
+        dcon.close()
+
+    _, mismatch_report = catalog.discover()
+    assert any("Publication mismatch" in d for d in mismatch_report.diagnostics)
+
+    # Older warehouse without meta.m_Publication_State remains COMPATIBLE
+    dcon = duckdb.connect(str(profile_with_full_atlas.duckdb_path))
+    try:
+        dcon.execute("DROP TABLE IF EXISTS meta.m_Publication_State;")
+    finally:
+        dcon.close()
+
+    legacy_entries, legacy_report = catalog.discover()
+    assert "meta.m_Publication_State" not in legacy_entries
+    assert legacy_report.status == CompatibilityStatus.COMPATIBLE
+    assert legacy_report.is_compatible is True
+    assert legacy_report.total_discovered == 82

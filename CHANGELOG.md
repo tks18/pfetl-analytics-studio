@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.0.1](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.0...2.0.1) (2026-12-21)
+
+
+### Bug Fixes 🛠
+
+* **catalog:** support optional publication state verification ([98d06d5](https://github.com/tks18/pfetl-analytics-studio/commit/98d06d5612e90d157b1aa18c743c83ea03008c5d))
+* **lock:** probe os lock ownership instead of file existence ([4d7cd6c](https://github.com/tks18/pfetl-analytics-studio/commit/4d7cd6cd62c99d78393c1b50b511403d710cb900))
+* **overview:** suppress automatic mom delta on multi-month ([5839a61](https://github.com/tks18/pfetl-analytics-studio/commit/5839a6110dd3da854b2a54a32339ae90c85664b4))
+* **profile:** anchor relative paths and guard ambiguous dirs ([dcba42e](https://github.com/tks18/pfetl-analytics-studio/commit/dcba42eb7e32a6e6383f01445979609ceb2c7288))
+* **reports:** export xlsx strings literally without formulas ([0d68604](https://github.com/tks18/pfetl-analytics-studio/commit/0d68604684e2462c19279771753e8183c0ca5e40))
+
+
+### Tests 🧪
+
+* **portability:** remove branch and os-mutation assumptions ([cc85cd9](https://github.com/tks18/pfetl-analytics-studio/commit/cc85cd93fae6e1c6d9ec665912d50b652737aa61))
+
 ## [2.0.0](https://github.com/tks18/pfetl-analytics-studio/compare/1.5.4...2.0.0) (2026-12-20)
 
 

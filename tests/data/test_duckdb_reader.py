@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
 import polars as pl
 import pytest
 
+from pfetl_analytics_studio.data import lock_probe
 from pfetl_analytics_studio.data.duckdb_reader import DuckDBReader
 from pfetl_analytics_studio.data.errors import (
     DatabaseNotFoundError,
@@ -100,26 +104,90 @@ def test_duckdb_reader_identifier_validation(profile_with_databases: PFETLProfil
         reader.table_exists("silver", "table; --")
 
 
-def test_duckdb_reader_locked_state(profile_with_databases: PFETLProfile) -> None:
-    """Verify active pipeline.lock raises PFETLLockedError and blocks connection."""
+def test_duckdb_reader_stale_lock_marker_does_not_block(
+    profile_with_databases: PFETLProfile,
+) -> None:
+    """Verify an unowned leftover pipeline.lock marker does not block reads or get deleted."""
     reader = DuckDBReader(profile_with_databases)
     lock_file = profile_with_databases.lock_path
-    lock_file.write_text("PID 12345 PFETL Running", encoding="utf-8")
+    marker_text = "stale leftover marker"
+    lock_file.write_text(marker_text, encoding="utf-8")
+    db_bytes_before = profile_with_databases.duckdb_path.read_bytes()
 
+    assert reader.get_state() == WarehouseState.AVAILABLE
+    assert not reader.is_locked()
+    assert reader.fetch_scalar("SELECT count(*) FROM meta.m_File_Registry;") == 2
+    assert lock_file.exists()
+    assert lock_file.read_text(encoding="utf-8") == marker_text
+    assert profile_with_databases.duckdb_path.read_bytes() == db_bytes_before
+
+
+def test_duckdb_reader_live_os_lock_blocks_and_recovers(
+    profile_with_databases: PFETLProfile,
+) -> None:
+    """Verify an active OS lock in another process blocks reads and resumes upon release."""
+    reader = DuckDBReader(profile_with_databases)
+    lock_file = profile_with_databases.lock_path
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; from filelock import FileLock; "
+                f"lock = FileLock({str(lock_file)!r}, preserve_lock_file=True); "
+                "lock.acquire(timeout=5); "
+                "print('LOCKED', flush=True); "
+                "sys.stdin.readline(); "
+                "lock.release()"
+            ),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
     try:
+        assert holder.stdout is not None
+        assert holder.stdout.readline().strip() == "LOCKED"
         assert reader.get_state() == WarehouseState.LOCKED
         assert reader.is_locked()
-        assert not reader.is_available()
-
         with pytest.raises(PFETLLockedError) as exc_info:
             reader.fetch_scalar("SELECT 1;")
-
         assert "active pipeline lock" in str(exc_info.value)
         assert exc_info.value.path == lock_file
         assert exc_info.value.profile_id == profile_with_databases.profile_id
+
+        assert holder.stdin is not None
+        holder.stdin.write("\n")
+        holder.stdin.flush()
+        assert holder.wait(timeout=5) == 0
+
+        # Lock marker remains on disk, yet reads recover immediately without deleting it
+        assert lock_file.exists()
+        assert reader.get_state() == WarehouseState.AVAILABLE
+        assert reader.fetch_scalar("SELECT 1;") == 1
     finally:
-        if lock_file.exists():
-            lock_file.unlink()
+        if holder.poll() is None:
+            holder.kill()
+            holder.wait(timeout=5)
+
+
+def test_probe_pipeline_lock_indeterminate_error_is_locked(
+    profile_with_databases: PFETLProfile,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify OS/permission errors during lock probing conservatively report locked."""
+    lock_file = profile_with_databases.lock_path
+    lock_file.write_text("marker", encoding="utf-8")
+
+    class _FailingLock:
+        def __init__(self, *_args: object, **_kwargs: object) -> None:
+            pass
+
+        def acquire(self, **_kwargs: object) -> None:
+            raise OSError("permission denied")
+
+    monkeypatch.setattr(lock_probe, "FileLock", _FailingLock)
+    assert lock_probe.probe_pipeline_lock(lock_file) is True
 
 
 def test_duckdb_reader_missing_database(profile_with_databases: PFETLProfile) -> None:

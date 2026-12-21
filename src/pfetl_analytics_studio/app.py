@@ -346,14 +346,18 @@ def pick_native_toml_file(title: str, initial_path: str = "") -> tuple[str | Non
     return (chosen or None), True
 
 
+def list_windows_drive_candidates(exists_fn: Callable[[str], bool]) -> list[str]:
+    """Return existing Windows drive root strings without instantiating `WindowsPath` on POSIX."""
+    return [f"{letter}:\\" for letter in string.ascii_uppercase if exists_fn(f"{letter}:\\")]
+
+
 def list_available_picker_roots() -> list[Path]:
     """Return accessible filesystem roots and common user starting directories."""
     roots: list[Path] = [Path.cwd().resolve(), Path.home().resolve()]
     if os.name == "nt":
-        for letter in string.ascii_uppercase:
-            drive = Path(f"{letter}:\\")
-            if drive.exists():
-                roots.append(drive)
+        roots.extend(
+            Path(drive) for drive in list_windows_drive_candidates(lambda p: Path(p).exists())
+        )
     else:
         roots.append(Path("/"))
 
@@ -712,7 +716,7 @@ def render_navigation_drawer(active_route_id: str, ctx: AppContext) -> ui.left_d
 
 
 def _open_profile_diagnostics_dialog(session: AppSessionManager, ctx: AppContext) -> None:
-    """Open crisp modal showing active profile file paths, 82-surface counts, and recent switcher."""
+    """Open crisp modal showing active profile file paths, 83-surface counts, and recent switcher."""
     if ctx.profile is None:
         return
     dialog = ui.dialog()

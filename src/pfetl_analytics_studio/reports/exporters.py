@@ -1042,7 +1042,10 @@ class ReportExporter:
         warnings: list[str] = []
         used_sheets: set[str] = set()
 
-        workbook: Any = xlsxwriter.Workbook(str(resolved))
+        workbook: Any = xlsxwriter.Workbook(
+            str(resolved),
+            {"strings_to_formulas": False, "strings_to_urls": False},
+        )
         try:
             header_fmt = workbook.add_format(
                 {
@@ -1068,10 +1071,10 @@ class ReportExporter:
             ws_summary.set_column(1, 1, 56)
             ws_summary.set_column(2, 2, 36)
 
-            ws_summary.write(0, 0, result.definition_name, section_fmt)
+            ws_summary.write_string(0, 0, result.definition_name, section_fmt)
             row_idx = 2
-            ws_summary.write(row_idx, 0, "Provenance Field", header_fmt)
-            ws_summary.write(row_idx, 1, "Value", header_fmt)
+            ws_summary.write_string(row_idx, 0, "Provenance Field", header_fmt)
+            ws_summary.write_string(row_idx, 1, "Value", header_fmt)
             row_idx += 1
 
             disclaimer = ""
@@ -1080,37 +1083,37 @@ class ReportExporter:
                     disclaimer = b.disclaimer_text
                     break
             for key, val in _provenance_rows(result.context, disclaimer):
-                ws_summary.write(row_idx, 0, key, bold_fmt)
-                ws_summary.write(row_idx, 1, val)
+                ws_summary.write_string(row_idx, 0, key, bold_fmt)
+                ws_summary.write_string(row_idx, 1, val)
                 row_idx += 1
 
             for b in result.blocks:
                 if isinstance(b, RenderedKPIGroupBlock):
                     row_idx += 1
-                    ws_summary.write(row_idx, 0, b.title, section_fmt)
+                    ws_summary.write_string(row_idx, 0, b.title, section_fmt)
                     row_idx += 1
-                    ws_summary.write(row_idx, 0, "KPI Metric", header_fmt)
-                    ws_summary.write(row_idx, 1, "Formatted Value", header_fmt)
-                    ws_summary.write(row_idx, 2, "Delta / Comparison", header_fmt)
-                    ws_summary.write(row_idx, 3, "Breakups & Notes", header_fmt)
+                    ws_summary.write_string(row_idx, 0, "KPI Metric", header_fmt)
+                    ws_summary.write_string(row_idx, 1, "Formatted Value", header_fmt)
+                    ws_summary.write_string(row_idx, 2, "Delta / Comparison", header_fmt)
+                    ws_summary.write_string(row_idx, 3, "Breakups & Notes", header_fmt)
                     row_idx += 1
                     for item in b.items:
                         br_text = " | ".join(f"{k}: {v}" for k, v in item.breakups[:4])
                         notes = " · ".join(p for p in (br_text, item.subtitle) if p)
-                        ws_summary.write(row_idx, 0, item.label)
-                        ws_summary.write(row_idx, 1, item.formatted_value)
-                        ws_summary.write(row_idx, 2, item.delta_text)
-                        ws_summary.write(row_idx, 3, notes)
+                        ws_summary.write_string(row_idx, 0, item.label)
+                        ws_summary.write_string(row_idx, 1, item.formatted_value)
+                        ws_summary.write_string(row_idx, 2, item.delta_text)
+                        ws_summary.write_string(row_idx, 3, notes)
                         row_idx += 1
 
             if result.warnings:
                 row_idx += 1
-                ws_summary.write(row_idx, 0, "Warnings", section_fmt)
+                ws_summary.write_string(row_idx, 0, "Warnings", section_fmt)
                 row_idx += 1
                 for warn in result.warnings:
-                    ws_summary.write(row_idx, 0, f"{warn.block_id} ({warn.code})", bold_fmt)
-                    ws_summary.write(row_idx, 1, warn.message)
-                    ws_summary.write(row_idx, 2, warn.remediation)
+                    ws_summary.write_string(row_idx, 0, f"{warn.block_id} ({warn.code})", bold_fmt)
+                    ws_summary.write_string(row_idx, 1, warn.message)
+                    ws_summary.write_string(row_idx, 2, warn.remediation)
                     row_idx += 1
 
             for b in result.blocks:
@@ -1119,7 +1122,7 @@ class ReportExporter:
                     ws = workbook.add_worksheet(sheet_name)
                     ws.freeze_panes(1, 0)
                     for col_idx, col_name in enumerate(b.columns):
-                        ws.write(0, col_idx, col_name, header_fmt)
+                        ws.write_string(0, col_idx, col_name, header_fmt)
                         max_len = max(
                             [len(col_name)]
                             + [
@@ -1137,7 +1140,7 @@ class ReportExporter:
                             ):
                                 ws.write_number(r_idx, col_idx, float(cell_val), num_fmt)
                             elif cell_val is not None:
-                                ws.write(r_idx, col_idx, str(cell_val))
+                                ws.write_string(r_idx, col_idx, str(cell_val))
 
             chart_blocks = [
                 b for b in result.blocks if isinstance(b, RenderedChartBlock) and b.figure_dict
@@ -1147,7 +1150,7 @@ class ReportExporter:
                 ws_charts = workbook.add_worksheet(charts_sheet_name)
                 chart_row = 0
                 for cb in chart_blocks:
-                    ws_charts.write(chart_row, 0, cb.title, section_fmt)
+                    ws_charts.write_string(chart_row, 0, cb.title, section_fmt)
                     chart_row += 1
                     try:
                         light_fig = _prepare_pdf_chart_figure(cb.figure_dict, cb.title)
@@ -1168,7 +1171,7 @@ class ReportExporter:
                     except ExportPrerequisiteError as exc:
                         msg = f"Chart '{cb.block_id}' image skipped in XLSX: {exc}"
                         warnings.append(msg)
-                        ws_charts.write(chart_row, 0, msg)
+                        ws_charts.write_string(chart_row, 0, msg)
                         chart_row += 2
         finally:
             workbook.close()

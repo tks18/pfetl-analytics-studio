@@ -30,6 +30,7 @@ class ProfileLoadErrorCode(StrEnum):
     MALFORMED_TOML = "MALFORMED_TOML"
     MISSING_DATABASE_SETTINGS = "MISSING_DATABASE_SETTINGS"
     INVALID_PATHS = "INVALID_PATHS"
+    AMBIGUOUS_DATABASE_PATH = "AMBIGUOUS_DATABASE_PATH"
 
 
 class ProfileLoadError(BaseModel):
@@ -206,11 +207,32 @@ class PFETLProfile(BaseModel):
             else "Personal_Finance_DB_Raw_Store.sqlite"
         )
 
-        # Resolve paths against settings file directory if relative
+        # Resolve paths against settings file directory if relative, rejecting ambiguous layouts
         settings_dir = s_path.resolve().parent
         target_base_path = Path(target_base_str)
         if not target_base_path.is_absolute():
             resolved_target_base = (settings_dir / target_base_path).resolve()
+            legacy_cwd_base = (Path.cwd() / target_base_path).resolve()
+            if (
+                resolved_target_base != legacy_cwd_base
+                and _has_candidate_database_files(
+                    resolved_target_base, target_db_name, raw_doc_name
+                )
+                and _has_candidate_database_files(legacy_cwd_base, target_db_name, raw_doc_name)
+            ):
+                return ProfileLoadResult(
+                    error=ProfileLoadError(
+                        code=ProfileLoadErrorCode.AMBIGUOUS_DATABASE_PATH,
+                        message=(
+                            "Ambiguous relative database.target_db_base_path: both the "
+                            f"settings-anchored directory ('{resolved_target_base}') and the "
+                            f"working-directory-relative directory ('{legacy_cwd_base}') contain "
+                            "PFETL database files. Pin an explicit absolute path in "
+                            "database.target_db_base_path before continuing."
+                        ),
+                        file_path=s_path,
+                    )
+                )
         else:
             resolved_target_base = target_base_path.resolve()
 
@@ -251,6 +273,15 @@ class PFETLProfile(BaseModel):
         )
 
         return ProfileLoadResult(profile=profile)
+
+
+def _has_candidate_database_files(
+    directory: Path,
+    duckdb_name: str,
+    control_plane_name: str,
+) -> bool:
+    """Return True when either configured database file exists in `directory`."""
+    return (directory / duckdb_name).exists() or (directory / control_plane_name).exists()
 
 
 class ProfileLoadResult(BaseModel):

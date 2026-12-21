@@ -29,7 +29,7 @@ from pfetl_analytics_studio.state import SqlDatasource
 
 
 class CatalogFilter(BaseModel):
-    """Filter criteria for browsing the 82-surface PFETL Data Catalog."""
+    """Filter criteria for browsing the 83-surface PFETL Data Catalog."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -41,7 +41,7 @@ class CatalogFilter(BaseModel):
 
 
 class CatalogCoverageSummary(BaseModel):
-    """Coverage and compatibility telemetry across all 82 upstream PFETL surfaces."""
+    """Coverage and compatibility telemetry across all 83 upstream PFETL surfaces."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -56,7 +56,7 @@ class CatalogCoverageSummary(BaseModel):
 
 @dataclass(frozen=True)
 class CatalogBrowseResult:
-    """Filtered Data Catalog entries alongside global 82-surface coverage telemetry."""
+    """Filtered Data Catalog entries alongside global 83-surface coverage telemetry."""
 
     entries: tuple[CatalogEntry, ...]
     coverage: CatalogCoverageSummary

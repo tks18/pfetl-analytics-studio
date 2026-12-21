@@ -352,7 +352,7 @@ def build_guided_explorer_figure(
 def build_catalog_lineage_sunburst_figure(
     entries: Sequence[_CatalogEntryLike],
 ) -> dict[str, Any] | None:
-    """Build 82-surface Atlas Sunburst: Atlas -> Layer -> Top Surfaces by Row Count."""
+    """Build 83-surface Atlas Sunburst: Atlas -> Layer -> Top Surfaces by Row Count."""
     if not entries:
         return None
     layer_totals: dict[str, float] = defaultdict(float)

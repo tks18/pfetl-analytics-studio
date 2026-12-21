@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from scripts import _repo_config
 from scripts._repo_config import discover_repo
 from scripts.create_pr import format_audit_markdown
 from scripts.create_releases import (
@@ -17,7 +20,10 @@ from scripts.create_releases import (
 from scripts.quality_gate import parse_pylint_metrics, parse_pytest_metrics
 
 
-def test_discover_repo_works_on_generic_external_project(tmp_path: Path) -> None:
+def test_discover_repo_works_on_generic_external_project(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Confirm ``_repo_config`` auto-discovers any Python repository without PFETL settings."""
     (tmp_path / "pyproject.toml").write_text(
         '[project]\nname = "acme-toolkit"\n[tool.pytest.ini_options]\ntestpaths = ["tests"]\n',
@@ -28,17 +34,41 @@ def test_discover_repo_works_on_generic_external_project(tmp_path: Path) -> None
     (pkg_dir / "__init__.py").write_text('"""Acme toolkit."""\n', encoding="utf-8")
     (tmp_path / "tests").mkdir()
 
+    def _fake_git_output(_repo_root: Path, *args: str) -> str:
+        if args == ("rev-parse", "--abbrev-ref", "HEAD"):
+            return "feature-branch"
+        if args == ("symbolic-ref", "refs/remotes/origin/HEAD"):
+            return "refs/remotes/origin/feature-branch"
+        if args == ("rev-parse", "--verify", "master"):
+            return "deadbeef"
+        return ""
+
+    monkeypatch.setattr(_repo_config, "_git_output", _fake_git_output)
+
     cfg = discover_repo(tmp_path)
     assert cfg.repo_name == "acme-toolkit"
     assert cfg.package_name == "acme_toolkit"
     assert cfg.src_scope == "src/acme_toolkit"
     assert cfg.tests_dir == (tmp_path / "tests").resolve()
     assert cfg.inactive_gates == ()
+    assert cfg.current_branch == "feature-branch"
+    assert cfg.default_base_branch == "master"
 
-    # On this repo, origin/HEAD may point to dev while release base branch is master
-    this_repo = discover_repo()
-    if this_repo.current_branch == "dev":
-        assert this_repo.default_base_branch == "master"
+
+def test_discover_repo_branch_fallback_without_git(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Confirm source-archive fallback resolves default branches when git is unavailable."""
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "archive-app"\n', encoding="utf-8")
+    def _empty_git_output(_repo_root: Path, *_args: str) -> str:
+        return ""
+
+    monkeypatch.setattr(_repo_config, "_git_output", _empty_git_output)
+
+    cfg = discover_repo(tmp_path)
+    assert cfg.current_branch == "dev"
+    assert cfg.default_base_branch == "main"
 
 
 def test_quality_gate_dynamic_pytest_and_pylint_parsers() -> None:

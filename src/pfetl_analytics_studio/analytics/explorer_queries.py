@@ -2,7 +2,7 @@
 
 Owns
 ----
-- `filter_catalog_entries()` and `build_catalog_coverage()` over 82-surface catalog.
+- `filter_catalog_entries()` and `build_catalog_coverage()` over 83-surface catalog.
 - `fetch_surface_preview()` enforcing classification, Bronze warnings, and bounded limits.
 - `compile_guided_query()` compiling strictly whitelisted dimensions, metrics, filters, and bounds.
 - `recommend_chart()` deterministic chart mapping without auto-analytics magic.
@@ -153,7 +153,7 @@ def build_catalog_coverage(
     entries: Mapping[str, CatalogEntry],
     report: CompatibilityReport,
 ) -> CatalogCoverageSummary:
-    """Summarize 82-surface coverage across layers and usage classifications."""
+    """Summarize 83-surface coverage across layers and usage classifications."""
     usage_counts: dict[SurfaceUsageCategory, int] = {u: 0 for u in SurfaceUsageCategory}
     for entry in entries.values():
         if entry.classification is not None:

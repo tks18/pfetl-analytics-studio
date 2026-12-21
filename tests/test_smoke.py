@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -14,8 +13,8 @@ from pfetl_analytics_studio.app import (
     NAV_ROUTES,
     AppSessionManager,
     create_app,
-    list_available_picker_roots,
     list_toml_picker_entries,
+    list_windows_drive_candidates,
     open_and_persist_profile,
     pick_native_toml_file,
 )
@@ -259,20 +258,10 @@ def test_pick_native_toml_file_outcomes(
     assert pick_native_toml_file("Select Settings") == (None, False)
 
 
-def test_available_roots_includes_all_mounted_drives(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify fallback root listing exposes drives beyond index 5 (e.g. G:\\) without capping."""
-    orig_exists = Path.exists
-
-    def _fake_exists(path_obj: Path) -> bool:
-        raw = str(path_obj)
-        if len(raw) == 3 and raw.endswith(":\\") and raw[0] in "ACDEFGH":
-            return True
-        return orig_exists(path_obj)
-
-    monkeypatch.setattr(os, "name", "nt")
-    monkeypatch.setattr(Path, "exists", _fake_exists)
-
-    roots = list_available_picker_roots()
-    assert Path("G:\\") in roots
-    assert Path("H:\\") in roots
-    assert len(roots) >= 7
+def test_available_roots_includes_all_mounted_drives() -> None:
+    """Verify Windows drive enumeration exposes drives beyond index 5 (e.g. G:\\) without capping."""
+    mounted = {f"{letter}:\\" for letter in "ACDEFGH"}
+    drives = list_windows_drive_candidates(lambda candidate: candidate in mounted)
+    assert "G:\\" in drives
+    assert "H:\\" in drives
+    assert len(drives) == 7

@@ -246,13 +246,42 @@ def test_overview_fy_filter_missing_rows_lock_and_no_run(
     assert p_map_25["indicative_tax_exposure"].value == pytest.approx(142000.0)
     assert p_map_25["indicative_tax_exposure"].status_badge == "Estimate Ready"
 
-    # 2. Locked DuckDB preserves Control Plane health without opening DuckDB
-    prof.lock_path.write_text("CORE RUNNING", encoding="utf-8")
-    snap_locked = OverviewService.get_snapshot(prof, period)
-    assert snap_locked.state == "locked"
-    assert snap_locked.primary_kpis == ()
-    assert snap_locked.run_health.status == "SUCCESS"
-    prof.lock_path.unlink()
+    # 2. Locked DuckDB (real OS lock in subprocess) preserves Control Plane health without opening DuckDB
+    import subprocess
+    import sys
+
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; from filelock import FileLock; "
+                f"lock = FileLock({str(prof.lock_path)!r}, preserve_lock_file=True); "
+                "lock.acquire(timeout=5); "
+                "print('LOCKED', flush=True); "
+                "sys.stdin.readline(); "
+                "lock.release()"
+            ),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert holder.stdout is not None
+        assert holder.stdout.readline().strip() == "LOCKED"
+        snap_locked = OverviewService.get_snapshot(prof, period)
+        assert snap_locked.state == "locked"
+        assert snap_locked.primary_kpis == ()
+        assert snap_locked.run_health.status == "SUCCESS"
+    finally:
+        if holder.stdin is not None and holder.poll() is None:
+            holder.stdin.write("\n")
+            holder.stdin.flush()
+            holder.wait(timeout=5)
+        elif holder.poll() is None:
+            holder.kill()
+            holder.wait(timeout=5)
 
     # 3. No successful PFETL runs -> zero headline metrics cleanly
     scon = sqlite3.connect(prof.control_plane_path)
@@ -453,3 +482,106 @@ def test_overview_partial_month_and_unclamped_nullable_fx(overview_profile: PFET
     smap_null = {k.kpi_id: k for k in snap_fx_null.secondary_kpis}
     assert smap_null["foreign_exposure"].available is False
     assert smap_null["foreign_exposure"].value is None
+
+
+def test_overview_multimonth_baseline_and_gap_safeguards(overview_profile: PFETLProfile) -> None:
+    """Multi-month windows suppress automatic MoM; explicit prior year and adjacent month work."""
+    import calendar
+
+    dcon = duckdb.connect(str(overview_profile.duckdb_path))
+    try:
+        dcon.execute("DELETE FROM gold.core_monthly_fact;")
+        dcon.execute("DELETE FROM silver.dim_calendar;")
+        for year in (2025, 2026):
+            for month in range(1, 13):
+                last_day = calendar.monthrange(year, month)[1]
+                m_start = date(year, month, 1)
+                m_end = date(year, month, last_day)
+                fy_yr = year if month >= 4 else year - 1
+                fy_lbl = f"{fy_yr}-{(fy_yr + 1) % 100:02d}"
+                dcon.execute(
+                    """
+                    INSERT INTO silver.dim_calendar
+                        ("Date", "Day", "Month", "Year", "Financial_Year", "Start_of_Month", "End_of_Month")
+                    VALUES (?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (m_end, last_day, month, year, fy_lbl, m_start, m_end),
+                )
+                dcon.execute(
+                    """
+                    INSERT INTO gold.core_monthly_fact (
+                        "MONTH_START_DATE", "MONTH_END_DATE", "Total_Income", "Total_Expense",
+                        "Total_Core_Expense", "Net_Cashflow_Month", "Total_Assets_Market",
+                        "Total_Liabilities", "Liquid_Assets_Market", "Total_Net_Worth",
+                        "Total_Net_Worth_Market", "Net_Savings_Flow", "Market_Return_Flow",
+                        "Attribution_Residual", "Inflation_Adjusted_Core_Expense",
+                        "Opening_Balance_Asset_Market", "Closing_Balance_Asset_Market",
+                        "Asset_Market_Delta"
+                    ) VALUES (?, ?, 100.0, 50.0, 30.0, 50.0, 1000.0, 0.0, 500.0, 1000.0, 1000.0, 50.0, 0.0, 0.0, 30.0, 950.0, 1000.0, 50.0);
+                    """,
+                    (m_start, m_end),
+                )
+    finally:
+        dcon.close()
+
+    resolver = PeriodResolver(DuckDBReader(overview_profile))
+
+    # Annual window without explicit comparison: no automatic MoM flow delta
+    annual_no_comp = resolver.resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 1, 1),
+            custom_end=date(2026, 12, 31),
+        )
+    )
+    snap_auto = OverviewService.get_snapshot(overview_profile, annual_no_comp)
+    pmap_auto = {k.kpi_id: k for k in snap_auto.primary_kpis}
+    assert pmap_auto["total_income"].value == pytest.approx(1200.0)
+    assert pmap_auto["total_expense"].value == pytest.approx(600.0)
+    assert pmap_auto["net_cashflow"].value == pytest.approx(600.0)
+    assert pmap_auto["total_income"].delta_value is None
+    assert pmap_auto["total_expense"].delta_value is None
+    assert pmap_auto["net_cashflow"].delta_value is None
+    assert pmap_auto["total_income"].delta_label is None
+
+    # Annual window with explicit previous 12 months: three exact zero changes
+    annual_with_comp = resolver.resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 1, 1),
+            custom_end=date(2026, 12, 31),
+            comparison_mode=ComparisonMode.PREVIOUS_PERIOD,
+        )
+    )
+    snap_comp = OverviewService.get_snapshot(overview_profile, annual_with_comp)
+    pmap_comp = {k.kpi_id: k for k in snap_comp.primary_kpis}
+    assert pmap_comp["total_income"].delta_value == pytest.approx(0.0)
+    assert pmap_comp["total_expense"].delta_value == pytest.approx(0.0)
+    assert pmap_comp["net_cashflow"].delta_value == pytest.approx(0.0)
+    assert pmap_comp["total_income"].delta_label is not None
+    assert pmap_comp["total_income"].delta_label.startswith("vs ")
+
+    # Single complete month with adjacent prior month still produces MoM
+    single_oct = resolver.resolve(
+        PeriodRequest(
+            preset=PeriodPreset.CUSTOM,
+            custom_start=date(2026, 10, 1),
+            custom_end=date(2026, 10, 31),
+        )
+    )
+    snap_oct = OverviewService.get_snapshot(overview_profile, single_oct)
+    pmap_oct = {k.kpi_id: k for k in snap_oct.primary_kpis}
+    assert pmap_oct["total_income"].delta_label == "MoM"
+    assert pmap_oct["total_income"].delta_value == pytest.approx(0.0)
+
+    # Removing immediately preceding month (Sep 2026) must suppress MoM rather than jumping to Aug
+    dcon = duckdb.connect(str(overview_profile.duckdb_path))
+    try:
+        dcon.execute("DELETE FROM gold.core_monthly_fact WHERE \"MONTH_END_DATE\" = DATE '2026-09-30';")
+    finally:
+        dcon.close()
+
+    snap_gap = OverviewService.get_snapshot(overview_profile, single_oct)
+    pmap_gap = {k.kpi_id: k for k in snap_gap.primary_kpis}
+    assert pmap_gap["total_income"].delta_value is None
+    assert pmap_gap["total_income"].delta_label is None
