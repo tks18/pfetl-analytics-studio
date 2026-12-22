@@ -31,6 +31,8 @@
 
 PFETL Analytics Studio is the visual and analytical companion to **PFETL Core**.
 
+> **Upstream requirement:** Studio validates **published-run provenance** and requires a warehouse freshly published by **PFETL Core 13.0.3 or later**. Warehouses from earlier Core releases must be refreshed before financial views and reports will open (Operations diagnostics remain accessible).
+
 PFETL Core does the serious backend work: ingestion, normalization, reconciliation, portfolio accounting, FIFO lots, XIRR, tax classification, wealth analytics, FIRE simulation, lineage and operational control.
 
 Studio takes those outputs and turns them into something you can actually _read as a financial story_.
