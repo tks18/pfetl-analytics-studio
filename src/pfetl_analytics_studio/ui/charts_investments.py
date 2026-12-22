@@ -650,7 +650,7 @@ def build_inv_perf_xirr_vs_bm_figure(
         return None
     if len(history) == 1:
         pt = history[0]
-        labels = ["Portfolio XIRR", "After-Tax XIRR", "Benchmark XIRR"]
+        labels = ["Portfolio XIRR", "Liquidation-Adj XIRR", "Benchmark XIRR"]
         vals = [
             _pct(getattr(pt, "xirr", 0.0)),
             _pct(getattr(pt, "after_tax_xirr", 0.0)),
