@@ -24,6 +24,7 @@ from pfetl_analytics_studio.analytics.tax_models import (
 )
 from pfetl_analytics_studio.analytics.tax_queries import (
     build_tax_kpis,
+    normalize_fy_label,
     query_all_fy_summaries,
     query_available_tax_fys,
     query_fy_liquidation_snapshot,
@@ -86,10 +87,23 @@ class TaxAnalytics:
                 try:
                     avail_fys = query_available_tax_fys(session_reader)
                     all_rows = query_all_fy_summaries(session_reader)
+                    requested_fy = normalize_fy_label(fy)
+                    if requested_fy is not None and requested_fy not in avail_fys:
+                        return TaxFYSummarySnapshot(
+                            state="empty",
+                            currency_id=currency_id,
+                            fy=requested_fy,
+                            available_fys=avail_fys,
+                            all_fy_rows=all_rows,
+                            diagnostics=(
+                                f"Requested financial year '{requested_fy}' is not available "
+                                "in Gold tax summary.",
+                            ),
+                        )
                     sel_fy = (
-                        fy
-                        if (fy and fy in avail_fys)
-                        else (avail_fys[0] if avail_fys else (fy or ""))
+                        requested_fy
+                        if requested_fy is not None
+                        else (avail_fys[0] if avail_fys else "")
                     )
                     row = next((r for r in all_rows if str(r.get("FY")) == sel_fy), None)
                     prior_fy = resolve_prior_fy(avail_fys, sel_fy)
@@ -110,8 +124,15 @@ class TaxAnalytics:
                         else None
                     )
                     params = query_fy_parameters(session_reader, sel_fy) if sel_fy else None
+                    cutoff_date = (
+                        period_context.end_date
+                        if (period_context is not None and period_context.end_date is not None)
+                        else None
+                    )
                     liquidation_row = (
-                        query_fy_liquidation_snapshot(session_reader, sel_fy) if sel_fy else None
+                        query_fy_liquidation_snapshot(session_reader, sel_fy, max_date=cutoff_date)
+                        if sel_fy
+                        else None
                     )
                 finally:
                     reset_catalog_snapshot(tok)

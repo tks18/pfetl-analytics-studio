@@ -57,14 +57,15 @@ from pfetl_analytics_studio.ui.theme import StudioColor
 
 
 def _resolve_fy_arg(ctx: ReportSourceContext) -> str | None:
-    """Resolve FY string from `ReportContext.period` or return `None` for latest."""
-    start = ctx.report_context.period.start_date
+    """Resolve canonical 'YYYY-YY' FY string from `ReportContext.period`, or `None` for latest."""
+    explicit_fy = ctx.report_context.period.financial_year
+    if explicit_fy:
+        return explicit_fy
     end = ctx.report_context.period.end_date
-    if start is None or end is None:
+    if end is None:
         return None
-    if end.month >= 4:
-        return f"FY{end.year}-{str(end.year + 1)[-2:]}"
-    return f"FY{start.year}-{str(end.year)[-2:]}" if start.year < end.year else None
+    start_year = end.year if end.month >= 4 else end.year - 1
+    return f"{start_year}-{str(start_year + 1)[-2:]}"
 
 
 def _exec_tax_inv_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
@@ -76,6 +77,7 @@ def _exec_tax_inv_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
         fy=fy_arg,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -320,6 +322,7 @@ def _exec_realized_events_table(ctx: ReportSourceContext, block_id: str) -> Rend
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
         fy=_resolve_fy_arg(ctx),
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,

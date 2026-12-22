@@ -57,6 +57,8 @@ def _exec_tax_pos_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
         raise ValueError("No active PFETL profile is selected.")
     snap = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -184,6 +186,8 @@ def _exec_head_breakdown_chart(ctx: ReportSourceContext, block_id: str) -> Rende
         raise ValueError("No active PFETL profile is selected.")
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -242,6 +246,8 @@ def _exec_tax_reconciliation_table(ctx: ReportSourceContext, block_id: str) -> R
         raise ValueError("No active PFETL profile is selected.")
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -295,6 +301,8 @@ def _exec_tax_fy_trend_chart(ctx: ReportSourceContext, block_id: str) -> Rendere
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -320,6 +328,8 @@ def _exec_tax_comp_donut_chart(ctx: ReportSourceContext, block_id: str) -> Rende
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -341,6 +351,8 @@ def _exec_tax_recon_bridge_chart(ctx: ReportSourceContext, block_id: str) -> Ren
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -370,6 +382,8 @@ def _exec_tax_readiness_chart(ctx: ReportSourceContext, block_id: str) -> Render
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,

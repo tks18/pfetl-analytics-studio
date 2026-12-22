@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from pfetl_analytics_studio.analytics.overview_models import (
@@ -103,19 +104,39 @@ def _yoy_pct(cur: float | None, prev: float | None) -> float | None:
     return (cur - prev) / abs(prev)
 
 
+def normalize_fy_label(raw: str | None) -> str | None:
+    """Normalize FY strings like 'FY2025-26' or 'FY 2025-26' into canonical 'YYYY-YY'."""
+    if raw is None:
+        return None
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    if cleaned.upper().startswith("FY"):
+        cleaned = cleaned[2:].strip()
+    return cleaned or None
+
+
 def query_fy_liquidation_snapshot(
     duck_reader: DuckDBQueryPort,
     fy_label: str,
+    *,
+    max_date: date | None = None,
 ) -> dict[str, Any] | None:
-    """Return latest dated portfolio liquidation snapshot within `fy_label`, never past FY end."""
+    """Return latest dated portfolio liquidation snapshot within `fy_label` and `max_date`."""
     if not table_exists(duck_reader, "gold", "investment_by_portfolio"):
         return None
-    parts = fy_label.strip().split("-")
+    norm = normalize_fy_label(fy_label)
+    if norm is None:
+        return None
+    parts = norm.split("-")
     if len(parts) != 2 or not parts[0].isdigit():
         return None
     start_year = int(parts[0])
-    fy_start = f"{start_year:04d}-04-01"
-    fy_end = f"{start_year + 1:04d}-03-31"
+    fy_start = date(start_year, 4, 1)
+    fy_end = date(start_year + 1, 3, 31)
+    effective_end = min(fy_end, max_date) if max_date is not None else fy_end
+    if effective_end < fy_start:
+        return None
     return duck_reader.fetch_one(
         """
         SELECT
@@ -124,12 +145,12 @@ def query_fy_liquidation_snapshot(
             "STCG_Tax_If_Sold" AS stcg_tax,
             "Total_Tax_If_Sold" AS total_tax
         FROM gold.investment_by_portfolio
-        WHERE "Closing_Date" >= CAST(? AS DATE)
-          AND "Closing_Date" <= CAST(? AS DATE)
+        WHERE "Closing_Date" >= ?
+          AND "Closing_Date" <= ?
         ORDER BY "Closing_Date" DESC
         LIMIT 1;
         """,
-        (fy_start, fy_end),
+        (fy_start, effective_end),
     )
 
 

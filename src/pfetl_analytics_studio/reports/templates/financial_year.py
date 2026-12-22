@@ -199,6 +199,8 @@ def _exec_fy_tax_position(ctx: ReportSourceContext, block_id: str) -> RenderedTa
         raise ValueError("No active PFETL profile is selected.")
     tax = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
