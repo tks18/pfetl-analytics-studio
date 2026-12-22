@@ -199,6 +199,8 @@ def _exec_fy_tax_position(ctx: ReportSourceContext, block_id: str) -> RenderedTa
         raise ValueError("No active PFETL profile is selected.")
     tax = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -213,7 +215,15 @@ def _exec_fy_tax_position(ctx: ReportSourceContext, block_id: str) -> RenderedTa
         },
         {"Tax Dimension": "Total Tax Credits", "Value": tax.total_tax_credits},
         {
-            "Tax Dimension": "Estimated Investment Tax (Indicative)",
+            "Tax Dimension": "Gross Estimated Investment Tax (Events)",
+            "Value": tax.gross_estimated_investment_tax,
+        },
+        {
+            "Tax Dimension": "Annual Exemption Adjustment (Signed)",
+            "Value": tax.annual_exemption_adjustment,
+        },
+        {
+            "Tax Dimension": "Modelled Realised Investment Tax (Adjusted)",
             "Value": tax.total_estimated_investment_tax,
         },
         {
@@ -221,16 +231,24 @@ def _exec_fy_tax_position(ctx: ReportSourceContext, block_id: str) -> RenderedTa
             "Value": tax.total_estimated_ledger_tax,
         },
         {
-            "Tax Dimension": "Unrealized Tax-If-Sold (Indicative)",
-            "Value": tax.indicative_unrealized_tax_liability,
+            "Tax Dimension": "Indicative Realised Tax Liability",
+            "Value": tax.total_indicative_tax_liability,
         },
         {
-            "Tax Dimension": "Harvestable Tax Savings (Indicative)",
-            "Value": tax.indicative_harvestable_tax_savings,
+            "Tax Dimension": "Total Tax Credits (Signed)",
+            "Value": tax.total_tax_credits,
         },
         {
-            "Tax Dimension": "Net Indicative Tax Exposure",
-            "Value": tax.indicative_net_tax_exposure,
+            "Tax Dimension": "Indicative Net Tax Payable",
+            "Value": tax.indicative_net_tax_payable,
+        },
+        {
+            "Tax Dimension": (
+                f"Portfolio Liquidation Tax If Sold (as of {tax.liquidation_as_of_date.isoformat()})"
+                if tax.liquidation_as_of_date is not None
+                else "Portfolio Liquidation Tax If Sold (dated snapshot unavailable)"
+            ),
+            "Value": tax.liquidation_total_tax,
         },
     ]
     return RenderedTableBlock(

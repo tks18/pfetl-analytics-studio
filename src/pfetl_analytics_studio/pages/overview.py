@@ -441,7 +441,7 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             )
             chart_panel(
                 "Progress Toward Financial Independence",
-                "Current FI coverage against the full target, with Monte Carlo success context.",
+                "Current FI coverage against the full target, with conditional retirement success context.",
                 fire_gauge,
                 source_caption="Source: gold.wealth_fire_analytics",
                 drill_route="/fire",
@@ -512,8 +512,8 @@ def _render_overview_body(snapshot: OverviewSnapshot) -> None:
             drill_route="/investments",
         )
         chart_panel(
-            "FI Coverage & Success Probability",
-            f"How financial-independence coverage and Monte Carlo success evolve over time ({snapshot.chart_window_label}).",
+            "FI Coverage & Conditional Retirement Success",
+            f"How financial-independence coverage and conditional retirement success evolve over time ({snapshot.chart_window_label}).",
             build_fire_trajectory_figure(snapshot.fire_series),
             source_caption="Source: gold.wealth_fire_analytics",
             drill_route="/fire",

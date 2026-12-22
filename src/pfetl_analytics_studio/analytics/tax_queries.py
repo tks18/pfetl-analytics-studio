@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from pfetl_analytics_studio.analytics.overview_models import (
@@ -97,17 +98,68 @@ def query_all_fy_summaries(duck_reader: DuckDBQueryPort) -> tuple[dict[str, Any]
     return tuple(dict(r) for r in rows)
 
 
-def _yoy_pct(cur: float, prev: float | None) -> float | None:
-    if prev is None or prev == 0.0:
+def _yoy_pct(cur: float | None, prev: float | None) -> float | None:
+    if cur is None or prev is None or prev == 0.0:
         return None
     return (cur - prev) / abs(prev)
+
+
+def normalize_fy_label(raw: str | None) -> str | None:
+    """Normalize FY strings like 'FY2025-26' or 'FY 2025-26' into canonical 'YYYY-YY'."""
+    if raw is None:
+        return None
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    if cleaned.upper().startswith("FY"):
+        cleaned = cleaned[2:].strip()
+    return cleaned or None
+
+
+def query_fy_liquidation_snapshot(
+    duck_reader: DuckDBQueryPort,
+    fy_label: str,
+    *,
+    max_date: date | None = None,
+) -> dict[str, Any] | None:
+    """Return latest dated portfolio liquidation snapshot within `fy_label` and `max_date`."""
+    if not table_exists(duck_reader, "gold", "investment_by_portfolio"):
+        return None
+    norm = normalize_fy_label(fy_label)
+    if norm is None:
+        return None
+    parts = norm.split("-")
+    if len(parts) != 2 or not parts[0].isdigit():
+        return None
+    start_year = int(parts[0])
+    fy_start = date(start_year, 4, 1)
+    fy_end = date(start_year + 1, 3, 31)
+    effective_end = min(fy_end, max_date) if max_date is not None else fy_end
+    if effective_end < fy_start:
+        return None
+    return duck_reader.fetch_one(
+        """
+        SELECT
+            "Closing_Date" AS c_date,
+            "LTCG_Tax_If_Sold" AS ltcg_tax,
+            "STCG_Tax_If_Sold" AS stcg_tax,
+            "Total_Tax_If_Sold" AS total_tax
+        FROM gold.investment_by_portfolio
+        WHERE "Closing_Date" >= ?
+          AND "Closing_Date" <= ?
+        ORDER BY "Closing_Date" DESC
+        LIMIT 1;
+        """,
+        (fy_start, effective_end),
+    )
 
 
 def build_tax_kpis(
     row: dict[str, Any],
     prior_row: dict[str, Any] | None = None,
+    liquidation_row: dict[str, Any] | None = None,
 ) -> tuple[OverviewKPI, ...]:
-    """Build comprehensive KPIs from `gold.tax_financial_year_summary` with YoY deltas."""
+    """Build canonical FY tax KPIs plus separate dated portfolio liquidation snapshot."""
     fy = str(row.get("FY") or "")
     prior_fy = str(prior_row.get("FY") or "") if prior_row else ""
     d_lbl = f"vs FY {prior_fy}" if prior_fy else None
@@ -115,51 +167,40 @@ def build_tax_kpis(
     ledger_inc = as_float(row.get("Total_Ledger_Income")) or 0.0
     inv_gl = as_float(row.get("Total_Investment_Gain_Loss")) or 0.0
     tax_credits = as_float(row.get("Total_Tax_Credits")) or 0.0
-    est_inv_tax = as_float(row.get("Total_Estimated_Investment_Tax")) or 0.0
+    gross_inv_tax = as_float(row.get("Gross_Estimated_Investment_Tax"))
+    annual_adj = as_float(row.get("Annual_Exemption_Adjustment"))
+    est_inv_tax = as_float(row.get("Total_Estimated_Investment_Tax"))
     inv_cnt = int(row.get("Investment_Tax_Estimate_Count") or 0)
     inv_miss = int(row.get("Investment_Tax_Estimate_Missing_Count") or 0)
     inv_comp = bool(row.get("Investment_Tax_Estimate_Complete"))
-    est_led_tax = as_float(row.get("Total_Estimated_Ledger_Tax")) or 0.0
+    est_led_tax = as_float(row.get("Total_Estimated_Ledger_Tax"))
     led_cnt = int(row.get("Ledger_Tax_Estimate_Count") or 0)
     led_miss = int(row.get("Ledger_Tax_Estimate_Missing_Count") or 0)
     led_comp = bool(row.get("Ledger_Tax_Estimate_Complete"))
     total_ev = int(row.get("Total_Event_Count") or 0)
     ready_cnt = int(row.get("Ready_Count") or 0)
     check_cnt = int(row.get("Check_Required_Count") or 0)
-    unr_tax = as_float(row.get("Indicative_Unrealized_Tax_Liability")) or 0.0
-    harv_sav = as_float(row.get("Indicative_Harvestable_Tax_Savings")) or 0.0
-    net_exp = as_float(row.get("Indicative_Net_Tax_Exposure")) or 0.0
 
     total_liab = as_float(row.get("Total_Indicative_Tax_Liability"))
-    if total_liab is None:
-        total_liab = est_led_tax + est_inv_tax
     net_payable = as_float(row.get("Indicative_Net_Tax_Payable"))
-    if net_payable is None:
-        net_payable = total_liab + tax_credits
-    total_comp = (
-        bool(row.get("Total_Tax_Estimate_Complete"))
-        if row.get("Total_Tax_Estimate_Complete") is not None
-        else (led_comp and inv_comp)
-    )
+    total_comp = bool(row.get("Total_Tax_Estimate_Complete"))
     income_base = max(0.0, ledger_inc + inv_gl)
-    eff_rate = (total_liab / income_base) if income_base > 0.0 else None
+    eff_rate = (
+        (total_liab / income_base) if (total_liab is not None and income_base > 0.0) else None
+    )
+
+    liq_date = as_date(liquidation_row.get("c_date")) if liquidation_row else None
+    liq_ltcg = as_float(liquidation_row.get("ltcg_tax")) if liquidation_row else None
+    liq_stcg = as_float(liquidation_row.get("stcg_tax")) if liquidation_row else None
+    liq_total = as_float(liquidation_row.get("total_tax")) if liquidation_row else None
 
     p_ledger_inc = as_float(prior_row.get("Total_Ledger_Income")) if prior_row else None
     p_inv_gl = as_float(prior_row.get("Total_Investment_Gain_Loss")) if prior_row else None
     p_credits = as_float(prior_row.get("Total_Tax_Credits")) if prior_row else None
     p_est_inv = as_float(prior_row.get("Total_Estimated_Investment_Tax")) if prior_row else None
     p_est_led = as_float(prior_row.get("Total_Estimated_Ledger_Tax")) if prior_row else None
-    p_total_liab = (
-        as_float(prior_row.get("Total_Indicative_Tax_Liability"))
-        if prior_row and prior_row.get("Total_Indicative_Tax_Liability") is not None
-        else ((p_est_led or 0.0) + (p_est_inv or 0.0) if prior_row is not None else None)
-    )
-    p_net_payable = (
-        as_float(prior_row.get("Indicative_Net_Tax_Payable"))
-        if prior_row and prior_row.get("Indicative_Net_Tax_Payable") is not None
-        else (p_total_liab + (p_credits or 0.0) if p_total_liab is not None else None)
-    )
-    p_unr = as_float(prior_row.get("Indicative_Unrealized_Tax_Liability")) if prior_row else None
+    p_total_liab = as_float(prior_row.get("Total_Indicative_Tax_Liability")) if prior_row else None
+    p_net_payable = as_float(prior_row.get("Indicative_Net_Tax_Payable")) if prior_row else None
     p_ev = float(prior_row.get("Total_Event_Count") or 0) if prior_row else None
 
     cards = (
@@ -168,35 +209,47 @@ def build_tax_kpis(
             label="Indicative Net Tax Payable",
             value=net_payable,
             format=MetricFormat.CURRENCY,
-            subtitle=f"Gross tax net of TDS/credits for FY {fy}",
+            subtitle=(
+                f"Realised tax net of signed credits for FY {fy}"
+                if net_payable is not None
+                else f"Unavailable for FY {fy} (incomplete or uncertain inputs)"
+            ),
             source_table="gold.tax_financial_year_summary",
             drill_route="/tax",
             delta_value=_yoy_pct(net_payable, p_net_payable),
             delta_format=MetricFormat.PERCENT,
             delta_label=d_lbl,
             delta_positive_is_good=False,
-            available=True,
+            available=net_payable is not None,
             breakups=(
-                OverviewBreakupItem(label="Gross Tax", value=total_liab),
+                OverviewBreakupItem(label="Realised Tax", value=total_liab),
                 OverviewBreakupItem(label="Credits", value=tax_credits),
             ),
         ),
         OverviewKPI(
             kpi_id="tax_total_liability",
-            label="Gross Tax Liability",
+            label="Indicative Realised Tax Liability",
             value=total_liab,
             format=MetricFormat.CURRENCY,
-            subtitle="Complete" if total_comp else f"Incomplete ({led_miss + inv_miss} missing)",
+            subtitle=(
+                "Complete"
+                if total_comp and total_liab is not None
+                else (
+                    f"Partial ({led_miss + inv_miss} missing)"
+                    if total_liab is not None
+                    else "Unavailable (uncertain/incomplete)"
+                )
+            ),
             source_table="gold.tax_financial_year_summary",
             drill_route="/tax",
             delta_value=_yoy_pct(total_liab, p_total_liab),
             delta_format=MetricFormat.PERCENT,
             delta_label=d_lbl,
             delta_positive_is_good=False,
-            available=True,
+            available=total_liab is not None,
             breakups=(
                 OverviewBreakupItem(label="Ledger Tax", value=est_led_tax),
-                OverviewBreakupItem(label="Inv. Tax", value=est_inv_tax),
+                OverviewBreakupItem(label="Adj. Inv Tax", value=est_inv_tax),
                 OverviewBreakupItem(label="Eff. Rate", value=eff_rate, format=MetricFormat.PERCENT),
             ),
         ),
@@ -205,7 +258,7 @@ def build_tax_kpis(
             label="Tax Credits / TDS",
             value=tax_credits,
             format=MetricFormat.CURRENCY,
-            subtitle="Recorded tax deductions & credits",
+            subtitle="Signed tax deductions & credits (negative reduces payable)",
             source_table="gold.tax_financial_year_summary",
             drill_route="/tax",
             delta_value=_yoy_pct(
@@ -246,14 +299,22 @@ def build_tax_kpis(
             label="Estimated Ledger Tax",
             value=est_led_tax,
             format=MetricFormat.CURRENCY,
-            subtitle="Complete" if led_comp else f"Incomplete ({led_miss} missing)",
+            subtitle=(
+                "Complete"
+                if led_comp and est_led_tax is not None
+                else (
+                    f"Partial ({led_miss} missing)"
+                    if est_led_tax is not None
+                    else f"Unavailable ({led_miss} missing)"
+                )
+            ),
             source_table="gold.tax_financial_year_summary",
             drill_route="/tax",
             delta_value=_yoy_pct(est_led_tax, p_est_led),
             delta_format=MetricFormat.PERCENT,
             delta_label=d_lbl,
             delta_positive_is_good=False,
-            available=True,
+            available=est_led_tax is not None,
             breakups=(
                 OverviewBreakupItem(
                     label="Estimates", value=float(led_cnt), format=MetricFormat.INTEGER
@@ -265,18 +326,28 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_est_investment",
-            label="Estimated Investment Tax",
+            label="Modelled Realised Inv. Tax",
             value=est_inv_tax,
             format=MetricFormat.CURRENCY,
-            subtitle="Complete" if inv_comp else f"Incomplete ({inv_miss} missing)",
+            subtitle=(
+                "Complete"
+                if inv_comp and est_inv_tax is not None
+                else (
+                    f"Partial ({inv_miss} missing)"
+                    if est_inv_tax is not None
+                    else "Unavailable (exemption adjustment uncertain)"
+                )
+            ),
             source_table="gold.tax_financial_year_summary",
             drill_route="/tax",
             delta_value=_yoy_pct(est_inv_tax, p_est_inv),
             delta_format=MetricFormat.PERCENT,
             delta_label=d_lbl,
             delta_positive_is_good=False,
-            available=True,
+            available=est_inv_tax is not None,
             breakups=(
+                OverviewBreakupItem(label="Gross Events", value=gross_inv_tax),
+                OverviewBreakupItem(label="Annual Adj", value=annual_adj),
                 OverviewBreakupItem(
                     label="Estimates", value=float(inv_cnt), format=MetricFormat.INTEGER
                 ),
@@ -287,20 +358,25 @@ def build_tax_kpis(
         ),
         OverviewKPI(
             kpi_id="tax_net_exposure",
-            label="Net Tax Exposure",
-            value=net_exp,
+            label="Liquidation Tax If Sold",
+            value=liq_total,
             format=MetricFormat.CURRENCY,
-            subtitle="Unrealized tax net of harvestable savings",
-            source_table="gold.tax_financial_year_summary",
+            subtitle=(
+                f"Portfolio snapshot as of {liq_date.isoformat()} (not added to FY flow)"
+                if liq_date is not None
+                else f"No dated portfolio snapshot in FY {fy}"
+            ),
+            source_table="gold.investment_by_portfolio",
+            as_of_date=liq_date,
             drill_route="/tax",
-            delta_value=_yoy_pct(unr_tax, p_unr),
-            delta_format=MetricFormat.PERCENT,
-            delta_label=d_lbl,
+            delta_value=None,
+            delta_format=None,
+            delta_label=None,
             delta_positive_is_good=False,
-            available=True,
+            available=liq_total is not None,
             breakups=(
-                OverviewBreakupItem(label="Unrealized", value=unr_tax),
-                OverviewBreakupItem(label="Harvest Save", value=harv_sav),
+                OverviewBreakupItem(label="LTCG If Sold", value=liq_ltcg),
+                OverviewBreakupItem(label="STCG If Sold", value=liq_stcg),
             ),
         ),
         OverviewKPI(

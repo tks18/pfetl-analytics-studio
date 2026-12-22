@@ -57,6 +57,8 @@ def _exec_tax_pos_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
         raise ValueError("No active PFETL profile is selected.")
     snap = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -132,10 +134,15 @@ def _exec_tax_pos_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
         ReportKpiItem(
             label="Est. Inv. Tax (Indicative)",
             value=snap.total_estimated_investment_tax,
-            formatted_value=format_currency(snap.total_estimated_investment_tax, currency_id=cid),
+            formatted_value=(
+                format_currency(snap.total_estimated_investment_tax, currency_id=cid)
+                if snap.total_estimated_investment_tax is not None
+                else "N/A"
+            ),
             subtitle=(
                 "Complete"
                 if snap.investment_tax_estimate_complete
+                and snap.total_estimated_investment_tax is not None
                 else f"Incomplete ({snap.investment_tax_estimate_missing_count} missing)"
             ),
             source_table="gold.tax_financial_year_summary",
@@ -144,15 +151,23 @@ def _exec_tax_pos_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
             label="Total Tax Credits",
             value=snap.total_tax_credits,
             formatted_value=format_currency(snap.total_tax_credits, currency_id=cid),
-            subtitle="TDS / Advance tax credits",
+            subtitle="Signed TDS / advance tax credits",
             source_table="gold.tax_financial_year_summary",
         ),
         ReportKpiItem(
-            label="Net Indicative Exposure",
-            value=snap.indicative_net_tax_exposure,
-            formatted_value=format_currency(snap.indicative_net_tax_exposure, currency_id=cid),
-            subtitle="Indicative / estimated only",
-            source_table="gold.tax_financial_year_summary",
+            label="Liquidation Tax If Sold",
+            value=snap.liquidation_total_tax,
+            formatted_value=(
+                format_currency(snap.liquidation_total_tax, currency_id=cid)
+                if snap.liquidation_total_tax is not None
+                else "N/A"
+            ),
+            subtitle=(
+                f"As of {snap.liquidation_as_of_date.isoformat()} (not added to FY flow)"
+                if snap.liquidation_as_of_date is not None
+                else "No dated portfolio snapshot in FY"
+            ),
+            source_table="gold.investment_by_portfolio",
         ),
     )
     return RenderedKPIGroupBlock(
@@ -171,6 +186,8 @@ def _exec_head_breakdown_chart(ctx: ReportSourceContext, block_id: str) -> Rende
         raise ValueError("No active PFETL profile is selected.")
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -229,6 +246,8 @@ def _exec_tax_reconciliation_table(ctx: ReportSourceContext, block_id: str) -> R
         raise ValueError("No active PFETL profile is selected.")
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -282,6 +301,8 @@ def _exec_tax_fy_trend_chart(ctx: ReportSourceContext, block_id: str) -> Rendere
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -307,6 +328,8 @@ def _exec_tax_comp_donut_chart(ctx: ReportSourceContext, block_id: str) -> Rende
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -328,6 +351,8 @@ def _exec_tax_recon_bridge_chart(ctx: ReportSourceContext, block_id: str) -> Ren
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -357,6 +382,8 @@ def _exec_tax_readiness_chart(ctx: ReportSourceContext, block_id: str) -> Render
         raise ValueError("No active PFETL profile is selected.")
     summary = TaxAnalytics.fy_summary(
         profile=profile,
+        fy=ctx.report_context.period.financial_year,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,

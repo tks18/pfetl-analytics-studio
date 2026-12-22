@@ -26,21 +26,24 @@ def build_tax_fy_trend_figure(
     all_fy_rows: Sequence[Any],
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build multi-FY grouped bars of Ledger Income, Realized Gain/Loss, Est. Tax & Credits."""
+    """Build multi-FY grouped bars of Ledger Income, Realized Gain/Loss, Liability & Credits."""
     if not all_fy_rows:
         return None
     fys = [str(r.get("FY", "")) for r in all_fy_rows]
     led_inc = [float(r.get("Total_Ledger_Income") or 0.0) for r in all_fy_rows]
     inv_gl = [float(r.get("Total_Investment_Gain_Loss") or 0.0) for r in all_fy_rows]
-    est_tax = [
-        float(r.get("Total_Estimated_Ledger_Tax") or 0.0)
-        + float(r.get("Total_Estimated_Investment_Tax") or 0.0)
+    est_tax: list[float | None] = [
+        float(v) if (v := r.get("Total_Indicative_Tax_Liability")) is not None else None
         for r in all_fy_rows
     ]
     tax_credits = [float(r.get("Total_Tax_Credits") or 0.0) for r in all_fy_rows]
-    y_ticks = currency_ticks(
-        [*led_inc, *inv_gl, *est_tax, *tax_credits], currency_id, include_zero=True
-    )
+    tick_vals = [
+        *led_inc,
+        *inv_gl,
+        *(v for v in est_tax if v is not None),
+        *tax_credits,
+    ]
+    y_ticks = currency_ticks(tick_vals, currency_id, include_zero=True)
     layout = studio_plotly_layout(
         height=340,
         barmode="group",
@@ -68,14 +71,19 @@ def build_tax_fy_trend_figure(
                 "type": "bar",
                 "x": fys,
                 "y": est_tax,
-                "name": "Est. Total Tax",
+                "name": "Indicative Realised Liability",
                 "marker": {"color": "#F87171"},
+                "customdata": [
+                    format_currency(v, currency_id) if v is not None else "Unavailable"
+                    for v in est_tax
+                ],
+                "hovertemplate": "%{x}<br>%{customdata}<extra>Indicative Realised Liability</extra>",
             },
             {
                 "type": "bar",
                 "x": fys,
                 "y": tax_credits,
-                "name": "Tax Credits",
+                "name": "Tax Credits (Signed)",
                 "marker": {"color": "#FBBF24"},
             },
         ],
@@ -87,14 +95,17 @@ def build_tax_composition_donut_figure(
     summary: Any,
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build Donut of Est. Ledger Tax vs Est. Investment Tax vs Tax Credits."""
-    led = max(0.0, float(getattr(summary, "total_estimated_ledger_tax", 0.0) or 0.0))
-    inv = max(0.0, float(getattr(summary, "total_estimated_investment_tax", 0.0) or 0.0))
-    cred = max(0.0, float(getattr(summary, "total_tax_credits", 0.0) or 0.0))
-    if led + inv + cred <= 0:
+    """Build Donut of Est. Ledger Tax vs Modelled Investment Tax (excludes signed credits)."""
+    led_raw = getattr(summary, "total_estimated_ledger_tax", None)
+    inv_raw = getattr(summary, "total_estimated_investment_tax", None)
+    if led_raw is None or inv_raw is None:
         return None
-    labels = ["Est. Ledger Tax", "Est. Investment Tax", "Tax Credits (TDS)"]
-    vals = [led, inv, cred]
+    led = max(0.0, float(led_raw))
+    inv = max(0.0, float(inv_raw))
+    if led + inv <= 0:
+        return None
+    labels = ["Est. Ledger Tax", "Modelled Inv. Tax"]
+    vals = [led, inv]
     layout = studio_plotly_layout(height=340)
     layout["margin"] = {"l": 16, "r": 24, "t": 24, "b": 24}
     layout["showlegend"] = True
@@ -116,7 +127,7 @@ def build_tax_composition_donut_figure(
                 "textposition": "inside",
                 "insidetextorientation": "horizontal",
                 "automargin": True,
-                "marker": {"colors": ["#38BDF8", "#A78BFA", "#34D399"]},
+                "marker": {"colors": ["#38BDF8", "#A78BFA"]},
                 "hovertemplate": "%{label}<br>Amount: %{customdata} (%{percent})<extra></extra>",
                 "customdata": [format_currency(v, currency_id) for v in vals],
             }
@@ -129,27 +140,32 @@ def build_tax_indicative_exposure_figure(
     summary: Any,
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build bar comparison of Unrealized Tax-If-Sold, Harvest Savings & Net Exposure."""
-    unr = float(getattr(summary, "indicative_unrealized_tax_liability", 0.0) or 0.0)
-    sav = float(getattr(summary, "indicative_harvestable_tax_savings", 0.0) or 0.0)
-    net = float(getattr(summary, "indicative_net_tax_exposure", 0.0) or 0.0)
-    if unr == 0 and sav == 0 and net == 0:
+    """Build bar comparison of dated portfolio LTCG, STCG, and Total liquidation tax if sold."""
+    raw_ltcg = getattr(summary, "liquidation_ltcg_tax", None)
+    raw_stcg = getattr(summary, "liquidation_stcg_tax", None)
+    raw_total = getattr(summary, "liquidation_total_tax", None)
+    if raw_ltcg is None and raw_stcg is None and raw_total is None:
         return None
-    labels = ["Unrealized Tax-If-Sold", "Harvest Tax Savings", "Indicative Net Exposure"]
-    vals = [unr, sav, net]
+    ltcg = float(raw_ltcg) if raw_ltcg is not None else 0.0
+    stcg = float(raw_stcg) if raw_stcg is not None else 0.0
+    total = float(raw_total) if raw_total is not None else (ltcg + stcg)
+    labels = ["LTCG If Sold", "STCG If Sold", "Total Liquidation Tax"]
+    vals = [ltcg, stcg, total]
     y_ticks = currency_ticks(vals, currency_id, include_zero=True)
     layout = studio_plotly_layout(
         height=340, y_ticks=y_ticks, x_axis_type="category", x_categories=labels
     )
     layout["showlegend"] = False
+    as_of = getattr(summary, "liquidation_as_of_date", None)
+    as_of_suffix = f" (as of {as_of.isoformat()})" if as_of is not None else ""
     return {
         "data": [
             {
                 "type": "bar",
                 "x": labels,
                 "y": vals,
-                "marker": {"color": ["#F87171", "#34D399", "#FBBF24"]},
-                "hovertemplate": "%{x}<br>%{customdata}<extra></extra>",
+                "marker": {"color": ["#38BDF8", "#F87171", "#FBBF24"]},
+                "hovertemplate": f"%{{x}}{as_of_suffix}<br>%{{customdata}}<extra></extra>",
                 "customdata": [format_currency(v, currency_id) for v in vals],
             }
         ],
@@ -483,7 +499,7 @@ def build_tax_harvesting_exposure_figure(
     harvest_lots: Sequence[Any],
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build horizontal bar comparing Unrealized Loss vs Est. Tax Savings across top harvest lots."""
+    """Build horizontal bar of unrealised losses across top harvest candidate lots."""
     top = sorted(
         harvest_lots,
         key=lambda r: float(getattr(r, "unrealized_pl", 0.0) or 0.0),
@@ -496,12 +512,10 @@ def build_tax_harvesting_exposure_figure(
         for r in ordered
     ]
     losses = [abs(float(getattr(r, "unrealized_pl", 0.0) or 0.0)) for r in ordered]
-    savings = [abs(float(getattr(r, "tax_if_sold", 0.0) or 0.0)) for r in ordered]
-    x_ticks = currency_ticks([0.0, *losses, *savings], currency_id, include_zero=True)
+    x_ticks = currency_ticks([0.0, *losses], currency_id, include_zero=True)
     layout = {
         **studio_plotly_layout(
             height=360,
-            barmode="group",
             horizontal_bars=True,
             x_currency_ticks=x_ticks,
             x_axis_type="linear",
@@ -515,16 +529,10 @@ def build_tax_harvesting_exposure_figure(
                 "orientation": "h",
                 "y": labels,
                 "x": losses,
-                "name": "Unrealized Loss",
+                "name": "Unrealized Loss (Tax savings not modelled)",
                 "marker": {"color": "#F87171"},
-            },
-            {
-                "type": "bar",
-                "orientation": "h",
-                "y": labels,
-                "x": savings,
-                "name": "Est. Tax Impact",
-                "marker": {"color": "#34D399"},
+                "hovertemplate": "%{y}<br>%{customdata}<extra>Tax savings not modelled</extra>",
+                "customdata": [format_currency(v, currency_id) for v in losses],
             },
         ],
         "layout": layout,
@@ -594,17 +602,23 @@ def build_tax_waterfall_figure(
     summary: Any,
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build Waterfall bridging Ledger Tax + Inv. Tax -> Total Liability -> Credits -> Net Payable."""
+    """Build Waterfall bridging canonical Ledger + Inv. Tax -> Liability -> Credits -> Net Payable.
+
+    Returns None when any canonical component or total is unavailable so incomplete estimates
+    are never reconstructed visually.
+    """
     led_raw = getattr(summary, "total_estimated_ledger_tax", None)
     inv_raw = getattr(summary, "total_estimated_investment_tax", None)
-    led = float(led_raw) if led_raw is not None else 0.0
-    inv = float(inv_raw) if inv_raw is not None else 0.0
     tot_raw = getattr(summary, "total_indicative_tax_liability", None)
-    total_liab = float(tot_raw) if tot_raw is not None else (led + inv)
+    net_raw = getattr(summary, "indicative_net_tax_payable", None)
+    if led_raw is None or inv_raw is None or tot_raw is None or net_raw is None:
+        return None
+    led = float(led_raw)
+    inv = float(inv_raw)
+    total_liab = float(tot_raw)
     cred_raw = getattr(summary, "total_tax_credits", None)
     tax_credits = float(cred_raw) if cred_raw is not None else 0.0
-    net_raw = getattr(summary, "indicative_net_tax_payable", None)
-    net_pay = float(net_raw) if net_raw is not None else (total_liab + tax_credits)
+    net_pay = float(net_raw)
     if led == 0 and inv == 0 and tax_credits == 0 and net_pay == 0:
         return None
     labels = ["Ledger Tax", "Inv. Tax", "Total Liability", "Tax Credits (TDS)", "Net Payable"]
@@ -638,41 +652,37 @@ def build_tax_multi_fy_liability_figure(
     all_fy_rows: Sequence[Any],
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build multi-FY Gross Tax Liability vs Credits vs Net Payable & Effective Tax Rate %."""
+    """Build multi-FY canonical Liability vs Credits vs Net Payable & Effective Tax Rate %."""
     if not all_fy_rows:
         return None
     fys = [str(r.get("FY", "")) for r in all_fy_rows]
-    gross = [
-        float(
-            r.get("Total_Indicative_Tax_Liability")
-            if r.get("Total_Indicative_Tax_Liability") is not None
-            else (
-                float(r.get("Total_Estimated_Ledger_Tax") or 0.0)
-                + float(r.get("Total_Estimated_Investment_Tax") or 0.0)
-            )
-        )
+    gross: list[float | None] = [
+        float(v) if (v := r.get("Total_Indicative_Tax_Liability")) is not None else None
         for r in all_fy_rows
     ]
     credits_abs = [abs(float(r.get("Total_Tax_Credits") or 0.0)) for r in all_fy_rows]
-    net_pay = [
-        float(
-            r.get("Indicative_Net_Tax_Payable")
-            if r.get("Indicative_Net_Tax_Payable") is not None
-            else (g + float(r.get("Total_Tax_Credits") or 0.0))
-        )
-        for g, r in zip(gross, all_fy_rows, strict=True)
+    net_pay: list[float | None] = [
+        float(v) if (v := r.get("Indicative_Net_Tax_Payable")) is not None else None
+        for r in all_fy_rows
     ]
-    eff_rates: list[float] = []
+    eff_rates: list[float | None] = []
     for g, r in zip(gross, all_fy_rows, strict=True):
         base = max(
             0.0,
             float(r.get("Total_Ledger_Income") or 0.0)
             + float(r.get("Total_Investment_Gain_Loss") or 0.0),
         )
-        eff_rates.append(round((g / base) * 100.0, 2) if base > 0 else 0.0)
+        eff_rates.append(round((g / base) * 100.0, 2) if (g is not None and base > 0) else None)
 
-    y_ticks = currency_ticks([0.0, *gross, *credits_abs, *net_pay], currency_id, include_zero=True)
-    y2_ticks = numeric_ticks([0.0, *eff_rates, 10.0], suffix="%")
+    y_vals = [
+        0.0,
+        *(v for v in gross if v is not None),
+        *credits_abs,
+        *(v for v in net_pay if v is not None),
+    ]
+    y_ticks = currency_ticks(y_vals, currency_id, include_zero=True)
+    y2_vals = [0.0, *(v for v in eff_rates if v is not None), 10.0]
+    y2_ticks = numeric_ticks(y2_vals, suffix="%")
     layout = studio_plotly_layout(
         height=340,
         barmode="group",

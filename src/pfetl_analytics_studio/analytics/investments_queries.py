@@ -590,7 +590,7 @@ def build_investment_kpis(
     if not is_filtered:
         xirr_breakups.append(
             OverviewBreakupItem(
-                label="After-Tax", value=after_tax_xirr, format=MetricFormat.PERCENT
+                label="Liq-Adj XIRR", value=after_tax_xirr, format=MetricFormat.PERCENT
             )
         )
     elif global_xirr is not None:
@@ -656,7 +656,7 @@ def build_investment_kpis(
     )
     after_tax_card = OverviewKPI(
         kpi_id="inv_after_tax_xirr",
-        label="After-Tax XIRR",
+        label="Liquidation-Adjusted XIRR",
         value=after_tax_xirr,
         format=MetricFormat.PERCENT,
         delta_value=(
@@ -1002,7 +1002,7 @@ def build_performance_kpis(
         ),
         OverviewKPI(
             kpi_id="perf_after_tax_xirr",
-            label="After-Tax XIRR",
+            label="Liquidation-Adjusted XIRR",
             value=after_tax_xirr,
             format=MetricFormat.PERCENT,
             delta_value=(
@@ -1012,7 +1012,7 @@ def build_performance_kpis(
             ),
             delta_format=MetricFormat.PERCENT,
             delta_label="Tax Drag",
-            subtitle="Net annualized return post-tax",
+            subtitle="Gross flows with tax-adjusted terminal as of closing date",
             source_table="gold.investment_by_portfolio",
             as_of_date=as_of,
             drill_route="/investments",
@@ -1031,7 +1031,7 @@ def build_performance_kpis(
         ),
         OverviewKPI(
             kpi_id="perf_active_return",
-            label="Active Alpha",
+            label="Active Return",
             value=act_ret,
             format=MetricFormat.PERCENT,
             subtitle="Portfolio XIRR minus Benchmark XIRR",

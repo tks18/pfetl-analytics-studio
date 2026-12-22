@@ -419,7 +419,7 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                                 f"{format_percent(latest.xirr_local) if latest.xirr_local is not None else '—'} / {format_percent(latest.fx_xirr_impact, signed=True) if latest.fx_xirr_impact is not None else '—'}",
                             )
                             _detail_stat(
-                                "Active Alpha",
+                                "Active Return",
                                 format_percent(latest.active_return)
                                 if latest.active_return is not None
                                 else "—",
@@ -512,7 +512,7 @@ def _render_overview_snapshot_body(  # pylint: disable=too-many-statements
                     build_inv_alpha_gauge_figure(snapshot),
                 )
                 _render_chart_card(
-                    "Where Active Alpha Comes From",
+                    "Where Active Return Comes From",
                     build_inv_active_alpha_figure(snapshot.holdings),
                 )
                 _render_chart_card(
@@ -984,7 +984,7 @@ def _render_performance_tab(
                     build_inv_perf_xirr_vs_bm_figure(snap.history),
                 )
                 _render_chart_card(
-                    "Is Active Alpha Improving?",
+                    "Is Active Return Improving?",
                     build_inv_perf_alpha_trend_figure(snap.history),
                 )
                 _render_chart_card(
@@ -1080,7 +1080,7 @@ def _render_segment_perf_table(
         TableColumn(name="current", label="Current Value", field="current", align="right"),
         TableColumn(name="xirr", label="XIRR %", field="xirr", align="right"),
         TableColumn(name="bm_xirr", label="BM XIRR %", field="bm_xirr", align="right"),
-        TableColumn(name="alpha", label="Active Alpha %", field="alpha", align="right"),
+        TableColumn(name="alpha", label="Active Return (pp)", field="alpha", align="right"),
         TableColumn(name="dd", label="Max DD %", field="dd", align="right"),
     ]
     table_rows = [
@@ -1146,7 +1146,7 @@ def _render_isin_alpha_leaderboard(rows: tuple[Any, ...], currency_id: str) -> N
         TableColumn(name="current", label="Current Value", field="current", align="right"),
         TableColumn(name="xirr", label="XIRR %", field="xirr", align="right"),
         TableColumn(name="bm_xirr", label="BM XIRR %", field="bm_xirr", align="right"),
-        TableColumn(name="alpha", label="Active Alpha %", field="alpha", align="right"),
+        TableColumn(name="alpha", label="Active Return (pp)", field="alpha", align="right"),
         TableColumn(name="dd", label="Max DD %", field="dd", align="right"),
     ]
     table_rows = [

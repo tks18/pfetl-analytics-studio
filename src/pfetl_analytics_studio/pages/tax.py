@@ -1009,7 +1009,6 @@ def _render_events_and_harvest_body(
         harv_lots = list(getattr(harv, "harvest_lots", ()) or ()) if harv.state == "ready" else []
         mat_lots = list(getattr(harv, "maturing_lots", ()) or ()) if harv.state == "ready" else []
         tot_harv_loss = sum(float(lot.unrealized_pl or 0.0) for lot in harv_lots)
-        tot_harv_sav = sum(abs(float(lot.tax_if_sold or 0.0)) for lot in harv_lots)
 
         with ui.element("div").classes("studio-kpi-grid w-full mb-4"):
             kpi_card(
@@ -1034,7 +1033,7 @@ def _render_events_and_harvest_body(
                 subtitle=f"Harvestable loss lots; {len(mat_lots)} lots mature to LTCG within 90 days.",
                 breakups=[
                     ("Loss", format_currency(tot_harv_loss, currency_id, compact=True)),
-                    ("Tax Offset", format_currency(tot_harv_sav, currency_id, compact=True)),
+                    ("Tax Savings", "Not modelled"),
                 ],
                 icon="trending_down",
             )
@@ -1163,7 +1162,7 @@ def _render_events_and_harvest_body(
     if harv.state == "ready" and harv.harvest_lots:
         with ui.element("div").classes("studio-chart-grid w-full my-4"):
             _render_chart_card(
-                "Harvestable Loss vs Indicative Tax Savings",
+                "Harvestable Unrealised Losses",
                 build_tax_harvesting_exposure_figure(harv.harvest_lots, currency_id),
                 "silver.fact_investment_lot_analytics",
             )
@@ -1237,7 +1236,8 @@ def _render_multi_fy_comparison_table(
         TableColumn(name="cred", label="Tax Credits (TDS)", field="cred", align="right"),
         TableColumn(name="net_pay", label="Net Payable", field="net_pay", align="right"),
         TableColumn(name="eff", label="Eff. Rate", field="eff", align="right"),
-        TableColumn(name="unr", label="Unrealized Tax", field="unr", align="right"),
+        TableColumn(name="gross_inv", label="Gross Inv Tax", field="gross_inv", align="right"),
+        TableColumn(name="ann_adj", label="Annual Adj", field="ann_adj", align="right"),
         TableColumn(name="ready", label="Ready / Ev", field="ready", align="right"),
     ]
     rows: list[dict[str, str]] = []
@@ -1245,16 +1245,21 @@ def _render_multi_fy_comparison_table(
         fy_s = str(r.get("FY") or "")
         inc = float(r.get("Total_Ledger_Income") or 0.0)
         inv_gl = float(r.get("Total_Investment_Gain_Loss") or 0.0)
-        led_t = float(r.get("Total_Estimated_Ledger_Tax") or 0.0)
-        inv_t = float(r.get("Total_Estimated_Investment_Tax") or 0.0)
+        raw_led = r.get("Total_Estimated_Ledger_Tax")
+        led_t = float(raw_led) if raw_led is not None else None
+        raw_gross_inv = r.get("Gross_Estimated_Investment_Tax")
+        gross_inv = float(raw_gross_inv) if raw_gross_inv is not None else None
+        raw_adj = r.get("Annual_Exemption_Adjustment")
+        ann_adj = float(raw_adj) if raw_adj is not None else None
+        raw_inv = r.get("Total_Estimated_Investment_Tax")
+        inv_t = float(raw_inv) if raw_inv is not None else None
         raw_tot_l = r.get("Total_Indicative_Tax_Liability")
-        tot_l = float(raw_tot_l) if raw_tot_l is not None else (led_t + inv_t)
+        tot_l = float(raw_tot_l) if raw_tot_l is not None else None
         cred = float(r.get("Total_Tax_Credits") or 0.0)
         raw_net_p = r.get("Indicative_Net_Tax_Payable")
-        net_p = float(raw_net_p) if raw_net_p is not None else (tot_l + cred)
+        net_p = float(raw_net_p) if raw_net_p is not None else None
         base = max(0.0, inc + inv_gl)
-        eff = (tot_l / base) if base > 0 else None
-        unr = float(r.get("Indicative_Unrealized_Tax_Liability") or 0.0)
+        eff = (tot_l / base) if (tot_l is not None and base > 0) else None
         rdy = int(r.get("Ready_Count") or 0)
         tot_ev = int(r.get("Total_Event_Count") or 0)
         rows.append(
@@ -1262,13 +1267,16 @@ def _render_multi_fy_comparison_table(
                 "fy": f"FY {fy_s} ★" if fy_s == active_fy else f"FY {fy_s}",
                 "inc": format_currency(inc, currency_id),
                 "inv_gl": format_currency(inv_gl, currency_id),
-                "led_tax": format_currency(led_t, currency_id),
-                "inv_tax": format_currency(inv_t, currency_id),
-                "tot_liab": format_currency(tot_l, currency_id),
+                "led_tax": format_currency(led_t, currency_id) if led_t is not None else "—",
+                "inv_tax": format_currency(inv_t, currency_id) if inv_t is not None else "—",
+                "tot_liab": format_currency(tot_l, currency_id) if tot_l is not None else "—",
                 "cred": format_currency(cred, currency_id),
-                "net_pay": format_currency(net_p, currency_id),
+                "net_pay": format_currency(net_p, currency_id) if net_p is not None else "—",
                 "eff": format_percent(eff) if eff is not None else "—",
-                "unr": format_currency(unr, currency_id),
+                "gross_inv": (
+                    format_currency(gross_inv, currency_id) if gross_inv is not None else "—"
+                ),
+                "ann_adj": format_currency(ann_adj, currency_id) if ann_adj is not None else "—",
                 "ready": f"{rdy}/{tot_ev}",
             }
         )

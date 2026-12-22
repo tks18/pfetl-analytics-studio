@@ -57,14 +57,15 @@ from pfetl_analytics_studio.ui.theme import StudioColor
 
 
 def _resolve_fy_arg(ctx: ReportSourceContext) -> str | None:
-    """Resolve FY string from `ReportContext.period` or return `None` for latest."""
-    start = ctx.report_context.period.start_date
+    """Resolve canonical 'YYYY-YY' FY string from `ReportContext.period`, or `None` for latest."""
+    explicit_fy = ctx.report_context.period.financial_year
+    if explicit_fy:
+        return explicit_fy
     end = ctx.report_context.period.end_date
-    if start is None or end is None:
+    if end is None:
         return None
-    if end.month >= 4:
-        return f"FY{end.year}-{str(end.year + 1)[-2:]}"
-    return f"FY{start.year}-{str(end.year)[-2:]}" if start.year < end.year else None
+    start_year = end.year if end.month >= 4 else end.year - 1
+    return f"{start_year}-{str(start_year + 1)[-2:]}"
 
 
 def _exec_tax_inv_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGroupBlock:
@@ -76,6 +77,7 @@ def _exec_tax_inv_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
         fy=fy_arg,
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,
@@ -149,33 +151,47 @@ def _exec_tax_inv_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
             breakups=tax_br,
         ),
         ReportKpiItem(
-            label="Unrealized Tax-If-Sold (Indicative)",
-            value=harvest.total_tax_if_sold,
-            formatted_value=format_currency(harvest.total_tax_if_sold, currency_id=cid),
-            subtitle=f"{len(harvest.maturing_lots)} maturing lots",
-            source_table="silver.fact_investment_lot_analytics",
+            label="Portfolio Liquidation Tax If Sold",
+            value=fy_snap.liquidation_total_tax,
+            formatted_value=(
+                format_currency(fy_snap.liquidation_total_tax, currency_id=cid)
+                if fy_snap.liquidation_total_tax is not None
+                else "N/A"
+            ),
+            subtitle=(
+                f"As of {fy_snap.liquidation_as_of_date.isoformat()} (not added to FY flow)"
+                if fy_snap.liquidation_as_of_date is not None
+                else "No dated portfolio snapshot in FY"
+            ),
+            source_table="gold.investment_by_portfolio",
         ),
         ReportKpiItem(
             label="Harvestable Unrealized Loss",
             value=harvest.total_harvestable_loss,
             formatted_value=format_currency(harvest.total_harvestable_loss, currency_id=cid),
-            subtitle=f"{len(harvest.harvest_lots)} harvest candidate lots",
+            subtitle=f"{len(harvest.harvest_lots)} candidate lots (tax savings not modelled)",
             source_table="silver.fact_investment_lot_analytics",
         ),
         ReportKpiItem(
-            label="Indicative Harvestable Tax Savings",
-            value=fy_snap.indicative_harvestable_tax_savings,
-            formatted_value=format_currency(
-                fy_snap.indicative_harvestable_tax_savings, currency_id=cid
+            label="Gross Event Inv. Tax",
+            value=fy_snap.gross_estimated_investment_tax,
+            formatted_value=(
+                format_currency(fy_snap.gross_estimated_investment_tax, currency_id=cid)
+                if fy_snap.gross_estimated_investment_tax is not None
+                else "N/A"
             ),
-            subtitle="Estimated offset potential",
+            subtitle="Before annual exemption adjustment",
             source_table="gold.tax_financial_year_summary",
         ),
         ReportKpiItem(
-            label="Net Indicative Tax Exposure",
-            value=fy_snap.indicative_net_tax_exposure,
-            formatted_value=format_currency(fy_snap.indicative_net_tax_exposure, currency_id=cid),
-            subtitle="Indicative / estimated only",
+            label="Annual Exemption Adjustment",
+            value=fy_snap.annual_exemption_adjustment,
+            formatted_value=(
+                format_currency(fy_snap.annual_exemption_adjustment, currency_id=cid)
+                if fy_snap.annual_exemption_adjustment is not None
+                else "N/A"
+            ),
+            subtitle="Signed Core adjustment (NULL when uncertain)",
             source_table="gold.tax_financial_year_summary",
         ),
     )
@@ -306,6 +322,7 @@ def _exec_realized_events_table(ctx: ReportSourceContext, block_id: str) -> Rend
     fy_snap = TaxAnalytics.fy_summary(
         profile=profile,
         fy=_resolve_fy_arg(ctx),
+        period_context=ctx.report_context.period,
         run_id=ctx.report_context.pfetl_run_id,
         provenance=ctx.app_context.analytical_provenance or ctx.app_context.provenance,
         catalog_snapshot=ctx.app_context.catalog_snapshot,

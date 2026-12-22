@@ -280,7 +280,7 @@ def build_fire_kpis(
         ),
         OverviewKPI(
             kpi_id="fire_probability",
-            label="Success Probability",
+            label="Conditional Retirement Success",
             value=latest.probability_of_success_pct,
             format=MetricFormat.PERCENT,
             delta_value=(

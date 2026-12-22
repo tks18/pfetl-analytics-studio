@@ -301,7 +301,7 @@ INVESTMENT_PERFORMANCE_BENCHMARK_DEF = ReportDefinition(
     name="Investment Performance & Benchmark Review",
     display_order=8,
     description=(
-        "Rolling/custom period performance deck: XIRR, after-tax XIRR, benchmark XIRR, "
+        "Rolling/custom period performance deck: XIRR, liquidation-adjusted XIRR, benchmark XIRR, "
         "active return, max drawdown, Asset vs FX P&L, and ISIN performance breakdown."
     ),
     default_period=PeriodRequest(preset=PeriodPreset.ROLLING_12M),
@@ -318,7 +318,7 @@ INVESTMENT_PERFORMANCE_BENCHMARK_DEF = ReportDefinition(
             block_id="perf_scope",
             heading="Native Pass-Through Return Semantics",
             body=(
-                "XIRR, after-tax XIRR, benchmark XIRR, active return, and max drawdown are "
+                "XIRR, liquidation-adjusted XIRR, benchmark XIRR, active return, and max drawdown are "
                 "canonical PFETL outputs and are never summed or averaged across instruments."
             ),
         ),

@@ -8,7 +8,7 @@ from __future__ import annotations
 from pfetl_analytics_studio.analytics.investments import InvestmentAnalytics
 from pfetl_analytics_studio.analytics.investments_models import LotFilter
 from pfetl_analytics_studio.analytics.overview import OverviewService
-from pfetl_analytics_studio.analytics.overview_models import as_float
+from pfetl_analytics_studio.analytics.overview_models import as_date, as_float
 from pfetl_analytics_studio.analytics.overview_queries import (
     reset_catalog_snapshot,
     use_catalog_snapshot,
@@ -24,8 +24,10 @@ from pfetl_analytics_studio.analytics.tax_models import (
 )
 from pfetl_analytics_studio.analytics.tax_queries import (
     build_tax_kpis,
+    normalize_fy_label,
     query_all_fy_summaries,
     query_available_tax_fys,
+    query_fy_liquidation_snapshot,
     query_fy_parameters,
     query_tax_events,
     query_tax_income_breakdown,
@@ -85,10 +87,23 @@ class TaxAnalytics:
                 try:
                     avail_fys = query_available_tax_fys(session_reader)
                     all_rows = query_all_fy_summaries(session_reader)
+                    requested_fy = normalize_fy_label(fy)
+                    if requested_fy is not None and requested_fy not in avail_fys:
+                        return TaxFYSummarySnapshot(
+                            state="empty",
+                            currency_id=currency_id,
+                            fy=requested_fy,
+                            available_fys=avail_fys,
+                            all_fy_rows=all_rows,
+                            diagnostics=(
+                                f"Requested financial year '{requested_fy}' is not available "
+                                "in Gold tax summary.",
+                            ),
+                        )
                     sel_fy = (
-                        fy
-                        if (fy and fy in avail_fys)
-                        else (avail_fys[0] if avail_fys else (fy or ""))
+                        requested_fy
+                        if requested_fy is not None
+                        else (avail_fys[0] if avail_fys else "")
                     )
                     row = next((r for r in all_rows if str(r.get("FY")) == sel_fy), None)
                     prior_fy = resolve_prior_fy(avail_fys, sel_fy)
@@ -109,6 +124,16 @@ class TaxAnalytics:
                         else None
                     )
                     params = query_fy_parameters(session_reader, sel_fy) if sel_fy else None
+                    cutoff_date = (
+                        period_context.end_date
+                        if (period_context is not None and period_context.end_date is not None)
+                        else None
+                    )
+                    liquidation_row = (
+                        query_fy_liquidation_snapshot(session_reader, sel_fy, max_date=cutoff_date)
+                        if sel_fy
+                        else None
+                    )
                 finally:
                     reset_catalog_snapshot(tok)
 
@@ -122,24 +147,19 @@ class TaxAnalytics:
                     all_fy_rows=all_rows,
                     diagnostics=(f"No Gold tax summary row found for FY {sel_fy}.",),
                 )
-            kpis = build_tax_kpis(row, prior_row)
-            est_inv = as_float(row.get("Total_Estimated_Investment_Tax")) or 0.0
-            est_led = as_float(row.get("Total_Estimated_Ledger_Tax")) or 0.0
+            kpis = build_tax_kpis(row, prior_row, liquidation_row)
+            gross_inv = as_float(row.get("Gross_Estimated_Investment_Tax"))
+            annual_adj = as_float(row.get("Annual_Exemption_Adjustment"))
+            est_inv = as_float(row.get("Total_Estimated_Investment_Tax"))
+            est_led = as_float(row.get("Total_Estimated_Ledger_Tax"))
             tax_credits = as_float(row.get("Total_Tax_Credits")) or 0.0
             total_liab = as_float(row.get("Total_Indicative_Tax_Liability"))
-            if total_liab is None:
-                total_liab = est_led + est_inv
             net_pay = as_float(row.get("Indicative_Net_Tax_Payable"))
-            if net_pay is None:
-                net_pay = total_liab + tax_credits
-            total_comp = (
-                bool(row.get("Total_Tax_Estimate_Complete"))
-                if row.get("Total_Tax_Estimate_Complete") is not None
-                else (
-                    bool(row.get("Investment_Tax_Estimate_Complete"))
-                    and bool(row.get("Ledger_Tax_Estimate_Complete"))
-                )
-            )
+            total_comp = bool(row.get("Total_Tax_Estimate_Complete"))
+            liq_date = as_date(liquidation_row.get("c_date")) if liquidation_row else None
+            liq_ltcg = as_float(liquidation_row.get("ltcg_tax")) if liquidation_row else None
+            liq_stcg = as_float(liquidation_row.get("stcg_tax")) if liquidation_row else None
+            liq_total = as_float(liquidation_row.get("total_tax")) if liquidation_row else None
             return TaxFYSummarySnapshot(
                 state="ready",
                 currency_id=currency_id,
@@ -149,6 +169,8 @@ class TaxAnalytics:
                 total_ledger_income=as_float(row.get("Total_Ledger_Income")) or 0.0,
                 total_investment_gain_loss=as_float(row.get("Total_Investment_Gain_Loss")) or 0.0,
                 total_tax_credits=tax_credits,
+                gross_estimated_investment_tax=gross_inv,
+                annual_exemption_adjustment=annual_adj,
                 total_estimated_investment_tax=est_inv,
                 investment_tax_estimate_count=int(row.get("Investment_Tax_Estimate_Count") or 0),
                 investment_tax_estimate_missing_count=int(
@@ -164,18 +186,13 @@ class TaxAnalytics:
                 total_event_count=int(row.get("Total_Event_Count") or 0),
                 ready_count=int(row.get("Ready_Count") or 0),
                 check_required_count=int(row.get("Check_Required_Count") or 0),
-                indicative_unrealized_tax_liability=as_float(
-                    row.get("Indicative_Unrealized_Tax_Liability")
-                )
-                or 0.0,
-                indicative_harvestable_tax_savings=as_float(
-                    row.get("Indicative_Harvestable_Tax_Savings")
-                )
-                or 0.0,
-                indicative_net_tax_exposure=as_float(row.get("Indicative_Net_Tax_Exposure")) or 0.0,
                 total_indicative_tax_liability=total_liab,
                 indicative_net_tax_payable=net_pay,
                 total_tax_estimate_complete=total_comp,
+                liquidation_as_of_date=liq_date,
+                liquidation_ltcg_tax=liq_ltcg,
+                liquidation_stcg_tax=liq_stcg,
+                liquidation_total_tax=liq_total,
                 prior_fy=prior_fy,
                 prior_fy_row=prior_row,
                 fy_params=params,

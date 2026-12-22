@@ -8,6 +8,7 @@ reports never attribute uncommitted warehouse figures to an older successful run
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
@@ -21,6 +22,18 @@ from pfetl_analytics_studio.data.errors import (
 )
 
 _COMMITTED_RUN_STATES: frozenset[str] = frozenset({"FULLY_COMMITTED", "CONVERGED", "COMMITTED"})
+MIN_PUBLISHED_CORE_VERSION: tuple[int, int, int] = (13, 0, 3)
+_SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)")
+
+
+def _parse_core_version(raw: str | None) -> tuple[int, int, int] | None:
+    """Parse a semantic version string such as 'v13.0.3' into a 3-integer tuple."""
+    if not raw:
+        return None
+    match = _SEMVER_RE.match(raw.strip())
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2)), int(match.group(3))
 
 
 class PublicationStatus(StrEnum):
@@ -44,6 +57,7 @@ class PublicationConsistencyReport(BaseModel):
     sqlite_latest_committed_run_id: str | None = None
     sqlite_run_status_for_duckdb_latest: str | None = None
     sqlite_commit_state_for_duckdb_latest: str | None = None
+    published_core_version: str | None = None
     reason: str = ""
     remediation: str = ""
 
@@ -179,7 +193,7 @@ def _verify_against_control_plane(
         )
         sqlite_duck_row = cp_reader.fetch_one(
             """
-            SELECT run_id, status, commit_state
+            SELECT run_id, status, commit_state, application_version
             FROM cp_runs
             WHERE run_id = ?
             LIMIT 1;
@@ -248,6 +262,30 @@ def _verify_against_control_plane(
             sqlite_commit_state_for_duckdb_latest=duck_cp_commit,
         )
 
+    app_ver_raw = (
+        str(sqlite_duck_row["application_version"]).strip()
+        if sqlite_duck_row.get("application_version")
+        else None
+    )
+    parsed_ver = _parse_core_version(app_ver_raw)
+    if parsed_ver is None or parsed_ver < MIN_PUBLISHED_CORE_VERSION:
+        min_str = ".".join(str(p) for p in MIN_PUBLISHED_CORE_VERSION)
+        return _inconsistent(
+            f"Unsupported published Core warehouse version '{app_ver_raw or 'UNKNOWN'}' "
+            f"for run '{duck_run_id}'. Refresh the warehouse with PFETL Core >= {min_str} "
+            "before using financial views or reports.",
+            duckdb_latest_run_id=duck_run_id,
+            duckdb_latest_published_at=duck_pub_at,
+            duckdb_latest_status=duck_status,
+            sqlite_latest_committed_run_id=sqlite_latest_id,
+            sqlite_run_status_for_duckdb_latest=duck_cp_status,
+            sqlite_commit_state_for_duckdb_latest=duck_cp_commit,
+            remediation=(
+                f"Run PFETL Core >= {min_str} to republish the warehouse with updated tax, "
+                "drawdown, liquidation, and FIRE semantics."
+            ),
+        )
+
     return PublicationConsistencyReport(
         status=PublicationStatus.VERIFIED,
         duckdb_latest_run_id=duck_run_id,
@@ -256,6 +294,7 @@ def _verify_against_control_plane(
         sqlite_latest_committed_run_id=sqlite_latest_id,
         sqlite_run_status_for_duckdb_latest=duck_cp_status,
         sqlite_commit_state_for_duckdb_latest=duck_cp_commit,
+        published_core_version=app_ver_raw,
     )
 
 

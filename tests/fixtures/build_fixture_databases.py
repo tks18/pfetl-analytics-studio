@@ -383,7 +383,7 @@ def create_full_atlas_databases(
                 "2026-11-24T14:00:10",
                 "SUCCESS",
                 "FULLY_COMMITTED",
-                "v12.0.0",
+                "v13.0.3",
                 "v3",
                 "snap_set_latest",
                 "snap_rule_latest",
@@ -705,7 +705,10 @@ def seed_overview_gold_tables(
                 "BM_XIRR" DOUBLE,
                 "Active_Return" DOUBLE,
                 "HHI_Score" DOUBLE,
-                "Effective_Holdings_Count" DOUBLE
+                "Effective_Holdings_Count" DOUBLE,
+                "LTCG_Tax_If_Sold" DOUBLE,
+                "STCG_Tax_If_Sold" DOUBLE,
+                "Total_Tax_If_Sold" DOUBLE
             );
             """
         )
@@ -732,9 +735,16 @@ def seed_overview_gold_tables(
             """
             CREATE TABLE gold.tax_financial_year_summary (
                 "FY" VARCHAR,
-                "Indicative_Net_Tax_Exposure" DOUBLE,
-                "Indicative_Unrealized_Tax_Liability" DOUBLE,
-                "Indicative_Harvestable_Tax_Savings" DOUBLE,
+                "Total_Ledger_Income" DOUBLE,
+                "Total_Investment_Gain_Loss" DOUBLE,
+                "Total_Tax_Credits" DOUBLE,
+                "Gross_Estimated_Investment_Tax" DOUBLE,
+                "Annual_Exemption_Adjustment" DOUBLE,
+                "Total_Estimated_Investment_Tax" DOUBLE,
+                "Total_Estimated_Ledger_Tax" DOUBLE,
+                "Total_Indicative_Tax_Liability" DOUBLE,
+                "Indicative_Net_Tax_Payable" DOUBLE,
+                "Total_Tax_Estimate_Complete" BOOLEAN,
                 "Investment_Tax_Estimate_Complete" BOOLEAN,
                 "Investment_Tax_Estimate_Missing_Count" BIGINT,
                 "Ledger_Tax_Estimate_Complete" BOOLEAN,
@@ -854,7 +864,7 @@ def seed_overview_gold_tables(
             inv_cost = 6000000.0 + idx * 120000.0
             inv_cur = 7200000.0 + idx * 180000.0
             dcon.execute(
-                "INSERT INTO gold.investment_by_portfolio VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                "INSERT INTO gold.investment_by_portfolio VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
                 (
                     m_end,
                     inv_cost,
@@ -865,6 +875,9 @@ def seed_overview_gold_tables(
                     0.030 + idx * 0.001,
                     0.145,
                     6.9,
+                    5000.0,
+                    10000.0,
+                    15000.0,
                 ),
             )
             if m_end == date(2026, 10, 31):
@@ -914,7 +927,7 @@ def seed_overview_gold_tables(
 
         # Fresher mid-month close beyond 2026-10-31 verifying dual period-vs-latest reporting
         dcon.execute(
-            "INSERT INTO gold.investment_by_portfolio VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+            "INSERT INTO gold.investment_by_portfolio VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
             (
                 date(2026, 11, 15),
                 8200000.0,
@@ -925,17 +938,27 @@ def seed_overview_gold_tables(
                 0.070,
                 0.140,
                 7.1,
+                8000.0,
+                12000.0,
+                20000.0,
             ),
         )
 
         if include_tax_fy_2026:
             dcon.execute(
-                "INSERT INTO gold.tax_financial_year_summary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                "INSERT INTO gold.tax_financial_year_summary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
                 (
                     "2026-27",
-                    185000.0,
+                    1200000.0,
+                    50000.0,
+                    -25000.0,
+                    12000.0,
+                    -2000.0,
+                    10000.0,
+                    200000.0,
                     210000.0,
-                    25000.0,
+                    185000.0,
+                    not tax_incomplete,
                     not tax_incomplete,
                     2 if tax_incomplete else 0,
                     True,
@@ -944,8 +967,25 @@ def seed_overview_gold_tables(
                 ),
             )
         dcon.execute(
-            "INSERT INTO gold.tax_financial_year_summary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
-            ("2025-26", 142000.0, 150000.0, 8000.0, True, 0, True, 0, 210),
+            "INSERT INTO gold.tax_financial_year_summary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+            (
+                "2025-26",
+                1000000.0,
+                40000.0,
+                -8000.0,
+                10000.0,
+                -10000.0,
+                0.0,
+                150000.0,
+                150000.0,
+                142000.0,
+                True,
+                True,
+                0,
+                True,
+                0,
+                210,
+            ),
         )
         dcon.commit()
     finally:

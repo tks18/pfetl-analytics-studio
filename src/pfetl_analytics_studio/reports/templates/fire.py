@@ -88,7 +88,7 @@ def _exec_fire_trajectory_chart(ctx: ReportSourceContext, block_id: str) -> Rend
         pt.month_end_date.isoformat() if pt.month_end_date else pt.year_month for pt in snap.history
     ]
     coverage = [pt.current_fi_coverage_pct or 0.0 for pt in snap.history]
-    success_prob = [pt.probability_of_success_pct or 0.0 for pt in snap.history]
+    success_prob = [pt.probability_of_success_pct for pt in snap.history]
     figure_dict: dict[str, Any] = {
         "data": [
             {

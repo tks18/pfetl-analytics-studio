@@ -782,29 +782,31 @@ class OverviewService:
             ),
         )
 
-        # 8. Total Indicative Tax Liability (with breakup & prior-FY comparison)
-        tax_val = (
-            _as_float(tax.get("total_tax_liability"))
-            if tax and _as_float(tax.get("total_tax_liability")) is not None
-            else (_as_float(tax.get("exposure")) if tax else None)
-        )
+        # 8. Indicative Realised Tax Liability (with FY bridge & separate dated liquidation snapshot)
+        tax_val = _as_float(tax.get("total_tax_liability")) if tax else None
         tax_avail = tax is not None and tax_val is not None
-        tax_incomplete = bool(tax and not tax.get("is_complete", True))
+        tax_incomplete = bool(tax and not tax.get("is_complete", False))
         tax_fy = str((tax.get("fy_label") if tax else None) or bundle.default_fy or "FY")
         tax_delta = (
             ((tax_val - bundle.comp_tax) / abs(bundle.comp_tax))
             if tax_val is not None and bundle.comp_tax is not None and bundle.comp_tax != 0
             else None
         )
+        tax_if_sold = _as_float(inv.get("Total_Tax_If_Sold")) if inv else None
+        tax_if_sold_lbl = f"If Sold ({port_as_of.isoformat()})" if port_as_of else "If Sold"
         tax_card = OverviewKPI(
             kpi_id="indicative_tax_exposure",
-            label="Indicative Tax Exposure",
+            label="Indicative Realised Tax Liability",
             value=tax_val if tax_avail else None,
             format=MetricFormat.CURRENCY,
             subtitle=(
                 f"FY {tax_fy} | {int(tax.get('event_count') or 0)} tax events"
                 if tax_avail and tax
-                else f"No tax summary row for FY {tax_fy}"
+                else (
+                    f"FY {tax_fy} | Estimate unavailable ({int(tax.get('event_count') or 0)} events)"
+                    if tax is not None
+                    else f"No tax summary row for FY {tax_fy}"
+                )
             ),
             source_table="gold.tax_financial_year_summary",
             as_of_date=bundle.end_date,
@@ -821,17 +823,23 @@ class OverviewService:
             status_tone="warning" if (not tax_avail or tax_incomplete) else "success",
             available=tax_avail,
             tooltip=(
-                "Total indicative tax liability (Ledger + Investment Tax) with TDS/credits and net payable.\n"
-                "Source: gold.tax_financial_year_summary"
+                "Modelled FY realised tax liability (before signed TDS/credits), with gross "
+                "investment tax and annual exemption adjustment bridge. Dated portfolio "
+                "liquidation tax is shown separately and never added to the FY total.\n"
+                "Source: gold.tax_financial_year_summary + gold.investment_by_portfolio"
             ),
             breakups=(
                 OverviewBreakupItem(
-                    label="Ledger Tax",
-                    value=_as_float(tax.get("est_ledger_tax")) if tax else None,
+                    label="Gross Inv Tax",
+                    value=_as_float(tax.get("gross_inv_tax")) if tax else None,
                 ),
                 OverviewBreakupItem(
-                    label="Inv. Tax",
-                    value=_as_float(tax.get("est_inv_tax")) if tax else None,
+                    label="Annual Adj",
+                    value=_as_float(tax.get("annual_exemption_adj")) if tax else None,
+                ),
+                OverviewBreakupItem(
+                    label="Ledger Tax",
+                    value=_as_float(tax.get("est_ledger_tax")) if tax else None,
                 ),
                 OverviewBreakupItem(
                     label="Tax Credits",
@@ -842,8 +850,8 @@ class OverviewService:
                     value=_as_float(tax.get("net_tax_payable")) if tax else None,
                 ),
                 OverviewBreakupItem(
-                    label="Unrealized",
-                    value=_as_float(tax.get("unrealized_tax")) if tax else None,
+                    label=tax_if_sold_lbl,
+                    value=tax_if_sold,
                 ),
             ),
         )
@@ -924,7 +932,7 @@ class OverviewService:
                 format=MetricFormat.PERCENT,
             ),
             OverviewBreakupItem(
-                label="After-Tax",
+                label="Liq-Adj XIRR",
                 value=_as_float(inv.get("After_Tax_XIRR")),
                 format=MetricFormat.PERCENT,
             ),
@@ -1321,8 +1329,6 @@ class OverviewService:
                         )
                         if comp_tax_row is not None:
                             comp_tax_val = _as_float(comp_tax_row.get("total_tax_liability"))
-                            if comp_tax_val is None:
-                                comp_tax_val = _as_float(comp_tax_row.get("exposure"))
                             if comp_tax_val is not None:
                                 comp_tax_lbl = f"vs FY {comp_fy_str}"
                 wealth_agg = query_wealth_aggregates(db, end_date)

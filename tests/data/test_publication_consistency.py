@@ -78,7 +78,7 @@ def _insert_interrupted_run_b(profile: PFETLProfile) -> None:
                 rules_snapshot_id, execution_log
             ) VALUES (
                 'run-interrupted-b', '2026-12-21T11:59:00', NULL,
-                'STARTED', 'IN_PROGRESS', 'v13.0.0', 'v3',
+                'STARTED', 'IN_PROGRESS', 'v13.0.3', 'v3',
                 'snap_set_latest', 'snap_rule_latest', NULL
             );
             """
@@ -297,3 +297,22 @@ def test_report_render_discards_mid_render_publication_change(
     )
     with pytest.raises(PublicationConsistencyError, match="changed during report rendering"):
         ReportService().render(report_def, ctx)
+
+
+def test_older_published_core_version_requires_refresh(tmp_path: Path) -> None:
+    """Published runs older than the supported minimum Core version fail closed."""
+    profile = _create_isolated_profile(tmp_path)
+    scon = sqlite3.connect(profile.control_plane_path)
+    try:
+        scon.execute(
+            "UPDATE cp_runs SET application_version = 'v13.0.2' WHERE run_id = 'run-latest-002';"
+        )
+        scon.commit()
+    finally:
+        scon.close()
+
+    report = verify_publication_consistency(DuckDBReader(profile), ControlPlaneReader(profile))
+    assert report.status == PublicationStatus.INCONSISTENT
+    assert report.requires_recovery is True
+    assert "13.0.3" in report.reason
+    assert "v13.0.2" in report.reason

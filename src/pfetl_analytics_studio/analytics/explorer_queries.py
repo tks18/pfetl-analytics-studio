@@ -485,6 +485,40 @@ def _format_semantic_summary(
     return " | ".join(parts)
 
 
+def _metric_select_expr(
+    spec: MetricSpec,
+    eff_agg: MetricAggregation,
+    alias: str,
+    valid_date_field: str,
+    *,
+    is_tax_fy_dataset: bool,
+    uses_group_by: bool,
+    clean_dims: Sequence[str],
+) -> str:
+    """Build safe SQL select expression for a guided metric with null-preserving semantics."""
+    if not uses_group_by and clean_dims:
+        return f'{spec.expression} AS "{alias}"'
+    if eff_agg == MetricAggregation.SUM:
+        if is_tax_fy_dataset:
+            return (
+                f"CASE WHEN COUNT(*) > COUNT({spec.expression}) "
+                f'THEN NULL ELSE SUM({spec.expression}) END AS "{alias}"'
+            )
+        return f'SUM({spec.expression}) AS "{alias}"'
+    if eff_agg == MetricAggregation.AVG:
+        return f'AVG({spec.expression}) AS "{alias}"'
+    if eff_agg == MetricAggregation.LATEST:
+        return (
+            f'FIRST({spec.expression} ORDER BY "{valid_date_field}" DESC NULLS LAST) AS "{alias}"'
+        )
+    if uses_group_by:
+        raise ValueError(
+            f"Metric '{spec.id}' aggregation '{eff_agg.value}' cannot be mixed with "
+            "grouped aggregations in the same query."
+        )
+    return f'{spec.expression} AS "{alias}"'
+
+
 def compile_guided_query(
     query: GuidedQuery,
     *,
@@ -547,30 +581,21 @@ def compile_guided_query(
     select_parts: list[str] = [f'"{d}"' for d in clean_dims]
     valid_output_fields: set[str] = set(clean_dims)
 
+    is_tax_fy_dataset = dataset.physical_table == "gold.tax_financial_year_summary"
     for spec, eff_agg in metric_aggs:
         alias = validate_identifier(spec.id)
         valid_output_fields.add(alias)
-        if uses_group_by:
-            if eff_agg == MetricAggregation.SUM:
-                select_parts.append(f'SUM({spec.expression}) AS "{alias}"')
-            elif eff_agg == MetricAggregation.AVG:
-                select_parts.append(f'AVG({spec.expression}) AS "{alias}"')
-            elif eff_agg == MetricAggregation.LATEST:
-                select_parts.append(
-                    f'ARG_MAX({spec.expression}, "{valid_date_field}") AS "{alias}"'
-                )
-            else:
-                raise ValueError(
-                    f"Metric '{spec.id}' aggregation '{eff_agg.value}' cannot be mixed with "
-                    "grouped aggregations in the same query."
-                )
-        elif eff_agg in (MetricAggregation.SUM, MetricAggregation.AVG) and not clean_dims:
-            fn = "SUM" if eff_agg == MetricAggregation.SUM else "AVG"
-            select_parts.append(f'{fn}({spec.expression}) AS "{alias}"')
-        elif eff_agg == MetricAggregation.LATEST and not clean_dims:
-            select_parts.append(f'ARG_MAX({spec.expression}, "{valid_date_field}") AS "{alias}"')
-        else:
-            select_parts.append(f'{spec.expression} AS "{alias}"')
+        select_parts.append(
+            _metric_select_expr(
+                spec,
+                eff_agg,
+                alias,
+                valid_date_field,
+                is_tax_fy_dataset=is_tax_fy_dataset,
+                uses_group_by=uses_group_by,
+                clean_dims=clean_dims,
+            )
+        )
 
     where_clauses: list[str] = []
     params: list[Any] = []
