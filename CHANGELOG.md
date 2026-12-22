@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.0.3](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.2...2.0.3) (2026-12-22)
+
+
+### Bug Fixes 🛠
+
+* **catalog:** align tax summary contract with canonical schema ([4883b98](https://github.com/tks18/pfetl-analytics-studio/commit/4883b9823ee907a5fbc2aad9d2b2bced717dc56b))
+* **explorer:** preserve null latest values and incomplete sums ([2529fbc](https://github.com/tks18/pfetl-analytics-studio/commit/2529fbcbf5e9223a6e6bc80914d9bd4b636091e7))
+* **investments:** preserve null liquidation-adjusted xirr ([4e748b3](https://github.com/tks18/pfetl-analytics-studio/commit/4e748b30a1a4dc2b94f4f2cb6dce6962d357f978))
+* **investments:** qualify liquidation-adjusted xirr labels ([58f23b2](https://github.com/tks18/pfetl-analytics-studio/commit/58f23b2bae357b45f9dcc882ab5bfd80df412e9f))
+* **labels:** align return, fire, and harvesting terminology ([9872b83](https://github.com/tks18/pfetl-analytics-studio/commit/9872b83dde2be120a42758e71bcc9e2f48b46043))
+* **publication:** enforce minimum published core version ([88f7d5a](https://github.com/tks18/pfetl-analytics-studio/commit/88f7d5a5e622794aa0109e54f1e22b2cd81568b0))
+* **reports:** align tax, performance, and fire templates ([33a43d5](https://github.com/tks18/pfetl-analytics-studio/commit/33a43d57c4fda9e6758b2a8a67fd5a3bdbedb9e3))
+* **semantic:** replace dropped tax alias metric references ([991d874](https://github.com/tks18/pfetl-analytics-studio/commit/991d8740f317cd4ddd2c048568dff247e556916e))
+* **tax-charts:** preserve null liabilities and exclude credits ([7a34842](https://github.com/tks18/pfetl-analytics-studio/commit/7a348422c08d949e59c0a26f91cbdb16421ed361))
+* **tax:** normalize fy input and scope historical reports ([6032db3](https://github.com/tks18/pfetl-analytics-studio/commit/6032db3a58c36529474ba1ddbc2c7fb7cd7b81ce))
+* **tax:** use canonical tax bridge and dated liquidation tax ([5754d93](https://github.com/tks18/pfetl-analytics-studio/commit/5754d934d6426388d5c37ad7cc04bc8bcebacf92))
+
+
+### Tests 🧪
+
+* **finance:** cover chart nulls, latest nulls, and fy scope ([d8fc60a](https://github.com/tks18/pfetl-analytics-studio/commit/d8fc60a4bfa5825cd50fe14e18166cde71ce0361))
+* **finance:** cover tax bridge, liquidation, and nulls ([943d0be](https://github.com/tks18/pfetl-analytics-studio/commit/943d0bec6c71ce6f5a84e5f09671674ae3d9b417))
+
 ### [2.0.2](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.1...2.0.2) (2026-12-21)
 
 
