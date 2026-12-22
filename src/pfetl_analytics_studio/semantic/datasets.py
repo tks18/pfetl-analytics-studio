@@ -233,7 +233,7 @@ FOUNDATIONAL_DATASETS: tuple[DatasetSpec, ...] = (
         default_dimensions=("YEAR_MONTH",),
         allowed_dimensions=("MONTH_START_DATE", "MONTH_END_DATE", "YEAR_MONTH"),
         allowed_filters=(),
-        description="Financial independence targets, coverage, P50 date, and Monte Carlo success.",
+        description="Financial independence targets, coverage, P50 date, and conditional retirement success.",
     ),
     DatasetSpec(
         id="investment_by_portfolio",

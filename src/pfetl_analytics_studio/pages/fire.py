@@ -198,7 +198,7 @@ def _build_fire_summary(snap: FireSummarySnapshot) -> str | None:
         parts.append("Target FI reached")
     if latest.probability_of_success_pct is not None:
         parts.append(
-            f"success probability {format_percent(latest.probability_of_success_pct, decimals=1)}"
+            f"conditional retirement success {format_percent(latest.probability_of_success_pct, decimals=1)}"
         )
     return " · ".join(parts) if parts else None
 

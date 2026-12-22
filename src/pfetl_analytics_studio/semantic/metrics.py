@@ -728,7 +728,7 @@ FOUNDATIONAL_METRICS: tuple[MetricSpec, ...] = (
     ),
     _metric(
         "fire_success_probability",
-        "Monte Carlo Success",
+        "Conditional Retirement Success",
         "wealth_fire_analytics",
         '"Probability_Of_Success_Pct"',
         MetricAggregation.NONE,

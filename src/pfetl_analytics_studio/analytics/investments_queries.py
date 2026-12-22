@@ -1031,7 +1031,7 @@ def build_performance_kpis(
         ),
         OverviewKPI(
             kpi_id="perf_active_return",
-            label="Active Alpha",
+            label="Active Return",
             value=act_ret,
             format=MetricFormat.PERCENT,
             subtitle="Portfolio XIRR minus Benchmark XIRR",

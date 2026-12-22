@@ -1162,7 +1162,7 @@ def _render_events_and_harvest_body(
     if harv.state == "ready" and harv.harvest_lots:
         with ui.element("div").classes("studio-chart-grid w-full my-4"):
             _render_chart_card(
-                "Harvestable Loss vs Indicative Tax Savings",
+                "Harvestable Unrealised Losses",
                 build_tax_harvesting_exposure_figure(harv.harvest_lots, currency_id),
                 "silver.fact_investment_lot_analytics",
             )
