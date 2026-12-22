@@ -151,7 +151,7 @@ def test_run_provenance_latest_and_historical(
     assert latest.run_id == "run-latest-002"
     assert latest.status == "SUCCESS"
     assert latest.commit_state == "FULLY_COMMITTED"
-    assert latest.application_version == "v12.0.0"
+    assert latest.application_version == "v13.0.3"
     assert latest.schema_version == "v3"
     assert latest.is_complete is True
     assert latest.settings_payload is not None

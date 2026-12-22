@@ -216,3 +216,70 @@ def test_tax_summary_completeness_recon_and_events(tmp_path: Path) -> None:
     assert ev.indicative is True
     assert len(ev.rows) == 1
     assert ev.rows[0].tax_event_id == "TE2"
+
+
+def test_tax_fy_normalization_missing_fy_and_cutoff(tmp_path: Path) -> None:
+    """FY prefix normalizes, unknown FY stays empty, and liquidation respects max_date cutoff."""
+    from datetime import date
+
+    from pfetl_analytics_studio.analytics.tax_queries import query_fy_liquidation_snapshot
+    from pfetl_analytics_studio.data import DuckDBReader
+
+    db_path = tmp_path / "tax_norm.duckdb"
+    _create_tax_db(db_path)
+    profile = _make_profile(db_path)
+    prov = _make_prov()
+
+    prefixed = TaxAnalytics.fy_summary(
+        profile, "FY2025-26", run_id=prov.run_id, provenance=prov
+    )
+    assert prefixed.state == "ready"
+    assert prefixed.fy == "2025-26"
+
+    nonexistent = TaxAnalytics.fy_summary(
+        profile, "2099-00", run_id=prov.run_id, provenance=prov
+    )
+    assert nonexistent.state == "empty"
+    assert nonexistent.fy == "2099-00"
+
+    # Cutoff before the FY 2025-26 snapshot date (2026-01-31) returns None
+    before_cutoff = query_fy_liquidation_snapshot(
+        DuckDBReader(profile), "2025-26", max_date=date(2025, 12, 31)
+    )
+    assert before_cutoff is None
+
+
+def test_tax_charts_preserve_nulls_and_exclude_signed_credits(tmp_path: Path) -> None:
+    """Uncertain FY liabilities stay None/unavailable across all four tax chart builders."""
+    from pfetl_analytics_studio.ui.charts_tax import (
+        build_tax_composition_donut_figure,
+        build_tax_fy_trend_figure,
+        build_tax_multi_fy_liability_figure,
+        build_tax_waterfall_figure,
+    )
+
+    db_path = tmp_path / "tax_charts.duckdb"
+    _create_tax_db(db_path)
+    profile = _make_profile(db_path)
+    prov = _make_prov()
+
+    uncertain = TaxAnalytics.fy_summary(profile, "2026-27", run_id=prov.run_id, provenance=prov)
+    assert build_tax_waterfall_figure(uncertain, "INR_INR") is None
+    assert build_tax_composition_donut_figure(uncertain, "INR_INR") is None
+
+    complete = TaxAnalytics.fy_summary(profile, "2025-26", run_id=prov.run_id, provenance=prov)
+    donut = build_tax_composition_donut_figure(complete, "INR_INR")
+    assert donut is not None
+    assert "Tax Credits" not in " ".join(donut["data"][0]["labels"])
+
+    trend = build_tax_fy_trend_figure(uncertain.all_fy_rows, "INR_INR")
+    assert trend is not None
+    liab_series = next(t for t in trend["data"] if "Liability" in t["name"])
+    # 2026-27 row has NULL Total_Indicative_Tax_Liability -> must remain None, never 150000
+    assert None in liab_series["y"]
+    assert 150000.0 not in liab_series["y"]
+
+    multi = build_tax_multi_fy_liability_figure(uncertain.all_fy_rows, "INR_INR")
+    assert multi is not None
+    assert None in multi["data"][0]["y"]
+    assert 150000.0 not in multi["data"][0]["y"]

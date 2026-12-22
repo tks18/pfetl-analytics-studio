@@ -614,3 +614,55 @@ def test_sql_execution_truncation_csv_export_and_saved_view_replay(
     replayed_s = ExplorerAnalytics.replay_saved_view(explorer_profile, saved_s, sql_limit=5)
     assert isinstance(replayed_s, SqlQueryResult)
     assert replayed_s.row_count >= 1
+
+
+def test_guided_latest_preserves_null_and_tax_sum_propagates_null(
+    explorer_profile: PFETLProfile,
+) -> None:
+    """LATEST must not skip newer NULL rows, and multi-FY tax SUM must not omit NULL FYs."""
+    dcon = duckdb.connect(str(explorer_profile.duckdb_path))
+    try:
+        dcon.execute("DELETE FROM gold.investment_by_portfolio;")
+        dcon.execute(
+            """
+            INSERT INTO gold.investment_by_portfolio (
+                "Closing_Date", "Total_Invested_Value", "Total_Current_Value",
+                "Unrealized_PL", "XIRR", "BM_XIRR", "Active_Return",
+                "HHI_Score", "Effective_Holdings_Count",
+                "LTCG_Tax_If_Sold", "STCG_Tax_If_Sold", "Total_Tax_If_Sold"
+            ) VALUES
+                (DATE '2024-01-01', 100.0, 150.0, 50.0, 0.1, 0.08, 0.02, 0.2, 5.0, 0.0, 7500.0, 7500.0),
+                (DATE '2024-02-01', 100.0, 150.0, 50.0, 0.1, 0.08, 0.02, 0.2, 5.0, NULL, NULL, NULL);
+            """
+        )
+        dcon.execute(
+            """
+            UPDATE gold.tax_financial_year_summary
+            SET "Total_Indicative_Tax_Liability" = NULL
+            WHERE "FY" = '2026-27';
+            """
+        )
+    finally:
+        dcon.close()
+
+    latest_res = ExplorerAnalytics.execute_guided(
+        explorer_profile,
+        GuidedQuery(
+            dataset_id="investment_by_portfolio",
+            metrics=("tax_indicative_unrealized_liability",),
+            metric_aggregations={"tax_indicative_unrealized_liability": MetricAggregation.LATEST},
+        ),
+    )
+    assert len(latest_res.rows) == 1
+    assert latest_res.rows[0]["tax_indicative_unrealized_liability"] is None
+
+    sum_res = ExplorerAnalytics.execute_guided(
+        explorer_profile,
+        GuidedQuery(
+            dataset_id="tax_financial_year_summary",
+            metrics=("tax_indicative_net_exposure",),
+            metric_aggregations={"tax_indicative_net_exposure": MetricAggregation.SUM},
+        ),
+    )
+    assert len(sum_res.rows) == 1
+    assert sum_res.rows[0]["tax_indicative_net_exposure"] is None

@@ -383,7 +383,7 @@ def create_full_atlas_databases(
                 "2026-11-24T14:00:10",
                 "SUCCESS",
                 "FULLY_COMMITTED",
-                "v12.0.0",
+                "v13.0.3",
                 "v3",
                 "snap_set_latest",
                 "snap_rule_latest",

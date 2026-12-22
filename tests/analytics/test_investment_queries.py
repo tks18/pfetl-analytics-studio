@@ -622,3 +622,21 @@ def test_investment_kpis_filtered_xirr_scope_empty_and_nullable_tax(tmp_path: Pa
     lk_map = {k.kpi_id: k for k in lot_kpis}
     assert lk_map["lot_tax_if_sold"].available is False
     assert lk_map["lot_tax_if_sold"].value is None
+
+
+def test_single_date_xirr_chart_preserves_unavailable_liquidation_adjusted() -> None:
+    """Single-date XIRR bar chart renders unavailable liquidation-adjusted XIRR as None/N/A."""
+    from types import SimpleNamespace
+
+    from pfetl_analytics_studio.ui.charts_investments import build_inv_perf_xirr_vs_bm_figure
+
+    fig = build_inv_perf_xirr_vs_bm_figure(
+        [SimpleNamespace(xirr=0.15, after_tax_xirr=None, bm_xirr=0.10)]
+    )
+    assert fig is not None
+    y_vals = fig["data"][0]["y"]
+    labels = fig["data"][0]["text"]
+    assert y_vals[0] == 15.0
+    assert y_vals[1] is None
+    assert y_vals[2] == 10.0
+    assert labels[1] == "N/A"
