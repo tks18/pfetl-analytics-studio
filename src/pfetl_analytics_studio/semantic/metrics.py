@@ -740,15 +740,15 @@ FOUNDATIONAL_METRICS: tuple[MetricSpec, ...] = (
     ),
     _metric(
         "tax_indicative_net_exposure",
-        "Indicative Net Tax Exposure",
+        "Indicative Realised Tax Liability",
         "tax_financial_year_summary",
-        '"Indicative_Net_Tax_Exposure"',
+        '"Total_Indicative_Tax_Liability"',
         MetricAggregation.SUM,
         MetricFormat.CURRENCY,
         "INR",
         ("FY",),
         True,
-        "Indicative net tax exposure summed safely across selected FY grain.",
+        "Modelled FY realised tax liability summed safely across non-overlapping FYs.",
     ),
     # --- Household Income Composition & Resilience ---
     _metric(
