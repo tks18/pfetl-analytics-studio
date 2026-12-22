@@ -132,10 +132,15 @@ def _exec_tax_pos_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
         ReportKpiItem(
             label="Est. Inv. Tax (Indicative)",
             value=snap.total_estimated_investment_tax,
-            formatted_value=format_currency(snap.total_estimated_investment_tax, currency_id=cid),
+            formatted_value=(
+                format_currency(snap.total_estimated_investment_tax, currency_id=cid)
+                if snap.total_estimated_investment_tax is not None
+                else "N/A"
+            ),
             subtitle=(
                 "Complete"
                 if snap.investment_tax_estimate_complete
+                and snap.total_estimated_investment_tax is not None
                 else f"Incomplete ({snap.investment_tax_estimate_missing_count} missing)"
             ),
             source_table="gold.tax_financial_year_summary",
@@ -144,15 +149,23 @@ def _exec_tax_pos_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
             label="Total Tax Credits",
             value=snap.total_tax_credits,
             formatted_value=format_currency(snap.total_tax_credits, currency_id=cid),
-            subtitle="TDS / Advance tax credits",
+            subtitle="Signed TDS / advance tax credits",
             source_table="gold.tax_financial_year_summary",
         ),
         ReportKpiItem(
-            label="Net Indicative Exposure",
-            value=snap.indicative_net_tax_exposure,
-            formatted_value=format_currency(snap.indicative_net_tax_exposure, currency_id=cid),
-            subtitle="Indicative / estimated only",
-            source_table="gold.tax_financial_year_summary",
+            label="Liquidation Tax If Sold",
+            value=snap.liquidation_total_tax,
+            formatted_value=(
+                format_currency(snap.liquidation_total_tax, currency_id=cid)
+                if snap.liquidation_total_tax is not None
+                else "N/A"
+            ),
+            subtitle=(
+                f"As of {snap.liquidation_as_of_date.isoformat()} (not added to FY flow)"
+                if snap.liquidation_as_of_date is not None
+                else "No dated portfolio snapshot in FY"
+            ),
+            source_table="gold.investment_by_portfolio",
         ),
     )
     return RenderedKPIGroupBlock(

@@ -149,33 +149,47 @@ def _exec_tax_inv_kpis(ctx: ReportSourceContext, block_id: str) -> RenderedKPIGr
             breakups=tax_br,
         ),
         ReportKpiItem(
-            label="Unrealized Tax-If-Sold (Indicative)",
-            value=harvest.total_tax_if_sold,
-            formatted_value=format_currency(harvest.total_tax_if_sold, currency_id=cid),
-            subtitle=f"{len(harvest.maturing_lots)} maturing lots",
-            source_table="silver.fact_investment_lot_analytics",
+            label="Portfolio Liquidation Tax If Sold",
+            value=fy_snap.liquidation_total_tax,
+            formatted_value=(
+                format_currency(fy_snap.liquidation_total_tax, currency_id=cid)
+                if fy_snap.liquidation_total_tax is not None
+                else "N/A"
+            ),
+            subtitle=(
+                f"As of {fy_snap.liquidation_as_of_date.isoformat()} (not added to FY flow)"
+                if fy_snap.liquidation_as_of_date is not None
+                else "No dated portfolio snapshot in FY"
+            ),
+            source_table="gold.investment_by_portfolio",
         ),
         ReportKpiItem(
             label="Harvestable Unrealized Loss",
             value=harvest.total_harvestable_loss,
             formatted_value=format_currency(harvest.total_harvestable_loss, currency_id=cid),
-            subtitle=f"{len(harvest.harvest_lots)} harvest candidate lots",
+            subtitle=f"{len(harvest.harvest_lots)} candidate lots (tax savings not modelled)",
             source_table="silver.fact_investment_lot_analytics",
         ),
         ReportKpiItem(
-            label="Indicative Harvestable Tax Savings",
-            value=fy_snap.indicative_harvestable_tax_savings,
-            formatted_value=format_currency(
-                fy_snap.indicative_harvestable_tax_savings, currency_id=cid
+            label="Gross Event Inv. Tax",
+            value=fy_snap.gross_estimated_investment_tax,
+            formatted_value=(
+                format_currency(fy_snap.gross_estimated_investment_tax, currency_id=cid)
+                if fy_snap.gross_estimated_investment_tax is not None
+                else "N/A"
             ),
-            subtitle="Estimated offset potential",
+            subtitle="Before annual exemption adjustment",
             source_table="gold.tax_financial_year_summary",
         ),
         ReportKpiItem(
-            label="Net Indicative Tax Exposure",
-            value=fy_snap.indicative_net_tax_exposure,
-            formatted_value=format_currency(fy_snap.indicative_net_tax_exposure, currency_id=cid),
-            subtitle="Indicative / estimated only",
+            label="Annual Exemption Adjustment",
+            value=fy_snap.annual_exemption_adjustment,
+            formatted_value=(
+                format_currency(fy_snap.annual_exemption_adjustment, currency_id=cid)
+                if fy_snap.annual_exemption_adjustment is not None
+                else "N/A"
+            ),
+            subtitle="Signed Core adjustment (NULL when uncertain)",
             source_table="gold.tax_financial_year_summary",
         ),
     )
