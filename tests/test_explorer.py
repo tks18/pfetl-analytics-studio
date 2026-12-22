@@ -500,7 +500,8 @@ def test_tax_events_harvesting_charts_and_lot_detail_dialog() -> None:
         )
     ]
     fig_harv = build_tax_harvesting_exposure_figure(harv_lots, "INR_INR")
-    assert fig_harv is not None and len(fig_harv["data"]) == 2
+    assert fig_harv is not None and len(fig_harv["data"]) == 1
+    assert "not modelled" in fig_harv["data"][0]["name"].lower()
     fig_hold = build_tax_harvesting_holding_figure(harv_lots, harv_lots, "INR_INR")
     assert fig_hold is not None and len(fig_hold["data"]) == 2
 

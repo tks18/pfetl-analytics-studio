@@ -21,19 +21,36 @@ def _create_tax_db(db_path: Path) -> None:
             """
             CREATE TABLE gold.tax_financial_year_summary (
                 "FY" VARCHAR, "Total_Ledger_Income" DOUBLE, "Total_Investment_Gain_Loss" DOUBLE,
-                "Total_Tax_Credits" DOUBLE, "Total_Estimated_Investment_Tax" DOUBLE,
+                "Total_Tax_Credits" DOUBLE,
+                "Gross_Estimated_Investment_Tax" DOUBLE,
+                "Annual_Exemption_Adjustment" DOUBLE,
+                "Total_Estimated_Investment_Tax" DOUBLE,
                 "Investment_Tax_Estimate_Count" BIGINT, "Investment_Tax_Estimate_Missing_Count" BIGINT,
                 "Investment_Tax_Estimate_Complete" BOOLEAN, "Total_Estimated_Ledger_Tax" DOUBLE,
                 "Ledger_Tax_Estimate_Count" BIGINT, "Ledger_Tax_Estimate_Missing_Count" BIGINT,
                 "Ledger_Tax_Estimate_Complete" BOOLEAN, "Total_Event_Count" BIGINT,
                 "Ready_Count" BIGINT, "Check_Required_Count" BIGINT,
-                "Indicative_Unrealized_Tax_Liability" DOUBLE,
-                "Indicative_Harvestable_Tax_Savings" DOUBLE,
-                "Indicative_Net_Tax_Exposure" DOUBLE
+                "Total_Indicative_Tax_Liability" DOUBLE,
+                "Indicative_Net_Tax_Payable" DOUBLE,
+                "Total_Tax_Estimate_Complete" BOOLEAN
             );
             INSERT INTO gold.tax_financial_year_summary VALUES
-                ('2026-27', 1200000.0, 50000.0, 80000.0, 6250.0, 2, 1, FALSE, 150000.0, 12, 0, TRUE, 15, 13, 2, 20000.0, 3000.0, 93250.0),
-                ('2025-26', 1000000.0, 20000.0, 60000.0, 2500.0, 3, 0, TRUE, 120000.0, 12, 0, TRUE, 15, 15, 0, 10000.0, 0.0, 72500.0);
+                ('2026-27', 1200000.0, 50000.0, -80000.0, 6250.0, NULL, NULL, 2, 1, FALSE, 150000.0, 12, 0, TRUE, 15, 13, 2, NULL, NULL, FALSE),
+                ('2025-26', 1000000.0, 20000.0, -60000.0, 10000.0, -10000.0, 0.0, 3, 0, TRUE, 120000.0, 12, 0, TRUE, 15, 15, 0, 120000.0, 60000.0, TRUE);
+            """
+        )
+
+        con.execute(
+            """
+            CREATE TABLE gold.investment_by_portfolio (
+                "Closing_Date" DATE,
+                "LTCG_Tax_If_Sold" DOUBLE,
+                "STCG_Tax_If_Sold" DOUBLE,
+                "Total_Tax_If_Sold" DOUBLE
+            );
+            INSERT INTO gold.investment_by_portfolio VALUES
+                (DATE '2026-01-31', 0.0, 28920.0, 28920.0),
+                (DATE '2026-10-31', 5000.0, 10000.0, 15000.0);
             """
         )
 
@@ -151,6 +168,15 @@ def test_tax_summary_completeness_recon_and_events(tmp_path: Path) -> None:
     assert summary.investment_tax_estimate_complete is False
     assert summary.investment_tax_estimate_missing_count == 1
     assert summary.ledger_tax_estimate_complete is True
+    # Uncertain FY preserves gross event estimate while keeping adjusted/liability/payable NULL
+    assert summary.gross_estimated_investment_tax == 6250.0
+    assert summary.annual_exemption_adjustment is None
+    assert summary.total_estimated_investment_tax is None
+    assert summary.total_indicative_tax_liability is None
+    assert summary.indicative_net_tax_payable is None
+    assert summary.liquidation_as_of_date is not None
+    assert summary.liquidation_as_of_date.isoformat() == "2026-10-31"
+    assert summary.liquidation_total_tax == 15000.0
     assert summary.fy_params is not None
     assert summary.fy_params.equity_listed_ltcg == 0.125
 
@@ -159,6 +185,18 @@ def test_tax_summary_completeness_recon_and_events(tmp_path: Path) -> None:
     )
     assert missing_params_fy.state == "ready"
     assert missing_params_fy.fy_params is None
+    # True adjusted zero (gross 10000 + signed adj -10000 = 0.0) stays 0.0, never hidden
+    assert missing_params_fy.gross_estimated_investment_tax == 10000.0
+    assert missing_params_fy.annual_exemption_adjustment == -10000.0
+    assert missing_params_fy.total_estimated_investment_tax == 0.0
+    assert missing_params_fy.total_indicative_tax_liability == 120000.0
+    assert missing_params_fy.indicative_net_tax_payable == 60000.0
+    # Dated snapshot stays bounded within FY 2025-26 (never leaks 2026-10-31)
+    assert missing_params_fy.liquidation_as_of_date is not None
+    assert missing_params_fy.liquidation_as_of_date.isoformat() == "2026-01-31"
+    assert missing_params_fy.liquidation_total_tax == 28920.0
+    assert missing_params_fy.liquidation_ltcg_tax == 0.0
+    assert missing_params_fy.liquidation_stcg_tax == 28920.0
 
     bd = TaxAnalytics.income_breakdown(
         profile, "2026-27", source_type="QUANT", run_id=prov.run_id, provenance=prov

@@ -132,7 +132,12 @@ def test_overview_latest_month_values_and_chart_series(overview_profile: PFETLPr
     assert by_id["net_investment_flow"].value == pytest.approx(75000.0 + idx * 1000.0)
     assert by_id["savings_rate"].value == pytest.approx(expected_cf / inc)
     assert by_id["portfolio_value"].value == pytest.approx(expected_port)
-    assert by_id["indicative_tax_exposure"].value == pytest.approx(185000.0)
+    assert by_id["indicative_tax_exposure"].label == "Indicative Realised Tax Liability"
+    assert by_id["indicative_tax_exposure"].value == pytest.approx(210000.0)
+    tax_br = {b.label: b.value for b in by_id["indicative_tax_exposure"].breakups}
+    assert tax_br["Net Payable"] == pytest.approx(185000.0)
+    assert tax_br["Gross Inv Tax"] == pytest.approx(12000.0)
+    assert tax_br["Annual Adj"] == pytest.approx(-2000.0)
     assert by_id["indicative_tax_exposure"].status_badge == "Incomplete Estimate"
     assert by_id["fi_coverage"].value == pytest.approx(expected_nw / 30000000.0)
     assert by_id["portfolio_xirr"].value == pytest.approx(0.125 + idx * 0.001)
@@ -243,7 +248,9 @@ def test_overview_fy_filter_missing_rows_lock_and_no_run(
     snap_fy25 = OverviewService.get_snapshot(prof, period, filters=fy_filter)
     p_map_25 = {k.kpi_id: k for k in snap_fy25.primary_kpis}
     assert p_map_25["indicative_tax_exposure"].available is True
-    assert p_map_25["indicative_tax_exposure"].value == pytest.approx(142000.0)
+    assert p_map_25["indicative_tax_exposure"].value == pytest.approx(150000.0)
+    tax_br_25 = {b.label: b.value for b in p_map_25["indicative_tax_exposure"].breakups}
+    assert tax_br_25["Net Payable"] == pytest.approx(142000.0)
     assert p_map_25["indicative_tax_exposure"].status_badge == "Estimate Ready"
 
     # 2. Locked DuckDB (real OS lock in subprocess) preserves Control Plane health without opening DuckDB
