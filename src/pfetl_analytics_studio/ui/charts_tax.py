@@ -129,27 +129,32 @@ def build_tax_indicative_exposure_figure(
     summary: Any,
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build bar comparison of Unrealized Tax-If-Sold, Harvest Savings & Net Exposure."""
-    unr = float(getattr(summary, "indicative_unrealized_tax_liability", 0.0) or 0.0)
-    sav = float(getattr(summary, "indicative_harvestable_tax_savings", 0.0) or 0.0)
-    net = float(getattr(summary, "indicative_net_tax_exposure", 0.0) or 0.0)
-    if unr == 0 and sav == 0 and net == 0:
+    """Build bar comparison of dated portfolio LTCG, STCG, and Total liquidation tax if sold."""
+    raw_ltcg = getattr(summary, "liquidation_ltcg_tax", None)
+    raw_stcg = getattr(summary, "liquidation_stcg_tax", None)
+    raw_total = getattr(summary, "liquidation_total_tax", None)
+    if raw_ltcg is None and raw_stcg is None and raw_total is None:
         return None
-    labels = ["Unrealized Tax-If-Sold", "Harvest Tax Savings", "Indicative Net Exposure"]
-    vals = [unr, sav, net]
+    ltcg = float(raw_ltcg) if raw_ltcg is not None else 0.0
+    stcg = float(raw_stcg) if raw_stcg is not None else 0.0
+    total = float(raw_total) if raw_total is not None else (ltcg + stcg)
+    labels = ["LTCG If Sold", "STCG If Sold", "Total Liquidation Tax"]
+    vals = [ltcg, stcg, total]
     y_ticks = currency_ticks(vals, currency_id, include_zero=True)
     layout = studio_plotly_layout(
         height=340, y_ticks=y_ticks, x_axis_type="category", x_categories=labels
     )
     layout["showlegend"] = False
+    as_of = getattr(summary, "liquidation_as_of_date", None)
+    as_of_suffix = f" (as of {as_of.isoformat()})" if as_of is not None else ""
     return {
         "data": [
             {
                 "type": "bar",
                 "x": labels,
                 "y": vals,
-                "marker": {"color": ["#F87171", "#34D399", "#FBBF24"]},
-                "hovertemplate": "%{x}<br>%{customdata}<extra></extra>",
+                "marker": {"color": ["#38BDF8", "#F87171", "#FBBF24"]},
+                "hovertemplate": f"%{{x}}{as_of_suffix}<br>%{{customdata}}<extra></extra>",
                 "customdata": [format_currency(v, currency_id) for v in vals],
             }
         ],
@@ -483,7 +488,7 @@ def build_tax_harvesting_exposure_figure(
     harvest_lots: Sequence[Any],
     currency_id: str,
 ) -> dict[str, Any] | None:
-    """Build horizontal bar comparing Unrealized Loss vs Est. Tax Savings across top harvest lots."""
+    """Build horizontal bar of unrealised losses across top harvest candidate lots."""
     top = sorted(
         harvest_lots,
         key=lambda r: float(getattr(r, "unrealized_pl", 0.0) or 0.0),
@@ -496,12 +501,10 @@ def build_tax_harvesting_exposure_figure(
         for r in ordered
     ]
     losses = [abs(float(getattr(r, "unrealized_pl", 0.0) or 0.0)) for r in ordered]
-    savings = [abs(float(getattr(r, "tax_if_sold", 0.0) or 0.0)) for r in ordered]
-    x_ticks = currency_ticks([0.0, *losses, *savings], currency_id, include_zero=True)
+    x_ticks = currency_ticks([0.0, *losses], currency_id, include_zero=True)
     layout = {
         **studio_plotly_layout(
             height=360,
-            barmode="group",
             horizontal_bars=True,
             x_currency_ticks=x_ticks,
             x_axis_type="linear",
@@ -515,16 +518,10 @@ def build_tax_harvesting_exposure_figure(
                 "orientation": "h",
                 "y": labels,
                 "x": losses,
-                "name": "Unrealized Loss",
+                "name": "Unrealized Loss (Tax savings not modelled)",
                 "marker": {"color": "#F87171"},
-            },
-            {
-                "type": "bar",
-                "orientation": "h",
-                "y": labels,
-                "x": savings,
-                "name": "Est. Tax Impact",
-                "marker": {"color": "#34D399"},
+                "hovertemplate": "%{y}<br>%{customdata}<extra>Tax savings not modelled</extra>",
+                "customdata": [format_currency(v, currency_id) for v in losses],
             },
         ],
         "layout": layout,
