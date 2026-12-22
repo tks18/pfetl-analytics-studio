@@ -627,7 +627,7 @@ def build_inv_active_alpha_figure(
                 "x": vals,
                 "orientation": "h",
                 "marker": {"color": colors},
-                "hovertemplate": "%{y}<br>Active Alpha: %{x:.2f}%<extra></extra>",
+                "hovertemplate": "%{y}<br>Active Return: %{x:.2f} pp<extra></extra>",
             }
         ],
         "layout": layout,
@@ -642,6 +642,14 @@ def _pct(val: Any) -> float:
     return v * 100.0 if abs(v) <= 1.5 else v
 
 
+def _pct_opt(val: Any) -> float | None:
+    """Convert decimal ratio to percentage points while preserving None."""
+    if val is None:
+        return None
+    v = float(val)
+    return v * 100.0 if abs(v) <= 1.5 else v
+
+
 def build_inv_perf_xirr_vs_bm_figure(
     history: Sequence[Any],
 ) -> dict[str, Any] | None:
@@ -651,12 +659,13 @@ def build_inv_perf_xirr_vs_bm_figure(
     if len(history) == 1:
         pt = history[0]
         labels = ["Portfolio XIRR", "Liquidation-Adj XIRR", "Benchmark XIRR"]
-        vals = [
-            _pct(getattr(pt, "xirr", 0.0)),
-            _pct(getattr(pt, "after_tax_xirr", 0.0)),
-            _pct(getattr(pt, "bm_xirr", 0.0)),
+        vals: list[float | None] = [
+            _pct_opt(getattr(pt, "xirr", None)),
+            _pct_opt(getattr(pt, "after_tax_xirr", None)),
+            _pct_opt(getattr(pt, "bm_xirr", None)),
         ]
-        y_ticks = numeric_ticks(vals, suffix="%")
+        formatted = [f"{v:.2f}%" if v is not None else "N/A" for v in vals]
+        y_ticks = numeric_ticks([v for v in vals if v is not None], suffix="%")
         layout = studio_plotly_layout(height=340, y_ticks=y_ticks, x_axis_type="category")
         layout["showlegend"] = False
         return {
@@ -665,8 +674,11 @@ def build_inv_perf_xirr_vs_bm_figure(
                     "type": "bar",
                     "x": labels,
                     "y": vals,
+                    "text": formatted,
+                    "textposition": "outside",
+                    "customdata": formatted,
                     "marker": {"color": ["#38BDF8", "#34D399", "#94A3B8"]},
-                    "hovertemplate": "%{x}: %{y:.2f}%<extra></extra>",
+                    "hovertemplate": "%{x}: %{customdata}<extra></extra>",
                 }
             ],
             "layout": layout,
@@ -912,7 +924,7 @@ def build_inv_perf_concentration_figure(
 def build_inv_perf_alpha_trend_figure(
     history: Sequence[Any],
 ) -> dict[str, Any] | None:
-    """Build Active Alpha (Portfolio XIRR - Benchmark XIRR) zero-baseline area chart."""
+    """Build Active Return (Portfolio XIRR - Benchmark XIRR) zero-baseline area chart."""
     pts = [p for p in history if getattr(p, "active_return", None) is not None]
     if not pts:
         return None
@@ -936,7 +948,7 @@ def build_inv_perf_alpha_trend_figure(
                 "y": alpha,
                 "line": {"color": "#34D399", "width": 2.5},
                 "marker": {"color": ["#34D399" if v >= 0 else "#F87171" for v in alpha]},
-                "hovertemplate": "%{x}<br>Active Alpha: %{y:.2f}%<extra></extra>",
+                "hovertemplate": "%{x}<br>Active Return: %{y:.2f} pp<extra></extra>",
             }
         ],
         "layout": layout,
