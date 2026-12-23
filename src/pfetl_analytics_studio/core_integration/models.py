@@ -241,7 +241,13 @@ class CoordinatorSnapshot(BaseModel):
     elapsed_seconds: float = 0.0
     stage_label: str = "Idle"
     log_lines: tuple[str, ...] = Field(default_factory=tuple)
+    structured_logs: tuple[tuple[str, str], ...] = Field(default_factory=tuple)
     log_cursor: int = 0
+    current_phase: str = ""
+    current_phase_pct: float | None = None
+    completed_phases: tuple[str, ...] = Field(default_factory=tuple)
+    warning_count: int = 0
+    error_count: int = 0
     exit_code: int | None = None
     outcome: TerminalOutcome | None = None
     headline: str = ""

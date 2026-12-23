@@ -54,6 +54,7 @@ from pfetl_analytics_studio.core_integration.process import (
     can_break_away_from_current_job,
     focus_process_main_window,
 )
+from pfetl_analytics_studio.core_integration.progress import PhaseProgressTracker
 from pfetl_analytics_studio.core_integration.resolver import (
     build_parent_core_command,
     probe_command_capabilities,
@@ -185,6 +186,7 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
         self._lock = threading.RLock()
         self.gate = OperationLeaseGate()
         self._logs = BoundedLogBuffer()
+        self._progress = PhaseProgressTracker()
         self._interlock = RefreshInterlock(runtime_file) if runtime_file is not None else None
 
         self._state: CoordinatorState = CoordinatorState.IDLE
@@ -371,7 +373,8 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
     def snapshot(self) -> CoordinatorSnapshot:
         """Build an immutable UI-facing status snapshot."""
         with self._lock:
-            log_lines, log_cursor = self._logs.snapshot()
+            log_lines, _ = self._logs.snapshot()
+            progress_snap = self._progress.snapshot()
             elapsed = (
                 max(0.0, time.monotonic() - self._monotonic_start)
                 if self._monotonic_start > 0.0
@@ -394,7 +397,13 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
                 elapsed_seconds=elapsed,
                 stage_label=self._stage_label,
                 log_lines=log_lines,
-                log_cursor=log_cursor,
+                structured_logs=progress_snap.structured_logs,
+                log_cursor=progress_snap.log_cursor,
+                current_phase=progress_snap.current_phase,
+                current_phase_pct=progress_snap.current_pct,
+                completed_phases=progress_snap.completed_phases,
+                warning_count=progress_snap.warning_count,
+                error_count=progress_snap.error_count,
                 exit_code=self._exit_code,
                 outcome=self._outcome,
                 headline=self._headline,
@@ -458,6 +467,7 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
             self._warning_note = ""
             self._outcome_dismissed = False
             self._logs.clear()
+            self._progress.reset()
 
             worker = threading.Thread(
                 target=self._run_worker,
@@ -698,9 +708,14 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
                         raw_line = pending[:split_idx]
                         pending = pending[split_idx + 1 :]
                         if raw_line:
-                            self._logs.append_raw(raw_line.decode("utf-8", errors="replace"))
+                            decoded_line = raw_line.decode("utf-8", errors="replace")
+                            narrative = self._progress.ingest_raw(decoded_line)
+                            if narrative is not None:
+                                self._logs.append_raw(narrative)
                 if pending:
-                    self._logs.append_raw(pending.decode("utf-8", errors="replace"))
+                    narrative = self._progress.ingest_raw(pending.decode("utf-8", errors="replace"))
+                    if narrative is not None:
+                        self._logs.append_raw(narrative)
             except (OSError, ValueError):
                 pass
 

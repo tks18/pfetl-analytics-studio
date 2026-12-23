@@ -213,6 +213,7 @@ def run_bounded_probe(
     *,
     timeout_seconds: float = _DEFAULT_PROBE_TIMEOUT_SECONDS,
     max_output_bytes: int = _DEFAULT_MAX_PROBE_BYTES,
+    extra_env: Mapping[str, str] | None = None,
 ) -> ProbeResult:
     """Execute a short-lived non-interactive validation probe safely.
 
@@ -223,12 +224,16 @@ def run_bounded_probe(
     if not cmd:
         return ProbeResult(exit_code=None, stdout="", stderr="", error_message="Empty command.")
 
+    child_env = build_sanitized_child_env()
+    if extra_env:
+        child_env.update(extra_env)
+
     popen_kwargs: dict[str, object] = {
         "stdin": subprocess.DEVNULL,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
         "shell": False,
-        "env": build_sanitized_child_env(),
+        "env": child_env,
     }
     if sys.platform == "win32":
         popen_kwargs["creationflags"] = build_subprocess_creation_flags(LaunchKind.PROBE)
