@@ -29,6 +29,7 @@ from pfetl_analytics_studio.core_integration.models import (
     CoreCommand,
     ExecutableFingerprint,
     ResolutionMode,
+    SemanticVersion,
     format_supported_range,
     parse_semantic_version,
 )
@@ -77,33 +78,39 @@ def _build_command_for_file(
     mode: ResolutionMode,
     as_module: bool = False,
 ) -> CoreCommand | None:
-    """Build a canonical `CoreCommand` for an existing local executable file."""
+    """Build a canonical `CoreCommand` preserving invocation path for symlinked venvs.
+
+    The invocation path keeps `os.path.abspath` (avoiding symlink dereferencing so
+    virtual-environment interpreter bindings stay intact), while the filesystem
+    fingerprint tracks canonical identity separately.
+    """
     try:
-        resolved = candidate.expanduser().resolve()
+        invocation_path = os.path.abspath(str(candidate.expanduser()))
+        target = Path(invocation_path)
     except OSError:
         return None
-    if not resolved.is_file() or _is_disallowed_wrapper(resolved):
+    if not target.is_file() or _is_disallowed_wrapper(target):
         return None
 
-    fingerprint = compute_executable_fingerprint(resolved)
+    fingerprint = compute_executable_fingerprint(target)
     if fingerprint is None:
         return None
 
     prefix: tuple[str, ...]
     if as_module:
-        prefix = (str(resolved), "-m", "personal_finance_etl")
+        prefix = (invocation_path, "-m", "personal_finance_etl")
         label = "python-module"
-    elif "pfetl.exe" == resolved.name.lower() or resolved.name.lower() == "pfetl":
-        prefix = (str(resolved),)
+    elif "pfetl.exe" == target.name.lower() or target.name.lower() == "pfetl":
+        prefix = (invocation_path,)
         label = "console-cli"
     else:
-        prefix = (str(resolved),)
+        prefix = (invocation_path,)
         label = "unified-executable"
 
     return CoreCommand(
         source=source,
         mode=mode,
-        executable_path=str(resolved),
+        executable_path=invocation_path,
         argv_prefix=prefix,
         launch_kind_label=label,
         fingerprint=fingerprint,
@@ -427,6 +434,48 @@ def probe_command_capabilities(
         status=CapabilityStatus.SUPPORTED,
         reason=note,
     )
+
+
+def probe_command_version(
+    command: CoreCommand,
+    *,
+    timeout_seconds: float = 45.0,
+) -> tuple[SemanticVersion | None, str, str]:
+    """Run a single bounded `--version` probe returning `(version, raw_line, error_reason)`."""
+    ver_res = run_bounded_probe(
+        [*command.argv_prefix, "--version"],
+        timeout_seconds=timeout_seconds,
+    )
+    if ver_res.timed_out:
+        return None, "", "Timed out waiting for Core version probe."
+    if not ver_res.ok:
+        detail = ver_res.error_message or ver_res.stderr.strip() or ver_res.stdout.strip()
+        return (
+            None,
+            "",
+            f"Version probe failed (exit {ver_res.exit_code}): {detail or 'unknown error'}.",
+        )
+    raw_ver = _extract_version_line(ver_res.stdout, ver_res.stderr)
+    parsed_ver = parse_semantic_version(raw_ver, required_prefix=_VERSION_IDENTITY_PREFIX)
+    if parsed_ver is None:
+        return (
+            None,
+            raw_ver,
+            (
+                f"Unrecognized Core version identity '{raw_ver or 'EMPTY'}'. "
+                "Expected literal prefix 'pfetl ' followed by a strict semantic version."
+            ),
+        )
+    if not parsed_ver.is_supported_core():
+        return (
+            parsed_ver,
+            raw_ver,
+            (
+                f"Core {parsed_ver.format()} is outside the supported compatibility window "
+                f"({format_supported_range()})."
+            ),
+        )
+    return parsed_ver, raw_ver, ""
 
 
 def verify_command_identity_unchanged(command: CoreCommand) -> tuple[bool, str]:

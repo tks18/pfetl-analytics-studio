@@ -96,6 +96,7 @@ from pfetl_analytics_studio.core_integration.resolver import (
     build_parent_core_command,
     compute_executable_fingerprint,
     probe_command_capabilities,
+    probe_command_version,
     resolve_core_candidates,
     verify_command_identity_unchanged,
 )
@@ -168,6 +169,7 @@ __all__ = [
     "parse_rich_tables",
     "parse_semantic_version",
     "probe_command_capabilities",
+    "probe_command_version",
     "read_parent_core_host",
     "resolve_core_candidates",
     "resolve_profile_folders",

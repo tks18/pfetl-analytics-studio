@@ -16,13 +16,14 @@ Does not own
 
 from __future__ import annotations
 
+import contextlib
 import os
 import subprocess
 import sys
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -58,6 +59,7 @@ from pfetl_analytics_studio.core_integration.progress import PhaseProgressTracke
 from pfetl_analytics_studio.core_integration.resolver import (
     build_parent_core_command,
     probe_command_capabilities,
+    probe_command_version,
     verify_command_identity_unchanged,
 )
 from pfetl_analytics_studio.data import (
@@ -425,6 +427,22 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
             if not self.is_busy:
                 self._outcome_dismissed = True
 
+    @contextlib.contextmanager
+    def operation_lease(self) -> Generator[bool]:
+        """Acquire an ordinary read/diagnostic operation lease for the duration of a call.
+
+        Yields `True` when admitted (and releases in `finally`), or `False` when refresh
+        admission has already closed.
+        """
+        acquired = self.gate.acquire()
+        if not acquired:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            self.gate.release()
+
     def start_refresh(
         self,
         profile: PFETLProfile | None,
@@ -432,11 +450,26 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
     ) -> ActionResult:
         """Atomically reserve execution, close admission, and spawn the refresh worker."""
         with self._lock:
+            authoritative = self._session.context.profile
+            if authoritative is None:
+                return ActionResult(
+                    accepted=False,
+                    message="Connect a Settings and FinancialRules profile first.",
+                )
+            if profile is not None and profile.profile_id != authoritative.profile_id:
+                return ActionResult(
+                    accepted=False,
+                    message=(
+                        "Active profile changed while the dialog was open. "
+                        "Close and reopen Pipeline Control to refresh the current profile."
+                    ),
+                )
+
             effective_selection = self.resolve_effective_selection(selection)
-            reason = self.get_run_disabled_reason(profile, effective_selection)
+            reason = self.get_run_disabled_reason(authoritative, effective_selection)
             if reason is not None:
                 return ActionResult(accepted=False, message=reason)
-            assert profile is not None and effective_selection is not None
+            assert effective_selection is not None
 
             if self._interlock is not None:
                 acquired, interlock_reason = self._interlock.try_acquire()
@@ -452,8 +485,8 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
             self._generation += 1
             gen = self._generation
             self._attempt_id = f"refresh-{uuid.uuid4().hex[:10]}"
-            self._profile_id = profile.profile_id
-            self._profile_label = profile.label
+            self._profile_id = authoritative.profile_id
+            self._profile_label = authoritative.label
             self._started_at_utc = datetime.now(UTC)
             self._monotonic_start = time.monotonic()
             self._state = CoordinatorState.PREPARING
@@ -471,7 +504,7 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
 
             worker = threading.Thread(
                 target=self._run_worker,
-                args=(gen, profile, effective_selection, self._monotonic_start),
+                args=(gen, authoritative, effective_selection, self._monotonic_start),
                 name=f"pfetl-core-{self._attempt_id}",
                 daemon=True,
             )
@@ -502,8 +535,13 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
         exit_code: int | None = None,
         reopen_gate: bool = True,
     ) -> None:
-        """Transition to terminal state, optionally reopen gate, and release interlock."""
+        """Atomically complete cleanup and publish terminal state under the coordinator lock."""
         with self._lock:
+            if reopen_gate:
+                self.gate.open()
+            if self._interlock is not None:
+                self._interlock.release()
+            self._worker_thread = None
             self._state = state
             self._outcome = outcome
             self._stage_label = stage_label
@@ -515,11 +553,6 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
             if exit_code is not None:
                 self._exit_code = exit_code
             self._outcome_dismissed = False
-
-        if reopen_gate:
-            self.gate.open()
-        if self._interlock is not None:
-            self._interlock.release()
 
         if self._on_terminal_callback is not None:
             try:
@@ -563,6 +596,21 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
                 return
 
             live_cap = selection.capability
+            if selection.command.launch_kind_label == "python-module":
+                live_ver, _, ver_err = probe_command_version(selection.command)
+                if ver_err or live_ver is None:
+                    self._finish(
+                        state=CoordinatorState.FAILED,
+                        outcome=TerminalOutcome.FAILED_PREFLIGHT,
+                        stage_label="Executable validation failed",
+                        headline="Selected Python Core module failed version verification",
+                        detail=ver_err or "Unable to verify Core package version.",
+                        remediation="Open Core Setup to revalidate and confirm the installation.",
+                    )
+                    return
+                if live_cap.version is None or live_ver != live_cap.version:
+                    live_cap = probe_command_capabilities(selection.command)
+
             if (
                 live_cap.status != CapabilityStatus.SUPPORTED
                 or not live_cap.can_run
@@ -763,6 +811,7 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
                 if pub.duckdb_latest_run_id
                 else None
             )
+            _, compat_report = catalog.discover()
 
         if pub.status != PublicationStatus.VERIFIED or not pub.duckdb_latest_run_id:
             self._finish(
@@ -884,12 +933,66 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
         except OSError:
             warning_parts.append("Unable to re-hash profile TOML files after completion.")
 
+        if not compat_report.is_compatible:
+            compat_detail = "; ".join(compat_report.diagnostics[:3]) or (
+                f"Catalog compatibility status is {compat_report.status.value}."
+            )
+            self._finish(
+                state=CoordinatorState.RECOVERY_REQUIRED,
+                outcome=TerminalOutcome.RECOVERY_REQUIRED,
+                stage_label="Schema compatibility failed",
+                headline="New publication is incompatible with Studio",
+                detail=compat_detail,
+                remediation=(
+                    "Inspect Operations diagnostics and upgrade Studio or recover the "
+                    "warehouse in PFETL Core before resuming analytics."
+                ),
+                exit_code=exit_code,
+                reopen_gate=True,
+            )
+            return
+
         with self._lock:
             self._state = CoordinatorState.RELOADING
             self._stage_label = "Invalidating cache & reloading workspace…"
 
-        with data_access_gate_bypass():
-            self._session.complete_delegated_refresh()
+        try:
+            with data_access_gate_bypass():
+                hydrated_ctx = self._session.complete_delegated_refresh()
+        except Exception as exc:  # noqa: BLE001
+            self._finish(
+                state=CoordinatorState.RECOVERY_REQUIRED,
+                outcome=TerminalOutcome.RECOVERY_REQUIRED,
+                stage_label="Context reload failed",
+                headline="Failed to reload workspace after publication commit",
+                detail=str(exc),
+                remediation="Inspect Operations diagnostics or reload the profile manually.",
+                exit_code=exit_code,
+                reopen_gate=True,
+            )
+            return
+
+        if (
+            hydrated_ctx.profile_id != baseline.profile_id
+            or hydrated_ctx.analytical_run_id != new_run_id
+            or hydrated_ctx.compatibility is None
+            or not hydrated_ctx.compatibility.is_compatible
+        ):
+            self._finish(
+                state=CoordinatorState.RECOVERY_REQUIRED,
+                outcome=TerminalOutcome.RECOVERY_REQUIRED,
+                stage_label="Reload verification failed",
+                headline="Hydrated workspace did not match the verified publication",
+                detail=(
+                    f"Expected profile '{baseline.profile_id}' / run '{new_run_id[:8]}', "
+                    f"loaded profile '{hydrated_ctx.profile_id or 'none'}' / "
+                    f"run '{(hydrated_ctx.analytical_run_id or 'none')[:8]}'."
+                ),
+                remediation="Reload Published Data or inspect Operations diagnostics.",
+                exit_code=exit_code,
+                reopen_gate=True,
+            )
+            return
 
         warning_note = " ".join(warning_parts)
         if exit_code != 0:

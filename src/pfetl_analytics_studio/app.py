@@ -831,6 +831,12 @@ def _render_shell_header(
                 ).props("outline dense size=sm color=primary no-caps").classes("px-2.5 text-xs")
 
                 def _on_deselect() -> None:
+                    if coordinator is not None and coordinator.is_busy:
+                        ui.notify(
+                            "Cannot unload the profile while a pipeline refresh is running.",
+                            type="warning",
+                        )
+                        return
                     session.clear_profile()
                     ui.navigate.to("/overview")
 
@@ -872,6 +878,12 @@ def _render_shell_header(
                 )
 
                 def _on_run_change(evt: ValueChangeEventArguments[str]) -> None:
+                    if coordinator is not None and coordinator.is_busy:
+                        ui.notify(
+                            "Run selection is paused while a pipeline refresh is running.",
+                            type="warning",
+                        )
+                        return
                     chosen = None if evt.value == _LATEST_SENTINEL else str(evt.value)
                     session.select_run(chosen)
                     ui.navigate.to(active_path)
@@ -1222,6 +1234,15 @@ def create_app(
                 profile=session.context.profile,
             )
             return
+
+        observed_gen = coordinator.generation
+
+        def _watch_coordinator() -> None:
+            if coordinator.is_busy or coordinator.generation != observed_gen:
+                watcher.cancel()
+                ui.navigate.to(active_path)
+
+        watcher = ui.timer(1.0, _watch_coordinator)
 
         ctx = session.ensure_hydrated()
         if session.check_run_freshness():

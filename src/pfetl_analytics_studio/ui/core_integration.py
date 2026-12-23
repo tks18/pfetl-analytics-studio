@@ -573,13 +573,34 @@ def open_pipeline_console_dialog(
             async def _run() -> None:
                 if profile is None or selection is None:
                     return
+                if coordinator.is_busy:
+                    ui.notify(
+                        "Diagnostics are paused while a pipeline refresh is in progress.",
+                        type="warning",
+                    )
+                    return
+
+                active_profile = profile
+                active_selection = selection
+
+                def _execute_leased(
+                    bound_sel: CoreSelection = active_selection,
+                    bound_prof: PFETLProfile = active_profile,
+                ) -> DiagnosticRunResult | None:
+                    with coordinator.operation_lease() as admitted:
+                        if not admitted:
+                            return None
+                        return run_core_diagnostic(bound_sel.command, kind, bound_prof)
+
                 _render_diagnostic_output_panel(diag_container, None, running_kind=kind)
-                result = await run.io_bound(
-                    run_core_diagnostic,
-                    selection.command,
-                    kind,
-                    profile,
-                )
+                result = await run.io_bound(_execute_leased)
+                if result is None:
+                    ui.notify(
+                        "Diagnostics could not start because a pipeline refresh began.",
+                        type="warning",
+                    )
+                    _render_diagnostic_output_panel(diag_container, None)
+                    return
                 _render_diagnostic_output_panel(diag_container, result)
 
             return _run
@@ -921,6 +942,12 @@ def open_core_setup_dialog(
                 notif.dismiss()
 
         def _save_selection() -> None:
+            if coordinator is not None and coordinator.is_busy:
+                ui.notify(
+                    "Core preferences cannot be modified during a pipeline refresh.",
+                    type="warning",
+                )
+                return
             raw_cmd = state.get("candidate")
             raw_cap = state.get("capability")
             if not isinstance(raw_cmd, CoreCommand) or not isinstance(raw_cap, CoreCapability):
@@ -961,6 +988,12 @@ def open_core_setup_dialog(
         _history_section()
 
         def _reset_all() -> None:
+            if coordinator is not None and coordinator.is_busy:
+                ui.notify(
+                    "Core preferences cannot be reset during a pipeline refresh.",
+                    type="warning",
+                )
+                return
             pref_repo.reset()
             state["candidate"] = None
             state["capability"] = None
