@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.1.0](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.3...2.1.0) (2026-12-23)
+
+
+### Build System 🏗
+
+* change the build name in the spec file ([88582a1](https://github.com/tks18/pfetl-analytics-studio/commit/88582a1a70af5db24c9d0fcaf5e7ffe371a45221))
+
+
+### Docs 📃
+
+* **readme:** document core execution integration and lifecycle ([fda990d](https://github.com/tks18/pfetl-analytics-studio/commit/fda990d89294a2e7f8a3a6a24f7e2ed4d0642c27))
+
+
+### Features 🔥
+
+* **core-integration:** add domain models and version parser ([ea4902e](https://github.com/tks18/pfetl-analytics-studio/commit/ea4902e92476a384c1ed189637ac05176174fffd))
+* **core-integration:** add process policy, ownership, and prefs ([cf88220](https://github.com/tks18/pfetl-analytics-studio/commit/cf88220b185ad51f9413a3473c68e31ef7612813))
+* **core-integration:** add progress tracker and diagnostics ([8f1cffc](https://github.com/tks18/pfetl-analytics-studio/commit/8f1cffccba567c4de79473cb02b86d8d289939b3))
+* **core-integration:** add resolver, preflight, and coordinator ([7fe530c](https://github.com/tks18/pfetl-analytics-studio/commit/7fe530c72056b27ac79da790a2c2b3f03ef66b6e))
+* **core-integration:** pin hosted refreshes to parent host ([bcd8486](https://github.com/tks18/pfetl-analytics-studio/commit/bcd8486d5f90f77813e65c2208cbc747cb4f75c6))
+* **data:** add scoped operation lease gate and profile reload ([a288b3a](https://github.com/tks18/pfetl-analytics-studio/commit/a288b3aae98bfa0543780bb2674ac39bca2fd986))
+* **lifecycle:** wire tray ownership, breakaway, and interlock ([59964a8](https://github.com/tks18/pfetl-analytics-studio/commit/59964a8b6d4c5a20b1708ca25b494ca5a74fb99d))
+* **ui:** add core controls, setup dialog, and busy log shell ([9d707c6](https://github.com/tks18/pfetl-analytics-studio/commit/9d707c64b90fe815cf4def82c681783f6cddf21b))
+* **ui:** add hosted info dialog and switch-to-core button ([2fe13e9](https://github.com/tks18/pfetl-analytics-studio/commit/2fe13e91e335a83b5cb3dba01811e44b3af148ee))
+* **ui:** add pipeline console and multi-phase progress view ([04bcc64](https://github.com/tks18/pfetl-analytics-studio/commit/04bcc64007092c4cbdc2b5b1858342852aae9fc4))
+
+
+### Tests 🧪
+
+* **core-integration:** add unit, fixture, and interlock tests ([e2d78a4](https://github.com/tks18/pfetl-analytics-studio/commit/e2d78a46ad898552e5294250b1a7265f12d2cd55))
+* **core-integration:** cover parent host pinning and focus ([277a0c9](https://github.com/tks18/pfetl-analytics-studio/commit/277a0c955272a302326d57fd8641bfd0f3c7ab10))
+* **core-integration:** cover progress tracker and diagnostics ([d7cd0a8](https://github.com/tks18/pfetl-analytics-studio/commit/d7cd0a80c93b19d9e0455624b4f7642e18bc3775))
+
 ### [2.0.3](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.2...2.0.3) (2026-12-22)
 
 
