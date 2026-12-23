@@ -14,6 +14,9 @@ import pytest
 from pfetl_analytics_studio.context import AppSessionManager
 from pfetl_analytics_studio.core_integration import (
     CORE_EXE_ENV_OVERRIDE,
+    CORE_PARENT_EXE_ENV,
+    CORE_PARENT_MODE_ENV,
+    CORE_PARENT_PID_ENV,
     MAX_HISTORY_ENTRIES,
     OWNER_CORE,
     OWNER_TRAY,
@@ -30,10 +33,12 @@ from pfetl_analytics_studio.core_integration import (
     CoreSelection,
     LaunchKind,
     OperationLeaseGate,
+    ParentCoreHost,
     RefreshInterlock,
     ResolutionMode,
     SemanticVersion,
     TerminalOutcome,
+    build_parent_core_command,
     build_refresh_lock_path,
     build_sanitized_child_env,
     build_subprocess_creation_flags,
@@ -42,6 +47,7 @@ from pfetl_analytics_studio.core_integration import (
     is_refresh_interlock_held,
     parse_semantic_version,
     probe_command_capabilities,
+    read_parent_core_host,
     resolve_core_candidates,
     run_bounded_probe,
     run_refresh_preflight,
@@ -414,3 +420,102 @@ def test_coordinator_blocks_unknown_managed_and_tray_refuses_stop_during_refresh
         assert controller.restart_server() is False
     finally:
         interlock.release()
+
+
+def test_parent_core_host_env_parsing_and_sanitization(tmp_path: Path) -> None:
+    """Verify parent host env parsing, command derivation, and child env stripping."""
+    exe = tmp_path / "PFETL.exe"
+    exe.write_text("placeholder", encoding="utf-8")
+
+    # Missing or invalid mode returns None.
+    assert read_parent_core_host({}) is None
+    assert (
+        read_parent_core_host({CORE_PARENT_EXE_ENV: str(exe), CORE_PARENT_MODE_ENV: "unknown"})
+        is None
+    )
+
+    host_exe = read_parent_core_host(
+        {
+            CORE_PARENT_EXE_ENV: str(exe),
+            CORE_PARENT_MODE_ENV: "executable",
+            CORE_PARENT_PID_ENV: "12345",
+        }
+    )
+    assert host_exe == ParentCoreHost(executable_path=exe, mode="executable", pid=12345)
+    assert host_exe is not None
+    cmd_exe = build_parent_core_command(host_exe)
+    assert cmd_exe is not None
+    assert cmd_exe.argv_prefix == (str(exe.resolve()),)
+    assert cmd_exe.source == "parent-host"
+
+    host_mod = read_parent_core_host(
+        {
+            CORE_PARENT_EXE_ENV: str(exe),
+            CORE_PARENT_MODE_ENV: "module",
+            CORE_PARENT_PID_ENV: "bad-pid",
+        }
+    )
+    assert host_mod == ParentCoreHost(executable_path=exe, mode="module", pid=None)
+    assert host_mod is not None
+    cmd_mod = build_parent_core_command(host_mod)
+    assert cmd_mod is not None
+    assert cmd_mod.argv_prefix == (str(exe.resolve()), "-m", "personal_finance_etl")
+
+    sanitized = build_sanitized_child_env(
+        {
+            STUDIO_OWNER_ENV: OWNER_CORE,
+            CORE_PARENT_EXE_ENV: str(exe),
+            CORE_PARENT_MODE_ENV: "executable",
+            CORE_PARENT_PID_ENV: "12345",
+            "KEEP": "1",
+        }
+    )
+    for var_name in (
+        STUDIO_OWNER_ENV,
+        CORE_PARENT_EXE_ENV,
+        CORE_PARENT_MODE_ENV,
+        CORE_PARENT_PID_ENV,
+    ):
+        assert var_name not in sanitized
+    assert sanitized["KEEP"] == "1"
+
+
+def test_coordinator_parent_host_pinning_and_fallback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify Core-managed coordinator pins to parent host and falls back when unpinned."""
+    session = AppSessionManager()
+    saved_sel = _make_fake_core_command(tmp_path / "other_core.exe")
+    host_exe = tmp_path / "host_core.exe"
+    host_exe.write_text("placeholder", encoding="utf-8")
+    host = ParentCoreHost(executable_path=host_exe, mode="executable", pid=4242)
+
+    pinned = CoreRefreshCoordinator(
+        session,
+        owner_mode=CoreOwnershipMode.CORE_MANAGED,
+        parent_host=host,
+    )
+    assert pinned.is_parent_pinned is True
+    # Never substitutes unrelated saved selection while parent is not yet validated.
+    assert pinned.resolve_effective_selection(saved_sel) is None
+
+    def _fake_focus(pid: int) -> tuple[bool, str]:
+        return True, f"Focused {pid}"
+
+    monkeypatch.setattr(
+        "pfetl_analytics_studio.core_integration.service.focus_process_main_window",
+        _fake_focus,
+    )
+    focus_res = pinned.focus_parent_core()
+    assert focus_res.accepted is True
+    assert "4242" in focus_res.message
+
+    # Graceful fallback when CORE_MANAGED has no parent host env hints.
+    unpinned = CoreRefreshCoordinator(
+        session,
+        owner_mode=CoreOwnershipMode.CORE_MANAGED,
+        parent_host=None,
+    )
+    assert unpinned.is_parent_pinned is False
+    assert unpinned.resolve_effective_selection(saved_sel) is saved_sel
