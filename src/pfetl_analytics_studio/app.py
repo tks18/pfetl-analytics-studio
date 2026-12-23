@@ -21,7 +21,16 @@ from pfetl_analytics_studio.context import (
     NavRoute,
     RunSelectionMode,
 )
-from pfetl_analytics_studio.data import CompatibilityStatus, SurfaceLayer
+from pfetl_analytics_studio.core_integration import (
+    CoreOwnershipMode,
+    CorePreferenceRepository,
+    CoreRefreshCoordinator,
+)
+from pfetl_analytics_studio.data import (
+    CompatibilityStatus,
+    SurfaceLayer,
+    set_data_access_gate,
+)
 from pfetl_analytics_studio.pages.explorer import render_explorer_page
 from pfetl_analytics_studio.pages.fire import render_fire_page
 from pfetl_analytics_studio.pages.household import render_household_page
@@ -56,6 +65,11 @@ from pfetl_analytics_studio.ui import (
     locked_warehouse_banner,
     period_selector,
     status_badge,
+)
+from pfetl_analytics_studio.ui.core_integration import (
+    render_core_header_controls,
+    render_refresh_busy_shell,
+    render_refresh_outcome_banner,
 )
 
 __all__ = [
@@ -772,6 +786,9 @@ def _render_shell_header(
     drawer: ui.left_drawer,
     active_path: str,
     logo_url: str | None = None,
+    *,
+    coordinator: CoreRefreshCoordinator | None = None,
+    pref_repo: CorePreferenceRepository | None = None,
 ) -> None:
     """Render sleek single-row top bar with profile switcher, run selector, and health pills."""
     with ui.header().classes("items-center justify-between px-4 py-2 gap-3 no-wrap"):
@@ -886,15 +903,33 @@ def _render_shell_header(
                     ctx.compatibility.status.value,
                     tone=_compat_tone(ctx.compatibility.status),
                 )
+            if coordinator is not None and pref_repo is not None:
+                render_core_header_controls(
+                    coordinator,
+                    pref_repo,
+                    ctx.profile,
+                    active_path=active_path,
+                    published_core_version=(
+                        header_prov.application_version if header_prov else None
+                    ),
+                )
             if ctx.profile is not None:
 
                 def _on_refresh() -> None:
+                    if coordinator is not None and coordinator.is_busy:
+                        ui.notify(
+                            "Reload is unavailable while a pipeline refresh is running.",
+                            type="warning",
+                        )
+                        return
                     session.refresh()
                     ui.navigate.to(active_path)
 
-                ui.button(icon="refresh", on_click=_on_refresh).props(
+                refresh_btn = ui.button(icon="refresh", on_click=_on_refresh).props(
                     "flat round dense color=white"
                 )
+                with refresh_btn:
+                    ui.tooltip("Reload Published Data")
 
 
 def _render_analytical_toolbar(
@@ -1131,19 +1166,39 @@ def _render_overview_context_cards(session: AppSessionManager, ctx: AppContext) 
             _render_recent_profiles_card(session)
 
 
-def create_app(profile: PFETLProfile | None = None) -> None:
+def create_app(
+    profile: PFETLProfile | None = None,
+    *,
+    runtime_file: Path | None = None,
+    owner_mode: CoreOwnershipMode = CoreOwnershipMode.STANDALONE,
+    reload_mode: bool = False,
+) -> None:
     """Register all nine application routes and render the unified NiceGUI shell.
 
     Parameters
     ----------
     profile : PFETLProfile | None, optional
         Active loaded PFETL profile, by default None.
+    runtime_file : Path | None, optional
+        Optional runtime metadata file used to bind managed refresh interlocks.
+    owner_mode : CoreOwnershipMode, optional
+        Process ownership mode controlling managed lifecycle restrictions.
+    reload_mode : bool, optional
+        True when running with development auto-reload enabled.
 
     Notes
     -----
     Registers routes cleanly without opening DuckDB or SQLite during initialization.
     """
     session = AppSessionManager(initial_profile=profile)
+    pref_repo = CorePreferenceRepository()
+    coordinator = CoreRefreshCoordinator(
+        session,
+        owner_mode=owner_mode,
+        runtime_file=runtime_file,
+        reload_mode=reload_mode,
+    )
+    set_data_access_gate(coordinator.gate)
     logo_path = resolve_resource_path("logo.png")
     logo_url = (
         app.add_static_file(local_file=logo_path, url_path="/assets/pfetl-logo.png")
@@ -1153,13 +1208,26 @@ def create_app(profile: PFETLProfile | None = None) -> None:
 
     def _render_route(route: NavRoute, active_path: str, show_profile_cards: bool) -> None:
         apply_studio_theme()
+        if coordinator.is_busy:
+            render_refresh_busy_shell(coordinator, active_path=active_path)
+            return
+
         ctx = session.ensure_hydrated()
         if session.check_run_freshness():
             ctx = session.context
         drawer = render_navigation_drawer(route.route_id, ctx)
-        _render_shell_header(session, ctx, drawer, active_path, logo_url=logo_url)
+        _render_shell_header(
+            session,
+            ctx,
+            drawer,
+            active_path,
+            logo_url=logo_url,
+            coordinator=coordinator,
+            pref_repo=pref_repo,
+        )
 
         with ui.column().classes("w-full max-w-[1440px] mx-auto px-6 py-5 gap-4"):
+            render_refresh_outcome_banner(coordinator, active_path=active_path)
             if ctx.is_warehouse_locked:
                 locked_warehouse_banner()
 
