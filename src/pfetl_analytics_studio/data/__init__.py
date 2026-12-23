@@ -7,6 +7,13 @@ Forbidden: Does not import UI/NiceGUI or execute financial methodologies.
 
 from __future__ import annotations
 
+from pfetl_analytics_studio.data.access_gate import (
+    DataAccessGateProtocol,
+    clear_data_access_gate,
+    data_access_gate_bypass,
+    enter_data_access_gate,
+    set_data_access_gate,
+)
 from pfetl_analytics_studio.data.cache import CacheKey, CacheStats, QueryCache, build_cache_key
 from pfetl_analytics_studio.data.catalog import (
     SURFACE_ATLAS,
@@ -66,6 +73,7 @@ __all__ = [
     "CompatibilityStatus",
     "ControlPlaneReader",
     "ControlPlaneState",
+    "DataAccessGateProtocol",
     "DatabaseCorruptedError",
     "DatabaseNotFoundError",
     "DriftCheckResult",
@@ -89,10 +97,14 @@ __all__ = [
     "WarehouseState",
     "build_cache_key",
     "cleanup_old_exports",
+    "clear_data_access_gate",
     "create_temp_export_path",
+    "data_access_gate_bypass",
+    "enter_data_access_gate",
     "evaluate_profile_drift",
     "is_duckdb_busy_error",
     "probe_pipeline_lock",
+    "set_data_access_gate",
     "studio_export_dir",
     "validate_identifier",
     "verify_publication_consistency",

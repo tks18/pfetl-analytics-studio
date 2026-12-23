@@ -16,6 +16,7 @@ from typing import Any, NoReturn, Protocol
 import duckdb
 import polars as pl
 
+from pfetl_analytics_studio.data.access_gate import enter_data_access_gate
 from pfetl_analytics_studio.data.errors import (
     DatabaseCorruptedError,
     DatabaseNotFoundError,
@@ -357,8 +358,9 @@ class DuckDBReader:
     @contextlib.contextmanager
     def session(self) -> Generator[DuckDBSession]:
         """Open a short-lived read-only DuckDB session for one analytical snapshot."""
-        with contextlib.closing(self._open_connection()) as conn:
-            yield DuckDBSession(self, conn)
+        with enter_data_access_gate(resource_label="DuckDB warehouse"):
+            with contextlib.closing(self._open_connection()) as conn:
+                yield DuckDBSession(self, conn)
 
     def translate_query_error(self, exc: duckdb.Error) -> NoReturn:
         """Translate DuckDB query errors into typed Studio domain exceptions."""

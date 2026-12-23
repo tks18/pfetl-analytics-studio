@@ -14,6 +14,7 @@ from typing import Any, NoReturn
 
 import polars as pl
 
+from pfetl_analytics_studio.data.access_gate import enter_data_access_gate
 from pfetl_analytics_studio.data.duckdb_reader import validate_identifier
 from pfetl_analytics_studio.data.errors import (
     ControlPlaneState,
@@ -146,7 +147,10 @@ class ControlPlaneReader:
         pl.DataFrame
             Results converted to Polars DataFrame.
         """
-        with contextlib.closing(self._open_connection()) as conn:
+        with (
+            enter_data_access_gate(resource_label="Control Plane SQLite"),
+            contextlib.closing(self._open_connection()) as conn,
+        ):
             try:
                 cursor = conn.cursor()
                 cursor.execute(sql, params)
@@ -177,7 +181,10 @@ class ControlPlaneReader:
         list[dict[str, Any]]
             Rows converted to dictionaries.
         """
-        with contextlib.closing(self._open_connection()) as conn:
+        with (
+            enter_data_access_gate(resource_label="Control Plane SQLite"),
+            contextlib.closing(self._open_connection()) as conn,
+        ):
             try:
                 cursor = conn.cursor()
                 cursor.execute(sql, params)
@@ -204,7 +211,10 @@ class ControlPlaneReader:
         dict[str, Any] | None
             Single row dictionary, or None if no records match.
         """
-        with contextlib.closing(self._open_connection()) as conn:
+        with (
+            enter_data_access_gate(resource_label="Control Plane SQLite"),
+            contextlib.closing(self._open_connection()) as conn,
+        ):
             try:
                 cursor = conn.cursor()
                 cursor.execute(sql, params)
@@ -220,7 +230,10 @@ class ControlPlaneReader:
         params: Sequence[Any] | dict[str, Any] = (),
     ) -> int:
         """Stream a read-only Control Plane SQLite query to `target_path` as CSV."""
-        with contextlib.closing(self._open_connection()) as conn:
+        with (
+            enter_data_access_gate(resource_label="Control Plane SQLite"),
+            contextlib.closing(self._open_connection()) as conn,
+        ):
             try:
                 cursor = conn.cursor()
                 cursor.execute(sql, params)
@@ -256,7 +269,10 @@ class ControlPlaneReader:
         Any
             First scalar value, or None if no records return.
         """
-        with contextlib.closing(self._open_connection()) as conn:
+        with (
+            enter_data_access_gate(resource_label="Control Plane SQLite"),
+            contextlib.closing(self._open_connection()) as conn,
+        ):
             try:
                 cursor = conn.cursor()
                 cursor.execute(sql, params)

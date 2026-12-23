@@ -78,7 +78,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="pfetl-analytics-studio",
+    name="PFETL Analytics Studio",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

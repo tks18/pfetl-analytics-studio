@@ -20,6 +20,11 @@ from PIL import Image, ImageDraw
 from platformdirs import user_data_dir
 
 from pfetl_analytics_studio import __version__
+from pfetl_analytics_studio.core_integration.ownership import (
+    OWNER_TRAY,
+    STUDIO_OWNER_ENV,
+    RefreshInterlock,
+)
 from pfetl_analytics_studio.resources import resolve_resource_path
 from pfetl_analytics_studio.server import (
     StudioServerConfig,
@@ -35,7 +40,12 @@ from pfetl_analytics_studio.server import (
 _MUTEX_NAME = "Local\\PFETLAnalyticsStudioTray"
 _ERROR_ALREADY_EXISTS = 183
 _JOB_OBJECT_EXTENDED_LIMIT_INFO_CLASS = 9
+_JOB_OBJECT_LIMIT_BREAKAWAY_OK = 0x00000800
 _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+_REFRESH_BUSY_STOP_MESSAGE = (
+    "Cannot stop Analytics Studio while a Core pipeline refresh is in progress. "
+    "Wait for the refresh to finish and try again."
+)
 
 
 class _IoCounters(ctypes.Structure):
@@ -97,7 +107,9 @@ def _create_kill_on_close_job() -> int | None:
         return None
 
     info = _JobObjectExtendedLimitInfo()
-    info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    info.BasicLimitInformation.LimitFlags = (
+        _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | _JOB_OBJECT_LIMIT_BREAKAWAY_OK
+    )
     ok = kernel32.SetInformationJobObject(
         job,
         _JOB_OBJECT_EXTENDED_LIMIT_INFO_CLASS,
@@ -329,9 +341,12 @@ class StudioTrayController:
             creationflags = (
                 getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
             )
+            child_env = os.environ.copy()
+            child_env[STUDIO_OWNER_ENV] = OWNER_TRAY
             append_startup_log(f"tray launching server cmd={' '.join(cmd)}")
             self._process = subprocess.Popen(  # noqa: SIM117  # pylint: disable=consider-using-with
                 cmd,
+                env=child_env,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -387,38 +402,73 @@ class StudioTrayController:
         self._refresh_menu()
         return False
 
-    def stop_server(self) -> None:
-        """Stop the managed or adopted Studio server cleanly."""
-        with self._lock:
-            proc = self._process
-            job_handle = self._job_handle
-            pid = self._adopted_pid
-            self._process = None
-            self._job_handle = None
-            self._adopted_pid = None
-            self._live_port = None
-
-        if proc is not None and proc.poll() is None:
-            proc.terminate()
+    def _notify_busy_refusal(self, message: str = _REFRESH_BUSY_STOP_MESSAGE) -> None:
+        append_startup_log(f"tray lifecycle refused: {message}")
+        if self._icon is not None:
             try:
-                proc.wait(timeout=5.0)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=2.0)
-        elif pid is not None and pid > 0:
-            try:
-                os.kill(pid, signal.SIGTERM)
-            except OSError:
+                self._icon.notify(message, "PFETL Analytics Studio")
+            except Exception:  # noqa: BLE001
                 pass
 
-        _close_job_handle(job_handle)
-        remove_runtime_metadata(self.runtime_file)
-        append_startup_log("tray stopped server")
-        self._refresh_menu()
+    def stop_server(self) -> bool:
+        """Stop the managed or adopted Studio server cleanly unless a refresh is active."""
+        with self._lock:
+            has_live_target = (
+                self._process is not None and self._process.poll() is None
+            ) or self._adopted_pid is not None
+        if not has_live_target:
+            with self._lock:
+                job_handle = self._job_handle
+                self._process = None
+                self._job_handle = None
+                self._adopted_pid = None
+                self._live_port = None
+            _close_job_handle(job_handle)
+            remove_runtime_metadata(self.runtime_file)
+            self._refresh_menu()
+            return True
+
+        interlock = RefreshInterlock(self.runtime_file)
+        acquired, reason = interlock.try_acquire()
+        if not acquired:
+            self._notify_busy_refusal(reason or _REFRESH_BUSY_STOP_MESSAGE)
+            return False
+
+        try:
+            with self._lock:
+                proc = self._process
+                job_handle = self._job_handle
+                pid = self._adopted_pid
+                self._process = None
+                self._job_handle = None
+                self._adopted_pid = None
+                self._live_port = None
+
+            if proc is not None and proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5.0)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=2.0)
+            elif pid is not None and pid > 0:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except OSError:
+                    pass
+
+            _close_job_handle(job_handle)
+            remove_runtime_metadata(self.runtime_file)
+            append_startup_log("tray stopped server")
+            self._refresh_menu()
+            return True
+        finally:
+            interlock.release()
 
     def restart_server(self) -> bool:
-        """Restart the Studio server without stealing browser focus."""
-        self.stop_server()
+        """Restart the Studio server without stealing browser focus unless refresh is active."""
+        if not self.stop_server():
+            return False
         return self.start_server(open_browser=False)
 
     def open_studio(self) -> bool:
@@ -520,7 +570,8 @@ class StudioTrayController:
             pass
 
     def _exit_tray(self, icon: Any) -> None:
-        self.stop_server()
+        if not self.stop_server():
+            return
         icon.stop()
 
 
