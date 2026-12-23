@@ -664,6 +664,30 @@ Let the product earn its next feature.
 
 ---
 
+# Core Execution Integration
+
+Studio stays strictly **read-only** toward PFETL DuckDB, Control Plane SQLite, and profile TOMLs. When you want to refresh data or edit configuration directly from the Studio header:
+
+- **Core Setup (tune icon):** Discover, validate (`--version`, `run --help`, `gui --help`), confirm, and remember a local PFETL Core installation (up to 10 MRU entries in Studio's own `studio.sqlite`). Supports:
+  - **Automatic** (checks `PFETL_CORE_EXE`, bundled/portable `core/`, current non-frozen Python environment, global `pfetl` CLI on `PATH`, and sibling dev checkout)
+  - **Global CLI** (`pfetl` on `PATH`)
+  - **Explicit executable file** (unified `PFETL.exe`, console `pfetl`, or Python interpreter; shell wrappers are rejected)
+  - **Installed Python environment**
+  - **Bundled / portable Core**
+  - **Sibling development checkout**
+- **Run Pipeline:** Executes `pfetl run --config <abs-settings> --rules <abs-rules> --cron` unattended (hidden console on Windows via `CREATE_NO_WINDOW`). While active, a server-owned gate pauses ordinary Studio views, callbacks, and database reads, streams sanitized live CLI logs, verifies the newly committed publication and local-naive execution window, invalidates the active profile cache, and reloads the workspace automatically.
+- **Open Core:** Launches `pfetl gui --config <abs-settings> --rules <abs-rules>` in standalone mode with independent lifetime (not available inside a Core-managed session, where the parent Core desktop window is already open).
+- **Reload Published Data (refresh icon):** Preserves the existing data-only reload without invoking Core.
+
+### Compatibility & Lifecycle Safety
+
+- **Supported Core range:** `>=13.0.3, <14.0.0` (excluding pre-releases). Exact-profile desktop launch requires `gui --config --rules` capability. Read-only browsing of older compatible data remains unaffected by an unavailable executable.
+- **Single-user execution:** Studio coordinates one delegated run at a time across all browser tabs. Concurrent external Core runs are not supported; active `pipeline.lock` blocks refresh cleanly.
+- **Managed lifecycle interlock:** Tray-hosted (`tray-v1`) and Core-hosted (`core-v1`) servers share `<runtime_file>.refresh.lock` with Studio's coordinator so stop/restart/exit refuse cleanly while a refresh is in progress. Unmarked legacy managed hosts disable **Run Pipeline** safely.
+- **Recovery:** If verification detects an uncommitted publication, lock held, producer mismatch, or missing snapshots, Studio fails closed and directs you to **Operations** diagnostics and PFETL Core recovery.
+
+---
+
 # Why this exists
 
 PFETL started as a personal-finance consolidation problem and grew into a fairly serious local financial data system.
