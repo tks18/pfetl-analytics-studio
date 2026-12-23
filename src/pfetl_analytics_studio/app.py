@@ -25,6 +25,7 @@ from pfetl_analytics_studio.core_integration import (
     CoreOwnershipMode,
     CorePreferenceRepository,
     CoreRefreshCoordinator,
+    read_parent_core_host,
 )
 from pfetl_analytics_studio.data import (
     CompatibilityStatus,
@@ -1192,9 +1193,12 @@ def create_app(
     """
     session = AppSessionManager(initial_profile=profile)
     pref_repo = CorePreferenceRepository()
+    parent_host = read_parent_core_host() if owner_mode == CoreOwnershipMode.CORE_MANAGED else None
+    parent_host = read_parent_core_host() if owner_mode == CoreOwnershipMode.CORE_MANAGED else None
     coordinator = CoreRefreshCoordinator(
         session,
         owner_mode=owner_mode,
+        parent_host=parent_host,
         runtime_file=runtime_file,
         reload_mode=reload_mode,
     )

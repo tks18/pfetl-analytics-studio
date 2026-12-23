@@ -229,13 +229,93 @@ def _format_elapsed(seconds: float) -> str:
     return f"{mins:02d}:{secs:02d}"
 
 
+def _open_hosted_core_info_dialog(
+    coordinator: CoreRefreshCoordinator,
+    *,
+    published_core_version: str | None = None,
+) -> None:
+    """Open read-only info dialog describing the pinned launching Core host."""
+    host = coordinator.parent_host
+    selection = coordinator.resolve_effective_selection(None)
+    err = coordinator.parent_validation_error
+
+    dialog = ui.dialog()
+    with dialog, ui.card().classes("studio-card w-[620px] max-w-full p-6 rounded-xl gap-4"):
+        with ui.row().classes("w-full items-center justify-between"):
+            with ui.row().classes("items-center gap-2"):
+                ui.icon("verified_user", size="sm").style(f"color: {StudioColor.ACCENT}")
+                ui.label("Hosted by PFETL Core").classes("text-lg font-semibold")
+            ui.button(icon="close", on_click=dialog.close).props("flat round dense color=white")
+
+        ui.label(
+            "This Studio session was launched by PFETL Core. Pipeline refreshes are locked "
+            "to the launching host installation; standalone preferences are unchanged."
+        ).classes("text-xs").style(f"color: {StudioColor.MUTED}")
+
+        if published_core_version:
+            ui.label(f"Active warehouse published by Core: {published_core_version}").classes(
+                "text-xs"
+            ).style(f"color: {StudioColor.DIM}")
+
+        with (
+            ui.column()
+            .classes("w-full p-3 rounded-lg border gap-1.5")
+            .style(f"background-color: {StudioColor.SIDEBAR}; border-color: {StudioColor.BORDER}")
+        ):
+            if host is not None:
+                ui.label(f"Launch Mode: {host.mode}  |  Host PID: {host.pid or 'Unknown'}").classes(
+                    "text-xs font-semibold"
+                )
+                ui.label(str(host.executable_path)).classes("text-xs font-mono break-all").style(
+                    f"color: {StudioColor.MUTED}"
+                )
+            if selection is not None and selection.capability.version is not None:
+                with ui.row().classes("items-center gap-1.5 pt-1"):
+                    status_badge(selection.capability.version.format(), tone=BadgeTone.SUCCESS)
+                    status_badge("Run OK", tone=BadgeTone.SUCCESS, outline=True)
+                    status_badge("Pinned to Host", tone=BadgeTone.INFO, outline=True)
+            elif err:
+                ui.label(err).classes("text-xs pt-1").style(f"color: {StudioColor.ERROR}")
+            else:
+                ui.label("Validating launching Core executable…").classes(
+                    "text-xs italic pt-1"
+                ).style(f"color: {StudioColor.MUTED}")
+
+        with (
+            ui.row()
+            .classes("w-full items-center justify-end gap-2 pt-2 border-t")
+            .style(f"border-color: {StudioColor.BORDER}")
+        ):
+            if coordinator.can_focus_parent_window:
+
+                def _focus_from_dialog() -> None:
+                    result = coordinator.focus_parent_core()
+                    ui.notify(result.message, type="positive" if result.accepted else "warning")
+
+                ui.button(
+                    "Switch to Core",
+                    icon="open_in_new",
+                    on_click=_focus_from_dialog,
+                ).props("outline no-caps color=primary")
+            ui.button("Close", on_click=dialog.close).props("no-caps color=primary")
+
+    dialog.open()
+
+
 def open_core_setup_dialog(
     pref_repo: CorePreferenceRepository,
     *,
+    coordinator: CoreRefreshCoordinator | None = None,
     published_core_version: str | None = None,
     on_saved: Callable[[], None] | None = None,
 ) -> None:
     """Open compact dialog to discover, probe, confirm, and save a Core executable."""
+    if coordinator is not None and coordinator.is_parent_pinned:
+        _open_hosted_core_info_dialog(
+            coordinator,
+            published_core_version=published_core_version,
+        )
+        return
     prefs = pref_repo.load()
     active_cmd = prefs.active_selection.command if prefs.active_selection else None
     active_cap = prefs.active_selection.capability if prefs.active_selection else None
@@ -438,19 +518,32 @@ def render_core_header_controls(
     active_path: str,
     published_core_version: str | None = None,
 ) -> None:
-    """Render compact Run Pipeline, Open Core, and Core Setup controls in the header."""
-    prefs = pref_repo.load()
-    selection = prefs.active_selection
+    """Render compact Run Pipeline, Open/Switch Core, and Core Setup controls in the header."""
+    is_pinned = coordinator.is_parent_pinned
+    saved_selection = None if is_pinned else pref_repo.load().active_selection
+    selection = coordinator.resolve_effective_selection(saved_selection)
 
-    setup_tooltip = (
-        f"Core executable setup ({selection.capability.version.format()})"
-        if selection and selection.capability.version
-        else "Configure PFETL Core executable"
-    )
+    if is_pinned and selection is None and not coordinator.parent_validation_error:
+        selection = coordinator.ensure_parent_selection_validated()
+
+    if is_pinned:
+        setup_tooltip = (
+            f"Hosted by PFETL Core {selection.capability.version.format()} (locked)"
+            if selection and selection.capability.version
+            else "Hosted by PFETL Core (locked to launching host)"
+        )
+    else:
+        setup_tooltip = (
+            f"Core executable setup ({selection.capability.version.format()})"
+            if selection and selection.capability.version
+            else "Configure PFETL Core executable"
+        )
+
     setup_btn = ui.button(
-        icon="tune",
+        icon="verified_user" if is_pinned else "tune",
         on_click=lambda: open_core_setup_dialog(
             pref_repo,
+            coordinator=coordinator,
             published_core_version=published_core_version,
             on_saved=lambda: ui.navigate.to(active_path),
         ),
@@ -458,24 +551,38 @@ def render_core_header_controls(
     with setup_btn:
         ui.tooltip(setup_tooltip)
 
-    open_reason = coordinator.get_open_core_disabled_reason(profile, selection)
+    if coordinator.can_focus_parent_window:
 
-    def _on_open_core() -> None:
-        result = coordinator.open_core_desktop(profile, selection)
-        ui.notify(
-            result.message,
-            type="positive" if result.accepted else "warning",
-        )
+        def _on_switch_core() -> None:
+            result = coordinator.focus_parent_core()
+            ui.notify(result.message, type="positive" if result.accepted else "warning")
 
-    open_btn = ui.button(
-        "Open Core",
-        icon="open_in_new",
-        on_click=_on_open_core,
-    ).props("outline dense size=sm no-caps color=grey-3")
-    if open_reason is not None:
-        open_btn.disable()
-    with open_btn:
-        ui.tooltip(open_reason or "Open PFETL Core desktop with the active profile")
+        switch_btn = ui.button(
+            "Switch to Core",
+            icon="open_in_new",
+            on_click=_on_switch_core,
+        ).props("outline dense size=sm no-caps color=grey-3")
+        with switch_btn:
+            ui.tooltip("Bring the running PFETL Core window to the foreground")
+    else:
+        open_reason = coordinator.get_open_core_disabled_reason(profile, selection)
+
+        def _on_open_core() -> None:
+            result = coordinator.open_core_desktop(profile, selection)
+            ui.notify(
+                result.message,
+                type="positive" if result.accepted else "warning",
+            )
+
+        open_btn = ui.button(
+            "Open Core",
+            icon="open_in_new",
+            on_click=_on_open_core,
+        ).props("outline dense size=sm no-caps color=grey-3")
+        if open_reason is not None:
+            open_btn.disable()
+        with open_btn:
+            ui.tooltip(open_reason or "Open PFETL Core desktop with the active profile")
 
     run_reason = coordinator.get_run_disabled_reason(profile, selection)
 
