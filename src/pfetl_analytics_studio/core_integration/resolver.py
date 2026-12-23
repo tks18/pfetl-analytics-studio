@@ -1,0 +1,432 @@
+"""Deterministic PFETL Core executable discovery and capability probing.
+
+Owns
+----
+- Candidate discovery across automatic, global CLI, explicit file, Python environment,
+  bundled/portable, and sibling development checkout modes.
+- Filesystem identity fingerprinting to detect in-place upgrades or replacements.
+- Bounded CLI validation probing (`--version`, `run --help`, `gui --help`) under the
+  centralized hidden-console process policy.
+
+Does not own
+------------
+- Preference persistence (owned by `preferences.py`).
+- Pipeline execution or lifecycle coordination (owned by `service.py`).
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+import sysconfig
+from datetime import UTC, datetime
+from pathlib import Path
+
+from pfetl_analytics_studio.core_integration.models import (
+    CapabilityStatus,
+    CoreCapability,
+    CoreCommand,
+    ExecutableFingerprint,
+    ResolutionMode,
+    format_supported_range,
+    parse_semantic_version,
+)
+from pfetl_analytics_studio.core_integration.process import run_bounded_probe
+
+CORE_EXE_ENV_OVERRIDE = "PFETL_CORE_EXE"
+
+_CLI_BASENAME = "pfetl.exe" if sys.platform == "win32" else "pfetl"
+_UNIFIED_EXE_BASENAME = "PFETL.exe" if sys.platform == "win32" else "PFETL"
+_DISALLOWED_WRAPPER_SUFFIXES: frozenset[str] = frozenset({".bat", ".cmd", ".ps1", ".sh"})
+_VERSION_IDENTITY_PREFIX = "pfetl "
+
+
+def compute_executable_fingerprint(path: Path) -> ExecutableFingerprint | None:
+    """Capture canonical filesystem identity `(path, size, mtime_ns)` if accessible."""
+    try:
+        resolved = path.resolve()
+        stat = resolved.stat()
+    except OSError:
+        return None
+    if not resolved.is_file():
+        return None
+    return ExecutableFingerprint(
+        canonical_path=str(resolved),
+        size_bytes=int(stat.st_size),
+        mtime_ns=int(stat.st_mtime_ns),
+    )
+
+
+def _is_disallowed_wrapper(path: Path) -> bool:
+    """Return True for shell wrapper scripts that should never be executed directly."""
+    return path.suffix.lower() in _DISALLOWED_WRAPPER_SUFFIXES
+
+
+def _is_python_interpreter(path: Path) -> bool:
+    """Return True when `path` appears to be a CPython interpreter executable."""
+    stem = path.stem.lower()
+    return stem in {"python", "python3", "pythonw"} or stem.startswith("python3.")
+
+
+def _build_command_for_file(
+    candidate: Path,
+    *,
+    source: str,
+    mode: ResolutionMode,
+    as_module: bool = False,
+) -> CoreCommand | None:
+    """Build a canonical `CoreCommand` for an existing local executable file."""
+    try:
+        resolved = candidate.expanduser().resolve()
+    except OSError:
+        return None
+    if not resolved.is_file() or _is_disallowed_wrapper(resolved):
+        return None
+
+    fingerprint = compute_executable_fingerprint(resolved)
+    if fingerprint is None:
+        return None
+
+    prefix: tuple[str, ...]
+    if as_module:
+        prefix = (str(resolved), "-m", "personal_finance_etl")
+        label = "python-module"
+    elif "pfetl.exe" == resolved.name.lower() or resolved.name.lower() == "pfetl":
+        prefix = (str(resolved),)
+        label = "console-cli"
+    else:
+        prefix = (str(resolved),)
+        label = "unified-executable"
+
+    return CoreCommand(
+        source=source,
+        mode=mode,
+        executable_path=str(resolved),
+        argv_prefix=prefix,
+        launch_kind_label=label,
+        fingerprint=fingerprint,
+    )
+
+
+def _resolve_env_override() -> CoreCommand | None:
+    """Resolve candidate from `PFETL_CORE_EXE` environment variable if configured."""
+    raw = os.environ.get(CORE_EXE_ENV_OVERRIDE, "").strip()
+    if not raw:
+        return None
+    candidate = Path(raw)
+    if _is_python_interpreter(candidate):
+        return _build_command_for_file(
+            candidate,
+            source="env-override",
+            mode=ResolutionMode.AUTOMATIC,
+            as_module=True,
+        )
+    return _build_command_for_file(
+        candidate,
+        source="env-override",
+        mode=ResolutionMode.AUTOMATIC,
+    )
+
+
+def _resolve_global_cli(mode: ResolutionMode) -> CoreCommand | None:
+    """Resolve globally installed `pfetl` console entrypoint on PATH."""
+    found = shutil.which("pfetl")
+    if not found:
+        return None
+    return _build_command_for_file(Path(found), source="global-cli", mode=mode)
+
+
+def _resolve_bundled_portable(mode: ResolutionMode) -> CoreCommand | None:
+    """Search known Studio-adjacent portable directories for a bundled Core executable."""
+    search_roots: list[Path] = [Path(sys.executable).resolve().parent]
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass is not None:
+        meipass_path = Path(str(meipass)).resolve()
+        if meipass_path not in search_roots:
+            search_roots.append(meipass_path)
+
+    for root in search_roots:
+        for candidate in (
+            root / "core" / _UNIFIED_EXE_BASENAME,
+            root / "core" / _CLI_BASENAME,
+            root / _UNIFIED_EXE_BASENAME,
+        ):
+            cmd = _build_command_for_file(candidate, source="bundled-portable", mode=mode)
+            if cmd is not None:
+                return cmd
+    return None
+
+
+def _resolve_python_env(
+    mode: ResolutionMode,
+    *,
+    selected_path: str | None = None,
+) -> CoreCommand | None:
+    """Resolve Core from the active or explicitly selected Python environment."""
+    is_frozen = bool(getattr(sys, "frozen", False) or getattr(sys, "_MEIPASS", None))
+    if selected_path:
+        target = Path(selected_path).expanduser()
+        if target.is_dir():
+            scripts_dir = target / ("Scripts" if sys.platform == "win32" else "bin")
+            cli_cmd = _build_command_for_file(
+                scripts_dir / _CLI_BASENAME,
+                source="python-env",
+                mode=mode,
+            )
+            if cli_cmd is not None:
+                return cli_cmd
+            py_name = "python.exe" if sys.platform == "win32" else "python"
+            return _build_command_for_file(
+                scripts_dir / py_name,
+                source="python-env",
+                mode=mode,
+                as_module=True,
+            )
+        if _is_python_interpreter(target):
+            return _build_command_for_file(
+                target,
+                source="python-env",
+                mode=mode,
+                as_module=True,
+            )
+        return _build_command_for_file(target, source="python-env", mode=mode)
+
+    # Never invoke a frozen Studio executable as a Python interpreter.
+    if is_frozen:
+        return None
+
+    scripts_value = sysconfig.get_path("scripts")
+    candidate_dirs: list[Path] = []
+    if scripts_value:
+        candidate_dirs.append(Path(scripts_value))
+    exe_parent = Path(sys.executable).resolve().parent
+    if exe_parent not in candidate_dirs:
+        candidate_dirs.append(exe_parent)
+
+    for scripts_dir in candidate_dirs:
+        cli_cmd = _build_command_for_file(
+            scripts_dir / _CLI_BASENAME,
+            source="installed-env",
+            mode=mode,
+        )
+        if cli_cmd is not None:
+            return cli_cmd
+
+    return _build_command_for_file(
+        Path(sys.executable),
+        source="installed-module",
+        mode=mode,
+        as_module=True,
+    )
+
+
+def _resolve_dev_checkout(mode: ResolutionMode) -> CoreCommand | None:
+    """Resolve Core from a sibling `personal-finance-etl` development checkout."""
+    repo_root = Path(__file__).resolve().parents[3]
+    sibling_root = repo_root.parent / "personal-finance-etl"
+    if not sibling_root.is_dir():
+        return None
+
+    venv_scripts = sibling_root / ".venv" / ("Scripts" if sys.platform == "win32" else "bin")
+    candidates = (
+        (sibling_root / "dist" / _UNIFIED_EXE_BASENAME, "dev-dist"),
+        (venv_scripts / _CLI_BASENAME, "dev-venv"),
+    )
+    for path, source in candidates:
+        cmd = _build_command_for_file(path, source=source, mode=mode)
+        if cmd is not None:
+            return cmd
+    return None
+
+
+def resolve_core_candidates(
+    mode: ResolutionMode,
+    *,
+    explicit_path: str | None = None,
+) -> list[CoreCommand]:
+    """Discover trusted Core executable candidates according to `mode`.
+
+    Explicit modes never silently fall back to unrelated installations.
+    """
+    candidates: list[CoreCommand] = []
+    seen_prefixes: set[tuple[str, ...]] = set()
+
+    def _add(cmd: CoreCommand | None) -> None:
+        if cmd is not None and cmd.argv_prefix not in seen_prefixes:
+            seen_prefixes.add(cmd.argv_prefix)
+            candidates.append(cmd)
+
+    if mode == ResolutionMode.AUTOMATIC:
+        _add(_resolve_env_override())
+        _add(_resolve_bundled_portable(mode))
+        _add(_resolve_python_env(mode))
+        _add(_resolve_global_cli(mode))
+        _add(_resolve_dev_checkout(mode))
+        return candidates
+
+    if mode == ResolutionMode.GLOBAL_CLI:
+        _add(_resolve_global_cli(mode))
+        return candidates
+
+    if mode == ResolutionMode.EXPLICIT_FILE:
+        if explicit_path:
+            target = Path(explicit_path)
+            _add(
+                _build_command_for_file(
+                    target,
+                    source="user-selected",
+                    mode=mode,
+                    as_module=_is_python_interpreter(target),
+                )
+            )
+        return candidates
+
+    if mode == ResolutionMode.PYTHON_ENV:
+        _add(_resolve_python_env(mode, selected_path=explicit_path))
+        return candidates
+
+    if mode == ResolutionMode.BUNDLED_PORTABLE:
+        _add(_resolve_bundled_portable(mode))
+        return candidates
+
+    if mode == ResolutionMode.DEV_CHECKOUT:
+        _add(_resolve_dev_checkout(mode))
+        return candidates
+
+    return candidates
+
+
+def _has_required_flags(help_text: str, required_flags: tuple[str, ...]) -> bool:
+    """Return True when every required CLI option flag appears in `help_text`."""
+    return all(flag in help_text for flag in required_flags)
+
+
+def _extract_version_line(stdout: str, stderr: str) -> str:
+    """Select the primary non-empty output line reported by `--version`."""
+    for blob in (stdout, stderr):
+        for line in blob.splitlines():
+            clean = line.strip()
+            if clean:
+                return clean
+    return ""
+
+
+def probe_command_capabilities(
+    command: CoreCommand,
+    *,
+    timeout_seconds: float = 45.0,
+) -> CoreCapability:
+    """Probe a candidate command for identity, supported version, run, and GUI flags."""
+    checked_at = datetime.now(UTC)
+    current_fp = compute_executable_fingerprint(Path(command.executable_path))
+    if current_fp is None:
+        return CoreCapability(
+            checked_at=checked_at,
+            status=CapabilityStatus.UNAVAILABLE,
+            reason=f"Executable not found or unreadable: '{command.executable_path}'.",
+        )
+    if command.fingerprint is not None and current_fp != command.fingerprint:
+        return CoreCapability(
+            checked_at=checked_at,
+            status=CapabilityStatus.ERROR,
+            reason="Executable changed on disk during validation; re-select and confirm.",
+        )
+
+    ver_res = run_bounded_probe(
+        [*command.argv_prefix, "--version"],
+        timeout_seconds=timeout_seconds,
+    )
+    if ver_res.timed_out:
+        return CoreCapability(
+            checked_at=checked_at,
+            status=CapabilityStatus.ERROR,
+            reason="Timed out waiting for Core version probe.",
+        )
+    if not ver_res.ok:
+        detail = ver_res.error_message or ver_res.stderr.strip() or ver_res.stdout.strip()
+        return CoreCapability(
+            checked_at=checked_at,
+            status=CapabilityStatus.ERROR,
+            reason=f"Version probe failed (exit {ver_res.exit_code}): {detail or 'unknown error'}.",
+        )
+
+    raw_ver = _extract_version_line(ver_res.stdout, ver_res.stderr)
+    parsed_ver = parse_semantic_version(raw_ver, required_prefix=_VERSION_IDENTITY_PREFIX)
+    if parsed_ver is None:
+        return CoreCapability(
+            raw_version=raw_ver,
+            checked_at=checked_at,
+            status=CapabilityStatus.UNSUPPORTED,
+            reason=(
+                f"Unrecognized Core version identity '{raw_ver or 'EMPTY'}'. "
+                "Expected literal prefix 'pfetl ' followed by a strict semantic version."
+            ),
+        )
+
+    if not parsed_ver.is_supported_core():
+        return CoreCapability(
+            version=parsed_ver,
+            raw_version=raw_ver,
+            checked_at=checked_at,
+            status=CapabilityStatus.UNSUPPORTED,
+            reason=(
+                f"Core {parsed_ver.format()} is outside the supported compatibility window "
+                f"({format_supported_range()})."
+            ),
+        )
+
+    run_res = run_bounded_probe(
+        [*command.argv_prefix, "run", "--help"],
+        timeout_seconds=timeout_seconds,
+    )
+    run_help = f"{run_res.stdout}\n{run_res.stderr}"
+    can_run = run_res.ok and _has_required_flags(run_help, ("--config", "--rules", "--cron"))
+
+    gui_res = run_bounded_probe(
+        [*command.argv_prefix, "gui", "--help"],
+        timeout_seconds=timeout_seconds,
+    )
+    gui_help = f"{gui_res.stdout}\n{gui_res.stderr}"
+    can_open_exact_gui = gui_res.ok and _has_required_flags(gui_help, ("--config", "--rules"))
+
+    if not can_run:
+        return CoreCapability(
+            version=parsed_ver,
+            raw_version=raw_ver,
+            can_run=False,
+            can_open_exact_gui=can_open_exact_gui,
+            checked_at=checked_at,
+            status=CapabilityStatus.UNSUPPORTED,
+            reason=(
+                "Selected executable does not advertise required unattended flags "
+                "(--config, --rules, --cron)."
+            ),
+        )
+
+    note = ""
+    if not can_open_exact_gui:
+        note = "Run Pipeline supported; exact-profile desktop GUI launch is unavailable."
+    return CoreCapability(
+        version=parsed_ver,
+        raw_version=raw_ver,
+        can_run=True,
+        can_open_exact_gui=can_open_exact_gui,
+        checked_at=checked_at,
+        status=CapabilityStatus.SUPPORTED,
+        reason=note,
+    )
+
+
+def verify_command_identity_unchanged(command: CoreCommand) -> tuple[bool, str]:
+    """Verify the saved executable still exists at its canonical path with matching identity."""
+    current_fp = compute_executable_fingerprint(Path(command.executable_path))
+    if current_fp is None:
+        return False, f"Selected Core executable is missing: '{command.executable_path}'."
+    if command.fingerprint is not None and current_fp != command.fingerprint:
+        return (
+            False,
+            "Selected Core executable has changed or been upgraded on disk. "
+            "Open Core Setup to revalidate and confirm.",
+        )
+    return True, ""
