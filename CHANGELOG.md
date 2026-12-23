@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.1.1](https://github.com/tks18/pfetl-analytics-studio/compare/2.1.0...2.1.1) (2026-12-23)
+
+
+### Bug Fixes 🛠
+
+* **core-integration:** enforce schema check and profile isolation ([9d028ad](https://github.com/tks18/pfetl-analytics-studio/commit/9d028adc2929381db0c8f96713108d59841b0833))
+* **ui:** gate diagnostics and guard mutations during refresh ([881dcc8](https://github.com/tks18/pfetl-analytics-studio/commit/881dcc839b0dfa2591cad106b238acd75f4225a1))
+
+
+### Tests 🧪
+
+* **core-integration:** cover compatibility, isolation, and symlinks ([382645d](https://github.com/tks18/pfetl-analytics-studio/commit/382645d972ac7acac489a5542532633f0794d731))
+
 ## [2.1.0](https://github.com/tks18/pfetl-analytics-studio/compare/2.0.3...2.1.0) (2026-12-23)
 
 
