@@ -377,6 +377,42 @@ class AppSessionManager:
             self._hydrate_from_stores()
         return self._context
 
+    def complete_delegated_refresh(
+        self,
+        *,
+        preserve_historical_ops: bool = False,
+    ) -> AppContext:
+        """Invalidate the entire active profile cache and reload after a delegated Core run.
+
+        Preserves active tabs, sidebar state, and supported period/filter requests while
+        defaulting analytical selection to the latest verified publication.
+        """
+        prof_id = self._context.profile_id
+        if prof_id is not None:
+            self.cache.invalidate_profile(prof_id)
+
+        next_mode = (
+            self._context.run_mode
+            if preserve_historical_ops
+            else RunSelectionMode.LATEST_SUCCESSFUL
+        )
+        next_selected_run = self._context.selected_run_id if preserve_historical_ops else None
+        self._context = self._context.model_copy(
+            update={
+                "run_mode": next_mode,
+                "selected_run_id": next_selected_run,
+                "period_context": None,
+                "period_options": None,
+                "filter_options": None,
+                "refresh_token": self._context.refresh_token + 1,
+            }
+        )
+        self._hydrated = False
+        self._warehouse_fingerprint = None
+        if self._context.profile is not None:
+            self._hydrate_from_stores()
+        return self._context
+
     @staticmethod
     def _compute_warehouse_fingerprint(profile: PFETLProfile) -> tuple[str, int, int] | None:
         """Capture resolved DuckDB file identity `(path, size, mtime_ns)` for swap detection."""
