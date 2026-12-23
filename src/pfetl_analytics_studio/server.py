@@ -33,6 +33,7 @@ from platformdirs import user_data_dir
 
 from pfetl_analytics_studio import __version__
 from pfetl_analytics_studio.app import create_app
+from pfetl_analytics_studio.core_integration import detect_ownership_mode
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.resources import resolve_resource_path
 from pfetl_analytics_studio.state import StudioStateStore
@@ -313,7 +314,13 @@ def run_server(config: StudioServerConfig) -> int:
         atexit.register(remove_runtime_metadata, rt_path)
 
     icon_path = resolve_resource_path("logo.ico") or resolve_resource_path("logo.png")
-    create_app(profile=profile)
+    ownership_mode = detect_ownership_mode(runtime_file=config.runtime_file)
+    create_app(
+        profile=profile,
+        runtime_file=config.runtime_file,
+        owner_mode=ownership_mode,
+        reload_mode=config.reload,
+    )
     ui.run(  # pyright: ignore[reportUnknownMemberType]
         host=config.host,
         port=resolved_port,
