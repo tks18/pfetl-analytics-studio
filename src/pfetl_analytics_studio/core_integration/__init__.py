@@ -35,13 +35,18 @@ from pfetl_analytics_studio.core_integration.models import (
     parse_semantic_version,
 )
 from pfetl_analytics_studio.core_integration.ownership import (
+    CORE_PARENT_EXE_ENV,
+    CORE_PARENT_MODE_ENV,
+    CORE_PARENT_PID_ENV,
     OWNER_CORE,
     OWNER_TRAY,
     STUDIO_OWNER_ENV,
+    ParentCoreHost,
     RefreshInterlock,
     build_refresh_lock_path,
     detect_ownership_mode,
     is_refresh_interlock_held,
+    read_parent_core_host,
 )
 from pfetl_analytics_studio.core_integration.preferences import (
     PREFERENCE_KEY,
@@ -60,11 +65,13 @@ from pfetl_analytics_studio.core_integration.process import (
     build_sanitized_child_env,
     build_subprocess_creation_flags,
     can_break_away_from_current_job,
+    focus_process_main_window,
     run_bounded_probe,
     sanitize_log_line,
 )
 from pfetl_analytics_studio.core_integration.resolver import (
     CORE_EXE_ENV_OVERRIDE,
+    build_parent_core_command,
     compute_executable_fingerprint,
     probe_command_capabilities,
     resolve_core_candidates,
@@ -78,6 +85,9 @@ from pfetl_analytics_studio.core_integration.service import (
 
 __all__ = [
     "CORE_EXE_ENV_OVERRIDE",
+    "CORE_PARENT_EXE_ENV",
+    "CORE_PARENT_MODE_ENV",
+    "CORE_PARENT_PID_ENV",
     "MAX_HISTORY_ENTRIES",
     "OWNER_CORE",
     "OWNER_TRAY",
@@ -99,6 +109,7 @@ __all__ = [
     "ExecutableFingerprint",
     "LaunchKind",
     "OperationLeaseGate",
+    "ParentCoreHost",
     "PreflightBaseline",
     "PreflightCheckResult",
     "ProbeResult",
@@ -106,6 +117,7 @@ __all__ = [
     "ResolutionMode",
     "SemanticVersion",
     "TerminalOutcome",
+    "build_parent_core_command",
     "build_refresh_lock_path",
     "build_sanitized_child_env",
     "build_subprocess_creation_flags",
@@ -113,10 +125,12 @@ __all__ = [
     "compute_executable_fingerprint",
     "compute_file_sha256",
     "detect_ownership_mode",
+    "focus_process_main_window",
     "format_supported_range",
     "is_refresh_interlock_held",
     "parse_semantic_version",
     "probe_command_capabilities",
+    "read_parent_core_host",
     "resolve_core_candidates",
     "run_bounded_probe",
     "run_refresh_preflight",

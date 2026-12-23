@@ -30,7 +30,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from pfetl_analytics_studio.core_integration.models import LaunchKind
-from pfetl_analytics_studio.core_integration.ownership import STUDIO_OWNER_ENV
+from pfetl_analytics_studio.core_integration.ownership import (
+    CORE_PARENT_EXE_ENV,
+    CORE_PARENT_MODE_ENV,
+    CORE_PARENT_PID_ENV,
+    STUDIO_OWNER_ENV,
+)
 
 _ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -177,6 +182,9 @@ def build_sanitized_child_env(
     """
     env = dict(os.environ if base_env is None else base_env)
     env.pop(STUDIO_OWNER_ENV, None)
+    env.pop(CORE_PARENT_EXE_ENV, None)
+    env.pop(CORE_PARENT_MODE_ENV, None)
+    env.pop(CORE_PARENT_PID_ENV, None)
     env["PYTHONUNBUFFERED"] = "1"
     env.setdefault("PYTHONIOENCODING", "utf-8")
 
@@ -299,6 +307,54 @@ def run_bounded_probe(
         timed_out=timed_out,
         error_message="Probe timed out." if timed_out else "",
     )
+
+
+def focus_process_main_window(pid: int) -> tuple[bool, str]:
+    """Bring the visible top-level window owned by `pid` to the foreground on Windows.
+
+    Returns `(True, message)` on success or `(False, reason)` when unsupported or no
+    matching window is found.
+    """
+    if pid <= 0:
+        return False, "Parent Core process identifier is invalid."
+    if sys.platform != "win32":
+        return False, "Window focusing is only supported on Windows."
+
+    try:
+        from ctypes import wintypes  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        matched_hwnds: list[int] = []
+        sw_restore = 9
+
+        enum_proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def _enum_callback(hwnd: int, _lparam: int) -> bool:
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            win_pid = wintypes.DWORD(0)
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(win_pid))
+            if int(win_pid.value) != pid:
+                return True
+            title_len = int(user32.GetWindowTextLengthW(hwnd))
+            owner = user32.GetWindow(hwnd, 4)  # GW_OWNER
+            if title_len > 0 and not owner:
+                matched_hwnds.append(int(hwnd))
+                return False
+            return True
+
+        callback = enum_proc_type(_enum_callback)
+        user32.EnumWindows(callback, 0)
+        if not matched_hwnds:
+            return False, "Parent PFETL Core window could not be located."
+
+        hwnd = matched_hwnds[0]
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, sw_restore)
+        user32.SetForegroundWindow(hwnd)
+        return True, "Switched to the running PFETL Core window."
+    except (OSError, AttributeError) as exc:
+        return False, f"Unable to focus PFETL Core window: {exc}"
 
 
 def sanitize_log_line(raw: str, *, max_length: int = _MAX_LOG_LINE_LEN) -> str:

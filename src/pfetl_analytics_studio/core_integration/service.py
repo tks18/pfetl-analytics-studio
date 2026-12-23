@@ -36,10 +36,11 @@ from pfetl_analytics_studio.core_integration.models import (
     CoreOwnershipMode,
     CoreSelection,
     LaunchKind,
+    ResolutionMode,
     TerminalOutcome,
     parse_semantic_version,
 )
-from pfetl_analytics_studio.core_integration.ownership import RefreshInterlock
+from pfetl_analytics_studio.core_integration.ownership import ParentCoreHost, RefreshInterlock
 from pfetl_analytics_studio.core_integration.preflight import (
     PreflightBaseline,
     compute_file_sha256,
@@ -51,8 +52,11 @@ from pfetl_analytics_studio.core_integration.process import (
     build_sanitized_child_env,
     build_subprocess_creation_flags,
     can_break_away_from_current_job,
+    focus_process_main_window,
 )
 from pfetl_analytics_studio.core_integration.resolver import (
+    build_parent_core_command,
+    probe_command_capabilities,
     verify_command_identity_unchanged,
 )
 from pfetl_analytics_studio.data import (
@@ -161,6 +165,7 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
         session: AppSessionManager,
         *,
         owner_mode: CoreOwnershipMode = CoreOwnershipMode.STANDALONE,
+        parent_host: ParentCoreHost | None = None,
         runtime_file: Path | None = None,
         reload_mode: bool = False,
         drain_timeout_seconds: float = _DEFAULT_DRAIN_TIMEOUT_SECONDS,
@@ -169,6 +174,9 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
         """Initialize coordinator bound to the server's `AppSessionManager`."""
         self._session = session
         self._owner_mode = owner_mode
+        self._parent_host = parent_host if owner_mode == CoreOwnershipMode.CORE_MANAGED else None
+        self._parent_selection: CoreSelection | None = None
+        self._parent_error: str = ""
         self._runtime_file = runtime_file
         self._reload_mode = reload_mode
         self._drain_timeout_seconds = drain_timeout_seconds
@@ -201,6 +209,90 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
     def owner_mode(self) -> CoreOwnershipMode:
         """Return detected lifecycle ownership mode for this Studio server."""
         return self._owner_mode
+
+    @property
+    def parent_host(self) -> ParentCoreHost | None:
+        """Return launching Core host metadata when hosted by Core."""
+        return self._parent_host
+
+    @property
+    def is_parent_pinned(self) -> bool:
+        """Return True when refreshes are locked to the launching Core executable."""
+        return self._owner_mode == CoreOwnershipMode.CORE_MANAGED and self._parent_host is not None
+
+    @property
+    def can_focus_parent_window(self) -> bool:
+        """Return True when Studio can bring the launching Core window to front."""
+        return (
+            sys.platform == "win32"
+            and self.is_parent_pinned
+            and self._parent_host is not None
+            and self._parent_host.pid is not None
+        )
+
+    @property
+    def parent_validation_error(self) -> str:
+        """Return latest validation error for the pinned parent Core executable, if any."""
+        with self._lock:
+            return self._parent_error
+
+    def resolve_effective_selection(
+        self,
+        saved_selection: CoreSelection | None,
+    ) -> CoreSelection | None:
+        """Return the active selection, preferring the pinned parent host when hosted."""
+        if self.is_parent_pinned:
+            with self._lock:
+                return self._parent_selection
+        return saved_selection
+
+    def ensure_parent_selection_validated(self) -> CoreSelection | None:
+        """Lazily probe and cache the launching Core executable for Core-managed sessions."""
+        if not self.is_parent_pinned or self._parent_host is None:
+            return None
+        with self._lock:
+            cached = self._parent_selection
+        if cached is not None:
+            id_ok, _ = verify_command_identity_unchanged(cached.command)
+            if id_ok:
+                return cached
+
+        cmd = build_parent_core_command(self._parent_host)
+        if cmd is None:
+            with self._lock:
+                self._parent_selection = None
+                self._parent_error = f"Launching Core executable is unavailable: '{self._parent_host.executable_path}'."
+            return None
+
+        capability = probe_command_capabilities(cmd)
+        if capability.status != CapabilityStatus.SUPPORTED or not capability.can_run:
+            with self._lock:
+                self._parent_selection = None
+                self._parent_error = (
+                    capability.reason or "Launching Core executable failed validation."
+                )
+            return None
+
+        selection = CoreSelection(
+            mode=ResolutionMode.AUTOMATIC,
+            command=cmd,
+            capability=capability,
+            confirmed_at=datetime.now(UTC),
+        )
+        with self._lock:
+            self._parent_selection = selection
+            self._parent_error = ""
+        return selection
+
+    def focus_parent_core(self) -> ActionResult:
+        """Bring the running parent PFETL Core window to the foreground on Windows."""
+        if not self.is_parent_pinned or self._parent_host is None or self._parent_host.pid is None:
+            return ActionResult(
+                accepted=False,
+                message="Parent PFETL Core window handle is unavailable in this session.",
+            )
+        ok, message = focus_process_main_window(self._parent_host.pid)
+        return ActionResult(accepted=ok, message=message)
 
     @property
     def is_busy(self) -> bool:
@@ -238,13 +330,21 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
             )
         if profile is None:
             return "Connect a Settings and FinancialRules profile first."
-        if selection is None:
+        effective_selection = self.resolve_effective_selection(selection)
+        if self.is_parent_pinned and effective_selection is None:
+            with self._lock:
+                err = self._parent_error
+            return err or "Validating launching PFETL Core host executable…"
+        if effective_selection is None:
             return "Select and confirm a PFETL Core installation first."
         if (
-            selection.capability.status != CapabilityStatus.SUPPORTED
-            or not selection.capability.can_run
+            effective_selection.capability.status != CapabilityStatus.SUPPORTED
+            or not effective_selection.capability.can_run
         ):
-            return selection.capability.reason or "Selected Core executable cannot run unattended."
+            return (
+                effective_selection.capability.reason
+                or "Selected Core executable cannot run unattended."
+            )
         return None
 
     def get_open_core_disabled_reason(
@@ -323,10 +423,11 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
     ) -> ActionResult:
         """Atomically reserve execution, close admission, and spawn the refresh worker."""
         with self._lock:
-            reason = self.get_run_disabled_reason(profile, selection)
+            effective_selection = self.resolve_effective_selection(selection)
+            reason = self.get_run_disabled_reason(profile, effective_selection)
             if reason is not None:
                 return ActionResult(accepted=False, message=reason)
-            assert profile is not None and selection is not None
+            assert profile is not None and effective_selection is not None
 
             if self._interlock is not None:
                 acquired, interlock_reason = self._interlock.try_acquire()
@@ -360,7 +461,7 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
 
             worker = threading.Thread(
                 target=self._run_worker,
-                args=(gen, profile, selection, self._monotonic_start),
+                args=(gen, profile, effective_selection, self._monotonic_start),
                 name=f"pfetl-core-{self._attempt_id}",
                 daemon=True,
             )

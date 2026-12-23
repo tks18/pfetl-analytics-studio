@@ -32,6 +32,7 @@ from pfetl_analytics_studio.core_integration.models import (
     format_supported_range,
     parse_semantic_version,
 )
+from pfetl_analytics_studio.core_integration.ownership import ParentCoreHost
 from pfetl_analytics_studio.core_integration.process import run_bounded_probe
 
 CORE_EXE_ENV_OVERRIDE = "PFETL_CORE_EXE"
@@ -238,6 +239,16 @@ def _resolve_dev_checkout(mode: ResolutionMode) -> CoreCommand | None:
         if cmd is not None:
             return cmd
     return None
+
+
+def build_parent_core_command(host: ParentCoreHost) -> CoreCommand | None:
+    """Build a canonical `CoreCommand` pinned to the launching Core host process."""
+    return _build_command_for_file(
+        host.executable_path,
+        source="parent-host",
+        mode=ResolutionMode.AUTOMATIC,
+        as_module=(host.mode == "module"),
+    )
 
 
 def resolve_core_candidates(
