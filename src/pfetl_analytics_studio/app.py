@@ -905,6 +905,8 @@ def _render_shell_header(
                     tone=_compat_tone(ctx.compatibility.status),
                 )
             if coordinator is not None and pref_repo is not None:
+                latest_summary = f"{ctx.effective_run_id[:8]}" if ctx.effective_run_id else None
+                latest_summary = f"{ctx.effective_run_id[:8]}" if ctx.effective_run_id else None
                 render_core_header_controls(
                     coordinator,
                     pref_repo,
@@ -913,6 +915,7 @@ def _render_shell_header(
                     published_core_version=(
                         header_prov.application_version if header_prov else None
                     ),
+                    latest_run_summary=latest_summary,
                 )
             if ctx.profile is not None:
 
@@ -1213,7 +1216,11 @@ def create_app(
     def _render_route(route: NavRoute, active_path: str, show_profile_cards: bool) -> None:
         apply_studio_theme()
         if coordinator.is_busy:
-            render_refresh_busy_shell(coordinator, active_path=active_path)
+            render_refresh_busy_shell(
+                coordinator,
+                active_path=active_path,
+                profile=session.context.profile,
+            )
             return
 
         ctx = session.ensure_hydrated()

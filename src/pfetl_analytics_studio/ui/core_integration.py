@@ -33,12 +33,21 @@ from pfetl_analytics_studio.core_integration import (
     CorePreferenceRepository,
     CoreRefreshCoordinator,
     CoreSelection,
+    DiagnosticKind,
+    DiagnosticRunResult,
     LaunchKind,
+    LogSeverity,
+    ParsedDiagnosticTable,
     ResolutionMode,
     TerminalOutcome,
     build_subprocess_creation_flags,
+    format_byte_size,
+    inspect_local_readiness,
+    open_local_folder,
     probe_command_capabilities,
     resolve_core_candidates,
+    resolve_profile_folders,
+    run_core_diagnostic,
 )
 from pfetl_analytics_studio.profile import PFETLProfile
 from pfetl_analytics_studio.ui.cards import BadgeTone, status_badge
@@ -220,6 +229,472 @@ def _render_executable_status_card(
             save_btn.enable()
         else:
             save_btn.disable()
+
+
+_SEVERITY_COLORS: dict[str, str] = {
+    LogSeverity.STEP.value: "#38BDF8",
+    LogSeverity.SUCCESS.value: "#4ADE80",
+    LogSeverity.PROGRESS.value: "#60A5FA",
+    LogSeverity.SKIP.value: "#FBBF24",
+    LogSeverity.WARNING.value: "#F59E0B",
+    LogSeverity.FAILURE.value: "#F87171",
+    LogSeverity.RECOVERY.value: "#C084FC",
+    LogSeverity.INFO.value: "#CBD5E1",
+}
+
+
+def _render_folder_buttons(profile: PFETLProfile | None) -> None:
+    """Render quick Database, Logs, and Config folder opener buttons."""
+    if profile is None:
+        return
+    folders = resolve_profile_folders(profile)
+    for label, icon_name, target in (
+        ("Database Folder", "storage", folders.database_dir),
+        ("Logs Folder", "article", folders.logs_dir),
+        ("Config Folder", "folder_open", folders.config_dir),
+    ):
+
+        def _make_opener(dest: Path | None) -> Callable[[], None]:
+            def _open() -> None:
+                ok, msg = open_local_folder(dest)
+                ui.notify(msg, type="positive" if ok else "warning")
+
+            return _open
+
+        btn = ui.button(label, icon=icon_name, on_click=_make_opener(target)).props(
+            "outline dense size=sm no-caps color=grey-4"
+        )
+        if target is None:
+            btn.disable()
+        with btn:
+            ui.tooltip(str(target) if target else f"{label} not found")
+
+
+def _render_readiness_tile(
+    title: str,
+    value: str,
+    *,
+    tone_color: str | None = None,
+    subtitle: str = "",
+) -> None:
+    """Render a compact status tile inside the Pipeline Console dialog."""
+    with (
+        ui.column()
+        .classes("p-3 rounded-lg border gap-0.5 min-w-0")
+        .style(f"background-color: {StudioColor.SIDEBAR}; border-color: {StudioColor.BORDER}")
+    ):
+        ui.label(title).classes("text-[10px] font-semibold uppercase tracking-wide").style(
+            f"color: {StudioColor.DIM}"
+        )
+        ui.label(value).classes("text-sm font-bold truncate").style(
+            f"color: {tone_color or StudioColor.TEXT}"
+        )
+        if subtitle:
+            ui.label(subtitle).classes("text-[11px] font-mono truncate").style(
+                f"color: {StudioColor.MUTED}"
+            )
+
+
+def _status_badge_tone(value: str) -> BadgeTone:
+    """Map diagnostic status keywords to semantic Studio badge tones."""
+    upper = value.strip().upper()
+    if upper in {"PASS", "OK", "IDLE", "IDLE (FREE)", "SUCCESS", "YES"}:
+        return BadgeTone.SUCCESS
+    if upper in {"WARN", "WARNING", "NOT_REQUIRED"}:
+        return BadgeTone.WARNING
+    if upper in {"FAIL", "FAILED", "LOCKED", "NO"}:
+        return BadgeTone.ERROR
+    return BadgeTone.INFO
+
+
+def _render_doctor_checks_list(table: ParsedDiagnosticTable) -> None:
+    """Render `pfetl doctor` checks as clean native NiceGUI rows with status pills."""
+    with ui.column().classes("w-full gap-1.5 max-h-[380px] overflow-y-auto pr-1"):
+        for row in table.rows:
+            component = row[0] if len(row) > 0 else ""
+            status = row[1] if len(row) > 1 else ""
+            details = row[2] if len(row) > 2 else ""
+            remediation = row[3] if len(row) > 3 else ""
+            has_remedy = bool(remediation and remediation != "—")
+            border_color = (
+                StudioColor.ERROR
+                if status.upper() == "FAIL"
+                else (StudioColor.WARNING if status.upper() == "WARN" else StudioColor.BORDER)
+            )
+            with (
+                ui.row()
+                .classes("w-full items-start gap-3 px-3.5 py-2.5 rounded-lg border no-wrap")
+                .style(f"background-color: {StudioColor.SIDEBAR}; border-color: {border_color};")
+            ):
+                with ui.row().classes("w-[72px] shrink-0 pt-0.5"):
+                    status_badge(status.upper() or "INFO", tone=_status_badge_tone(status))
+                with ui.column().classes("gap-0.5 flex-1 min-w-0"):
+                    ui.label(component).classes("text-xs font-semibold")
+                    if details:
+                        ui.label(details).classes("text-xs break-words").style(
+                            f"color: {StudioColor.MUTED}"
+                        )
+                    if has_remedy:
+                        ui.label(f"Action: {remediation}").classes("text-xs break-words").style(
+                            f"color: {StudioColor.WARNING}"
+                        )
+
+
+def _render_native_diagnostic_card(table: ParsedDiagnosticTable) -> None:
+    """Render a parsed diagnostic key/value or multi-column table as a native card."""
+    badge_tokens = {
+        "PASS",
+        "WARN",
+        "FAIL",
+        "SUCCESS",
+        "FAILED",
+        "IDLE",
+        "IDLE (FREE)",
+        "LOCKED",
+        "NOT_REQUIRED",
+    }
+    with (
+        ui.column()
+        .classes("w-full p-3.5 rounded-lg border gap-2")
+        .style(f"background-color: {StudioColor.SIDEBAR}; border-color: {StudioColor.BORDER}")
+    ):
+        if table.title:
+            ui.label(table.title).classes("text-[11px] font-bold uppercase tracking-wider").style(
+                f"color: {StudioColor.DIM}"
+            )
+
+        if len(table.headers) == 2:
+            with ui.column().classes("w-full gap-1.5"):
+                for row in table.rows:
+                    key = row[0] if len(row) > 0 else ""
+                    val = row[1] if len(row) > 1 else ""
+                    with ui.row().classes("w-full items-start justify-between gap-4 no-wrap"):
+                        ui.label(key).classes("text-xs font-medium shrink-0 min-w-[140px]").style(
+                            f"color: {StudioColor.MUTED}"
+                        )
+                        if val.strip().upper() in badge_tokens:
+                            status_badge(val, tone=_status_badge_tone(val))
+                        else:
+                            ui.label(val).classes(
+                                "text-xs font-mono text-right break-all flex-1 min-w-0"
+                            )
+        else:
+            with ui.column().classes("w-full gap-1"):
+                if table.headers:
+                    with (
+                        ui.row()
+                        .classes("w-full items-center gap-3 pb-1 border-b")
+                        .style(f"border-color: {StudioColor.BORDER}")
+                    ):
+                        for h_idx, header in enumerate(table.headers):
+                            cls = (
+                                "text-[10px] font-semibold uppercase tracking-wide flex-1 min-w-0"
+                                if h_idx == 0
+                                else "text-[10px] font-semibold uppercase tracking-wide "
+                                "w-[110px] text-right shrink-0"
+                            )
+                            ui.label(header).classes(cls).style(f"color: {StudioColor.DIM}")
+                for row in table.rows:
+                    with ui.row().classes("w-full items-center gap-3 py-1 no-wrap"):
+                        for c_idx, cell in enumerate(row):
+                            if c_idx == 0:
+                                ui.label(cell).classes(
+                                    "text-xs font-medium flex-1 min-w-0 truncate"
+                                )
+                            elif cell.strip().upper() in {"PASS", "WARN", "FAIL", "YES", "NO"}:
+                                with ui.row().classes("w-[110px] justify-end shrink-0"):
+                                    status_badge(cell, tone=_status_badge_tone(cell))
+                            else:
+                                ui.label(cell).classes(
+                                    "text-xs font-mono w-[110px] text-right shrink-0"
+                                ).style(f"color: {StudioColor.MUTED}")
+
+
+def _render_diagnostic_output_panel(
+    container: ui.column,
+    result: DiagnosticRunResult | None,
+    *,
+    running_kind: DiagnosticKind | None = None,
+) -> None:
+    """Render structured diagnostic results using pure native NiceGUI cards and rows."""
+    container.clear()
+    with container:
+        if running_kind is not None:
+            with (
+                ui.row()
+                .classes("w-full items-center gap-3 p-4 rounded-lg border")
+                .style(
+                    f"background-color: {StudioColor.SIDEBAR}; border-color: {StudioColor.BORDER}"
+                )
+            ):
+                ui.spinner(size="sm", color="primary")
+                ui.label(f"Running `pfetl {running_kind}` via hidden console…").classes(
+                    "text-xs"
+                ).style(f"color: {StudioColor.MUTED}")
+            return
+        if result is None:
+            ui.label(
+                "Run Doctor, Check Status, or System Info above to inspect live Core diagnostics."
+            ).classes("text-xs italic py-2").style(f"color: {StudioColor.DIM}")
+            return
+
+        tone = BadgeTone.SUCCESS if result.ok else BadgeTone.ERROR
+        if result.doctor_summary is not None:
+            if result.doctor_summary.overall_status == "WARN":
+                tone = BadgeTone.WARNING
+            elif result.doctor_summary.overall_status == "FAIL":
+                tone = BadgeTone.ERROR
+            else:
+                tone = BadgeTone.SUCCESS
+
+        with ui.row().classes("w-full items-center justify-between gap-2 flex-wrap"):
+            with ui.row().classes("items-center gap-2"):
+                status_badge(
+                    result.doctor_summary.overall_status
+                    if result.doctor_summary is not None
+                    else ("OK" if result.ok else f"EXIT {result.exit_code}"),
+                    tone=tone,
+                )
+                ui.label(f"pfetl {result.kind}").classes("text-xs font-mono font-semibold")
+                if result.doctor_summary is not None:
+                    ds = result.doctor_summary
+                    ui.label(
+                        f"{ds.passed_count} pass · {ds.warn_count} warn · {ds.failed_count} fail"
+                    ).classes("text-xs").style(f"color: {StudioColor.MUTED}")
+            ui.label(f"{result.duration_seconds:.1f}s").classes("text-xs font-mono").style(
+                f"color: {StudioColor.DIM}"
+            )
+
+        if result.error_message:
+            ui.label(result.error_message).classes("text-xs").style(f"color: {StudioColor.ERROR}")
+
+        if result.tables:
+            if result.kind == "doctor" and len(result.tables) == 1:
+                _render_doctor_checks_list(result.tables[0])
+            else:
+                with ui.grid(columns=2).classes(
+                    "w-full gap-2.5 max-h-[380px] overflow-y-auto pr-1"
+                ):
+                    for tbl in result.tables:
+                        _render_native_diagnostic_card(tbl)
+        else:
+            escaped = html.escape(result.output or "(no output)")
+            ui.html(escaped, sanitize=False).classes(
+                "w-full max-h-[340px] overflow-y-auto p-3 rounded-lg border font-mono text-xs"
+            ).style(
+                f"background-color: {StudioColor.SIDEBAR}; "
+                f"border-color: {StudioColor.BORDER}; "
+                "white-space: pre-wrap; word-break: break-word;"
+            )
+
+
+def open_pipeline_console_dialog(
+    coordinator: CoreRefreshCoordinator,
+    pref_repo: CorePreferenceRepository,
+    profile: PFETLProfile | None,
+    *,
+    active_path: str,
+    published_core_version: str | None = None,
+    latest_run_summary: str | None = None,
+) -> None:
+    """Open the Pipeline Control & Diagnostics Console before starting a run."""
+    is_pinned = coordinator.is_parent_pinned
+    saved_selection = None if is_pinned else pref_repo.load().active_selection
+    selection = coordinator.resolve_effective_selection(saved_selection)
+    readiness = inspect_local_readiness(profile)
+    run_reason = coordinator.get_run_disabled_reason(profile, selection)
+
+    dialog = ui.dialog()
+    with (
+        dialog,
+        ui.card()
+        .classes("studio-card p-6 rounded-xl gap-4")
+        .style("width: 92vw; max-width: 1200px;"),
+    ):
+        with ui.row().classes("w-full items-center justify-between gap-2 flex-wrap"):
+            with ui.row().classes("items-center gap-2.5"):
+                ui.icon("rocket_launch", size="sm").style(f"color: {StudioColor.ACCENT}")
+                with ui.column().classes("gap-0"):
+                    ui.label("Pipeline Control & Diagnostics").classes("text-lg font-semibold")
+                    ui.label(
+                        profile.label if profile is not None else "No active profile connected"
+                    ).classes("text-xs").style(f"color: {StudioColor.MUTED}")
+            with ui.row().classes("items-center gap-2"):
+                if selection and selection.capability.version:
+                    status_badge(
+                        f"Core {selection.capability.version.format()}",
+                        tone=BadgeTone.INFO,
+                    )
+                if is_pinned:
+                    status_badge("Hosted", tone=BadgeTone.SUCCESS, outline=True)
+                ui.button(icon="close", on_click=dialog.close).props("flat round dense color=white")
+
+        with ui.grid(columns=4).classes("w-full gap-2.5"):
+            _render_readiness_tile(
+                "Pipeline Lock",
+                "LOCKED" if readiness.is_locked else "IDLE",
+                tone_color=StudioColor.ERROR if readiness.is_locked else StudioColor.SUCCESS,
+                subtitle="pipeline.lock",
+            )
+            _render_readiness_tile(
+                "DuckDB Warehouse",
+                format_byte_size(readiness.duckdb_size_bytes)
+                if readiness.duckdb_exists
+                else "Missing",
+                tone_color=StudioColor.TEXT if readiness.duckdb_exists else StudioColor.ERROR,
+                subtitle=profile.duckdb_path.name if profile else "",
+            )
+            _render_readiness_tile(
+                "Control Plane",
+                format_byte_size(readiness.sqlite_size_bytes)
+                if readiness.sqlite_exists
+                else "Missing",
+                tone_color=StudioColor.TEXT if readiness.sqlite_exists else StudioColor.ERROR,
+                subtitle=profile.control_plane_path.name if profile else "",
+            )
+            _render_readiness_tile(
+                "Latest Run",
+                latest_run_summary or "None",
+                subtitle=(
+                    f"Core {published_core_version}" if published_core_version else "No version"
+                ),
+            )
+
+        with ui.row().classes("w-full items-center justify-between gap-2 flex-wrap"):
+            with ui.row().classes("items-center gap-2 flex-wrap"):
+                _render_folder_buttons(profile)
+
+        diag_container = ui.column().classes("w-full gap-2")
+        _render_diagnostic_output_panel(diag_container, None)
+
+        can_diag = profile is not None and selection is not None and not coordinator.is_busy
+
+        def _make_diag_runner(kind: DiagnosticKind) -> Callable[[], object]:
+            async def _run() -> None:
+                if profile is None or selection is None:
+                    return
+                _render_diagnostic_output_panel(diag_container, None, running_kind=kind)
+                result = await run.io_bound(
+                    run_core_diagnostic,
+                    selection.command,
+                    kind,
+                    profile,
+                )
+                _render_diagnostic_output_panel(diag_container, result)
+
+            return _run
+
+        with ui.row().classes("w-full items-center gap-2 flex-wrap"):
+            for diag_kind, label, icon_name in (
+                ("doctor", "Run Doctor", "medical_services"),
+                ("status", "Check Status", "monitor_heart"),
+                ("info", "System Info", "info"),
+            ):
+                btn = ui.button(
+                    label,
+                    icon=icon_name,
+                    on_click=_make_diag_runner(diag_kind),  # type: ignore[arg-type]
+                ).props("outline dense size=sm no-caps color=primary")
+                if not can_diag:
+                    btn.disable()
+
+        if can_diag:
+            ui.timer(0.05, _make_diag_runner("doctor"), once=True)
+
+        if run_reason is not None:
+            ui.label(run_reason).classes("text-xs px-3 py-2 rounded-lg border").style(
+                f"background-color: #1F1712; border-color: {StudioColor.WARNING}; "
+                f"color: {StudioColor.WARNING}"
+            )
+
+        with (
+            ui.row()
+            .classes("w-full items-center justify-between pt-3 border-t gap-2 flex-wrap")
+            .style(f"border-color: {StudioColor.BORDER}")
+        ):
+            with ui.row().classes("items-center gap-2 flex-wrap"):
+                ui.button(
+                    "Core Setup",
+                    icon="verified_user" if is_pinned else "tune",
+                    on_click=lambda: open_core_setup_dialog(
+                        pref_repo,
+                        coordinator=coordinator,
+                        published_core_version=published_core_version,
+                        on_saved=lambda: ui.navigate.to(active_path),
+                    ),
+                ).props("flat dense size=sm no-caps color=grey-4")
+                if coordinator.can_focus_parent_window:
+                    ui.button(
+                        "Switch to Core",
+                        icon="open_in_new",
+                        on_click=lambda: ui.notify(
+                            coordinator.focus_parent_core().message,
+                            type="info",
+                        ),
+                    ).props("flat dense size=sm no-caps color=grey-4")
+                else:
+                    open_reason = coordinator.get_open_core_disabled_reason(profile, selection)
+                    open_btn = ui.button(
+                        "Open Core",
+                        icon="open_in_new",
+                        on_click=lambda: ui.notify(
+                            coordinator.open_core_desktop(profile, selection).message,
+                            type="info",
+                        ),
+                    ).props("flat dense size=sm no-caps color=grey-4")
+                    if open_reason is not None:
+                        open_btn.disable()
+
+            with ui.row().classes("items-center gap-2"):
+                ui.button("Close", on_click=dialog.close).props("flat no-caps color=grey-5")
+
+                def _start_run() -> None:
+                    res = coordinator.start_refresh(profile, selection)
+                    if not res.accepted:
+                        ui.notify(res.message, type="warning")
+                        return
+                    dialog.close()
+                    ui.navigate.to(active_path)
+
+                start_btn = ui.button(
+                    "Start Pipeline Run",
+                    icon="play_arrow",
+                    on_click=_start_run,
+                ).props("no-caps color=primary")
+                if run_reason is not None:
+                    start_btn.disable()
+
+    dialog.open()
+
+
+def _format_log_html(entries: tuple[tuple[str, str], ...], log_filter: str) -> str:
+    """Format filtered structured narrative logs into escaped color-coded HTML."""
+    filtered: list[tuple[str, str]] = []
+    for sev, text in entries:
+        if log_filter == "errors" and sev != LogSeverity.FAILURE.value:
+            continue
+        if log_filter == "steps" and sev not in {
+            LogSeverity.STEP.value,
+            LogSeverity.WARNING.value,
+            LogSeverity.FAILURE.value,
+            LogSeverity.RECOVERY.value,
+            LogSeverity.SUCCESS.value,
+        }:
+            continue
+        filtered.append((sev, text))
+
+    if not filtered:
+        return (
+            "<span style='color:#64748B;'>Waiting for PFETL Core output…</span>"
+            if not entries
+            else "<span style='color:#64748B;'>No lines match the selected filter.</span>"
+        )
+
+    lines: list[str] = []
+    for sev, text in filtered:
+        color = _SEVERITY_COLORS.get(sev, "#CBD5E1")
+        lines.append(f"<div style='color:{color};'>{html.escape(text)}</div>")
+    return "".join(lines)
 
 
 def _format_elapsed(seconds: float) -> str:
@@ -517,8 +992,9 @@ def render_core_header_controls(
     *,
     active_path: str,
     published_core_version: str | None = None,
+    latest_run_summary: str | None = None,
 ) -> None:
-    """Render compact Run Pipeline, Open/Switch Core, and Core Setup controls in the header."""
+    """Render compact Pipeline Console, Open/Switch Core, and Core Setup header controls."""
     is_pinned = coordinator.is_parent_pinned
     saved_selection = None if is_pinned else pref_repo.load().active_selection
     selection = coordinator.resolve_effective_selection(saved_selection)
@@ -584,34 +1060,33 @@ def render_core_header_controls(
         with open_btn:
             ui.tooltip(open_reason or "Open PFETL Core desktop with the active profile")
 
-    run_reason = coordinator.get_run_disabled_reason(profile, selection)
-
-    def _on_run_pipeline() -> None:
-        result = coordinator.start_refresh(profile, selection)
-        if not result.accepted:
-            ui.notify(result.message, type="warning")
-            return
-        ui.navigate.to(active_path)
-
-    run_btn = ui.button(
+    console_btn = ui.button(
         "Run Pipeline",
         icon="play_arrow",
-        on_click=_on_run_pipeline,
+        on_click=lambda: open_pipeline_console_dialog(
+            coordinator,
+            pref_repo,
+            profile,
+            active_path=active_path,
+            published_core_version=published_core_version,
+            latest_run_summary=latest_run_summary,
+        ),
     ).props("dense size=sm no-caps color=primary")
-    if run_reason is not None:
-        run_btn.disable()
-    with run_btn:
-        ui.tooltip(run_reason or "Run PFETL Core unattended on the active profile")
+    with console_btn:
+        ui.tooltip("Open Pipeline Diagnostics & Execution Console")
 
 
 def render_refresh_busy_shell(
     coordinator: CoreRefreshCoordinator,
     *,
     active_path: str,
+    profile: PFETLProfile | None = None,
 ) -> None:
-    """Render a blocking progress-only shell displaying live sanitized Core output."""
+    """Render a clean progress-only shell with active phase progress and full live log."""
     snap = coordinator.snapshot()
-    with ui.column().classes("w-full max-w-[920px] mx-auto px-6 py-10 gap-5"):
+    last_cursor: dict[str, int] = {"value": -1}
+
+    with ui.column().classes("w-full max-w-[1080px] mx-auto px-6 py-8 gap-4"):
         with ui.card().classes("studio-card w-full p-6 rounded-xl gap-4"):
             with ui.row().classes("w-full items-center justify-between gap-3 flex-wrap"):
                 with ui.row().classes("items-center gap-3"):
@@ -620,38 +1095,78 @@ def render_refresh_busy_shell(
                         ui.label("Pipeline Refresh in Progress").classes("text-lg font-semibold")
                         ui.label(
                             f"Profile: {snap.profile_label or 'Active profile'} — "
-                            "Studio views are temporarily paused until verification completes."
+                            "Studio views are paused until the new publication is verified."
                         ).classes("text-xs").style(f"color: {StudioColor.MUTED}")
-                elapsed_label = ui.label(_format_elapsed(snap.elapsed_seconds)).classes(
-                    "text-sm font-mono tabular-nums"
+                with ui.row().classes("items-center gap-3"):
+                    state_badge_slot = ui.row().classes("items-center")
+                    elapsed_label = ui.label(_format_elapsed(snap.elapsed_seconds)).classes(
+                        "text-base font-mono font-bold tabular-nums"
+                    )
+
+            with (
+                ui.column()
+                .classes("w-full p-4 rounded-xl border gap-2")
+                .style(
+                    f"background-color: {StudioColor.SIDEBAR}; border-color: {StudioColor.BORDER}"
+                )
+            ):
+                with ui.row().classes("w-full items-center justify-between gap-2 flex-wrap"):
+                    phase_label = ui.label(snap.current_phase or snap.stage_label).classes(
+                        "text-sm font-semibold"
+                    )
+                    pct_label = (
+                        ui.label("Starting…")
+                        .classes("text-xs font-mono tabular-nums")
+                        .style(f"color: {StudioColor.ACCENT}")
+                    )
+                phase_bar = ui.linear_progress(value=0.0, show_value=False).props(
+                    "rounded size=10px color=primary track-color=grey-9 indeterminate"
                 )
 
-            stage_label = ui.label(snap.stage_label).classes("text-sm font-medium")
             log_html = (
                 ui.html("", sanitize=False)
                 .classes(
-                    "w-full max-h-[380px] overflow-y-auto p-3 rounded-lg border font-mono text-xs"
+                    "w-full max-h-[520px] overflow-y-auto p-4 rounded-lg border "
+                    "font-mono text-xs leading-relaxed"
                 )
                 .style(
-                    f"background-color: {StudioColor.SIDEBAR}; "
-                    f"border-color: {StudioColor.BORDER}; "
-                    "white-space: pre-wrap; word-break: break-word;"
+                    f"background-color: {StudioColor.SIDEBAR}; border-color: {StudioColor.BORDER};"
                 )
             )
 
-            last_cursor: dict[str, int] = {"value": -1}
+            with (
+                ui.row()
+                .classes("w-full items-center justify-between gap-2 flex-wrap pt-2 border-t")
+                .style(f"border-color: {StudioColor.BORDER}")
+            ):
+                with ui.row().classes("items-center gap-2 flex-wrap"):
+                    _render_folder_buttons(profile)
+                ui.label("Logs stream live from PFETL Core.").classes("text-[11px]").style(
+                    f"color: {StudioColor.DIM}"
+                )
 
             def _poll() -> None:
                 current: CoordinatorSnapshot = coordinator.snapshot()
                 elapsed_label.set_text(_format_elapsed(current.elapsed_seconds))
-                stage_label.set_text(current.stage_label)
+                state_badge_slot.clear()
+                with state_badge_slot:
+                    status_badge(current.state.value.replace("_", " ").upper(), tone=BadgeTone.INFO)
+
+                phase_title = current.current_phase or current.stage_label
+                phase_label.set_text(phase_title)
+                if current.current_phase_pct is not None:
+                    pct_val = max(0.0, min(100.0, current.current_phase_pct))
+                    pct_label.set_text(f"{pct_val:.0f}%")
+                    phase_bar.props(remove="indeterminate")
+                    phase_bar.set_value(pct_val / 100.0)
+                else:
+                    pct_label.set_text("In progress…")
+                    phase_bar.props("indeterminate")
+
                 if current.log_cursor != last_cursor["value"]:
                     last_cursor["value"] = current.log_cursor
-                    escaped = (
-                        "\n".join(html.escape(line) for line in current.log_lines)
-                        or "Waiting for PFETL Core output…"
-                    )
-                    log_html.set_content(escaped)
+                    log_html.set_content(_format_log_html(current.structured_logs, "all"))
+
                 if not current.is_busy:
                     timer.cancel()
                     ui.navigate.to(active_path)
