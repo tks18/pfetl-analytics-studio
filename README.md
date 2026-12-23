@@ -5,14 +5,14 @@
 <h1 align="center">PFETL Analytics Studio</h1>
 
 <p align="center">
-  <strong>Your financial data already did the math. Studio makes it talk.</strong>
+  <strong>Your money has a story. Studio makes the numbers tell it.</strong>
 </p>
 
 <p align="center">
   A local-first, read-only financial decision cockpit for
   <a href="https://github.com/tks18/personal-finance-etl">Personal Finance ETL</a>.
   Net worth, cash flow, investments, tax, FIRE, evidence, operations, reports and drill-downs,
-  all on your machine.
+  all on your machine. Refresh the pipeline, inspect the evidence, explore the story — from one cockpit.
 </p>
 
 <p align="center">
@@ -23,6 +23,10 @@
   <img src="https://img.shields.io/badge/Charts-Plotly-3F4F75?logo=plotly&logoColor=white" alt="Plotly">
   <img src="https://img.shields.io/badge/Warehouse-DuckDB-FFF000?logo=duckdb&logoColor=000" alt="DuckDB">
   <img src="https://img.shields.io/badge/Data-Local--First-success" alt="Local First">
+</p>
+
+<p align="center">
+  <strong>Status: Stable · Feature-frozen · Long-term maintenance 🔒</strong>
 </p>
 
 ---
@@ -52,7 +56,9 @@ But:
 > How far am I from FI?  
 > Can I trust the underlying run and evidence?
 
-That is the product.
+And now, when the numbers need updating, you can run the actual Core pipeline from Studio, follow the live output, and let the workspace reload after publication verification. No need to open the desktop operator for every routine refresh.
+
+That is the product: **one daily cockpit, two purpose-built applications, no duplicate financial engine.**
 
 ---
 
@@ -70,7 +76,7 @@ Studio reads the local PFETL warehouse, Control Plane, configuration and evidenc
 
 Studio is an analytical consumer, not a second finance engine.
 
-It does **not** rewrite PFETL Core data or independently recalculate Core's financial truth.
+It does **not** rewrite PFETL Core data or independently recalculate Core's financial truth. A pipeline refresh delegates execution to an approved Core installation; Core remains the writer and configuration authority.
 
 ### 🧠 Narrative before dashboard clutter
 
@@ -103,6 +109,7 @@ flowchart LR
         ENGINE["Reconciliation / Tax / Quant / FIRE"]
         WH[("DuckDB Warehouse")]
         CP[("Control Plane SQLite")]
+        DESK["Core Desktop Operator"]
         CFG["Settings + FinancialRules"]
         EVID["Forensic / Evidence Outputs"]
 
@@ -110,12 +117,14 @@ flowchart LR
         ENGINE --> WH
         ENGINE --> CP
         ENGINE --> EVID
+        DESK --> CFG
     end
 
     subgraph STUDIO["Analytics Studio — Read-Only Interpretation"]
         UI["Narrative Workspaces"]
         EXP["Explorer + Read-Only SQL"]
         OPS["Operations + Forensics"]
+        RUN["Pipeline Control & Diagnostics"]
         REP["Report Engine"]
     end
 
@@ -134,6 +143,11 @@ flowchart LR
     REP --> PDF
     REP --> DATA
     REP --> IMG
+
+    UI -.->|Run Pipeline| RUN
+    RUN -.->|Delegate execution| ENGINE
+    RUN -.->|Open or switch to Core| DESK
+    DESK -.->|Launch Studio| UI
 ```
 
 Studio can read:
@@ -148,7 +162,74 @@ Studio can read:
 
 Studio-owned state such as saved views, custom report definitions, recent profiles and report history lives in a **separate local SQLite database**.
 
-Core remains untouched.
+Core remains the financial source of truth. Studio owns the experience, Core owns the financial processing.
+
+---
+
+# Core Execution Integration
+
+**From numbers to action — the daily cockpit. ⚡**
+
+You shouldn't have to open two applications just to update a chart. The **Pipeline Control & Diagnostics** console brings the everyday operational workflow into Studio while keeping Core independent.
+
+## The normal workflow
+
+1. Connect a Settings and FinancialRules profile that already has a compatible Core publication.
+2. Configure an approved Core installation once using **Core Setup** (or let a Core-hosted session identify its parent).
+3. Select **Run Pipeline**, review readiness and start the refresh.
+4. Follow structured phase progress, elapsed time and live Core CLI output while regular warehouse operations are paused.
+5. When the new publication passes verification, Studio invalidates the profile cache and automatically reloads the analytics.
+
+Need to modify your financial rules? Select **Open Core** and edit them in the desktop operator. Need to simply read a publication you generated elsewhere? Use **Reload Published Data** instead.
+
+| Header control            | What it does                                                            |
+| ------------------------- | ----------------------------------------------------------------------- |
+| **Core Setup**            | Discover, validate, confirm and remember a Core installation            |
+| **Run Pipeline**          | Open the pipeline diagnostics console and delegate a refresh            |
+| **Open Core**             | Launch the native Core desktop with the active profile pair             |
+| **Switch to Core**        | In a Core-hosted Windows session, attempt to focus the existing desktop |
+| **Reload Published Data** | Reload the existing warehouse without starting a pipeline               |
+
+## Pipeline Control & Diagnostics
+
+Not just a spinner and a prayer. 😅
+
+- Profile and storage readiness, with shortcuts to relevant local folders.
+- Core **Doctor**, **Status** and **System Info**, with parsed diagnostic tables and a Doctor summary.
+- Bounded live CLI logs, classified by severity, with phase-aware progress and elapsed time.
+- Explicit completion outcomes, including a failed run that leaves the previous verified publication unchanged.
+- Post-run checks for new run identity, Control Plane commit state, producer version, execution window, configuration provenance, catalog compatibility and hydrated workspace identity.
+
+The console invokes the actual installed Core CLI. Studio does not implement a parallel pipeline, calculation engine or configuration editor.
+
+## Choose the Core installation that works for you
+
+**Core Setup** supports:
+
+| Mode                         | Resolution                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Automatic                    | Environment override `PFETL_CORE_EXE`, portable/bundled candidates, active Python environment, global CLI and known sibling checkout |
+| Global CLI                   | Installed `pfetl` on PATH                                                                                                            |
+| Explicit executable          | Unified `PFETL.exe`, installed CLI or a Python interpreter                                                                           |
+| Installed Python environment | Current or selected Python environment                                                                                               |
+| Bundled / portable           | Known nearby Core distributable                                                                                                      |
+| Sibling development checkout | Known sibling Core checkout and executable or environment                                                                            |
+
+Studio remembers up to 10 executable selections in its own local state database. It validates executable identity, semantic version and required CLI capabilities. Python module execution preserves the selected virtual-environment invocation path, and the running package version is rechecked before refresh. Shell wrappers are rejected.
+
+When Studio is launched by a recent Core desktop, it receives the parent executable, launch mode and PID. The launching Core installation is validated and pinned for that hosted session without replacing your standalone preferences.
+
+### Compatibility & Lifecycle Safety
+
+For the complete integration experience, use the current Core 13.1.x and Studio 2.1.x release lines together. Executable eligibility is `>=13.0.3, <14.0.0` (excluding prereleases), subject to the required CLI capabilities. Read-only publication compatibility is checked separately; an unavailable executable does not prevent browsing an otherwise compatible publication.
+
+- Delegated refresh uses `pfetl run --config <abs-settings> --rules <abs-rules> --cron` with no interactive stdin. On Windows, Studio requests hidden-console launches for Core subprocesses.
+- Exact-profile desktop launch uses `pfetl gui --config <abs-settings> --rules <abs-rules>`. A standalone GUI has an independent lifecycle; Core-hosted sessions instead use the existing parent desktop.
+- The server-owned operation gate coordinates one delegated run at a time across browser tabs, drains active reader/diagnostic leases and rejects a stale profile at admission. Finish a refresh before switching profiles, editing the profile pair or executing another Core run.
+- Core's `pipeline.lock` protects the writer; the separate `<runtime_file>.refresh.lock` interlock coordinates managed tray/Core stop, restart and exit. Unmarked legacy managed hosts disable delegated execution.
+- Recovery-required or incompatible publications are not reported as successful refreshes. Use **Operations** diagnostics and Core's existing recovery paths rather than treating a failed refresh as a new financial result.
+
+**The difference between "Core exited" and "my analytics are ready" is verification.**
 
 ---
 
@@ -482,11 +563,11 @@ A personal-finance analytics tool gets to be opinionated about safety.
 
 ### Core warehouse is read only
 
-Studio does not mutate PFETL DuckDB or Control Plane data.
+Studio opens PFETL DuckDB and Control Plane data read-only. Delegated pipeline execution is performed by Core, which owns publication and recovery. Profile TOMLs are edited in the Core desktop, not Studio.
 
 ### Pipeline lock awareness
 
-If PFETL Core is actively writing the warehouse, Studio respects `pipeline.lock` and pauses warehouse analytical pages rather than competing for the file.
+If PFETL Core is actively writing the warehouse, Studio respects `pipeline.lock` and pauses warehouse analytical pages rather than competing for the file. Studio-initiated refreshes add a server-owned admission gate and managed lifecycle interlock, with publication and catalog verification before success is reported.
 
 ### Loopback server
 
@@ -494,7 +575,7 @@ The built-in server is designed for loopback use. Non-loopback hosts are rejecte
 
 ### Separate Studio state
 
-Saved views, report layouts and Studio metadata are stored separately from Core.
+Saved views, report layouts, executable preferences and Studio metadata are stored separately from Core.
 
 ### Provenance everywhere it matters
 
@@ -641,7 +722,7 @@ The goal is to keep a financial analytics application boringly reliable.
 
 # Project status: maintenance mode 🔒
 
-Analytics Studio is intentionally **feature-frozen after the final visual-expression closeout release**.
+Analytics Studio is intentionally **feature-frozen after the visual-expression and bidirectional Core integration closeouts**. The 2.1 series is now the baseline for long-term maintenance.
 
 That does not mean abandoned.
 
@@ -658,33 +739,11 @@ Speculative KPI additions, framework rewrites, another page reshuffle or “one 
 
 The next roadmap is usage.
 
-Monthly close. Portfolio review. Tax review. FIRE tracking. Household analysis.
+Monthly close. Portfolio review. Tax review. FIRE tracking. Household analysis. One routine pipeline refresh when new evidence arrives.
 
-Let the product earn its next feature.
+The dashboards are not a demo. They are meant to become part of your actual financial life.
 
----
-
-# Core Execution Integration
-
-Studio stays strictly **read-only** toward PFETL DuckDB, Control Plane SQLite, and profile TOMLs. When you want to refresh data or edit configuration directly from the Studio header:
-
-- **Core Setup (tune icon):** Discover, validate (`--version`, `run --help`, `gui --help`), confirm, and remember a local PFETL Core installation (up to 10 MRU entries in Studio's own `studio.sqlite`). Supports:
-  - **Automatic** (checks `PFETL_CORE_EXE`, bundled/portable `core/`, current non-frozen Python environment, global `pfetl` CLI on `PATH`, and sibling dev checkout)
-  - **Global CLI** (`pfetl` on `PATH`)
-  - **Explicit executable file** (unified `PFETL.exe`, console `pfetl`, or Python interpreter; shell wrappers are rejected)
-  - **Installed Python environment**
-  - **Bundled / portable Core**
-  - **Sibling development checkout**
-- **Run Pipeline:** Executes `pfetl run --config <abs-settings> --rules <abs-rules> --cron` unattended (hidden console on Windows via `CREATE_NO_WINDOW`). While active, a server-owned gate pauses ordinary Studio views, callbacks, and database reads, streams sanitized live CLI logs, verifies the newly committed publication and local-naive execution window, invalidates the active profile cache, and reloads the workspace automatically.
-- **Open Core:** Launches `pfetl gui --config <abs-settings> --rules <abs-rules>` in standalone mode with independent lifetime (not available inside a Core-managed session, where the parent Core desktop window is already open).
-- **Reload Published Data (refresh icon):** Preserves the existing data-only reload without invoking Core.
-
-### Compatibility & Lifecycle Safety
-
-- **Supported Core range:** `>=13.0.3, <14.0.0` (excluding pre-releases). Exact-profile desktop launch requires `gui --config --rules` capability. Read-only browsing of older compatible data remains unaffected by an unavailable executable.
-- **Single-user execution:** Studio coordinates one delegated run at a time across all browser tabs. Concurrent external Core runs are not supported; active `pipeline.lock` blocks refresh cleanly.
-- **Managed lifecycle interlock:** Tray-hosted (`tray-v1`) and Core-hosted (`core-v1`) servers share `<runtime_file>.refresh.lock` with Studio's coordinator so stop/restart/exit refuse cleanly while a refresh is in progress. Unmarked legacy managed hosts disable **Run Pipeline** safely.
-- **Recovery:** If verification detects an uncommitted publication, lock held, producer mismatch, or missing snapshots, Studio fails closed and directs you to **Operations** diagnostics and PFETL Core recovery.
+**Less building. More using. Let the product earn its next feature.**
 
 ---
 
@@ -712,7 +771,7 @@ Repository: [tks18/personal-finance-etl](https://github.com/tks18/personal-finan
 
 PFETL Core owns ingestion, transformation, finance/tax/quant logic, wealth/FIRE computation, reconciliation, warehouse creation, lineage and operational control.
 
-Studio remains a read-only consumer of those outputs.
+Studio remains a read-only consumer of those outputs and can delegate refreshes and diagnostics back to Core. Each project retains its own installation, lifecycle and responsibility.
 
 ---
 
