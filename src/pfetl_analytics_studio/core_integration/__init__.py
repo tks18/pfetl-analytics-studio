@@ -1,0 +1,126 @@
+"""Delegated PFETL Core execution integration package.
+
+Owns
+----
+- Core executable discovery, fingerprinting, capability probing, and preference persistence.
+- Managed server ownership detection and shared cross-process refresh interlock.
+- Platform-aware subprocess policy suppressing console windows on Windows.
+- Server-lifetime pipeline refresh coordinator and exact-profile desktop GUI launcher.
+
+Does not own
+------------
+- NiceGUI rendering (owned by `ui/core_integration.py`).
+- Core financial logic, configuration editing, or database schema mutation.
+"""
+
+from __future__ import annotations
+
+from pfetl_analytics_studio.core_integration.models import (
+    MAX_HISTORY_ENTRIES,
+    CapabilityStatus,
+    CoordinatorSnapshot,
+    CoordinatorState,
+    CoreCapability,
+    CoreCommand,
+    CoreExecutableHistoryEntry,
+    CoreIntegrationPreferences,
+    CoreOwnershipMode,
+    CoreSelection,
+    ExecutableFingerprint,
+    LaunchKind,
+    ResolutionMode,
+    SemanticVersion,
+    TerminalOutcome,
+    format_supported_range,
+    parse_semantic_version,
+)
+from pfetl_analytics_studio.core_integration.ownership import (
+    OWNER_CORE,
+    OWNER_TRAY,
+    STUDIO_OWNER_ENV,
+    RefreshInterlock,
+    build_refresh_lock_path,
+    detect_ownership_mode,
+    is_refresh_interlock_held,
+)
+from pfetl_analytics_studio.core_integration.preferences import (
+    PREFERENCE_KEY,
+    CorePreferenceRepository,
+)
+from pfetl_analytics_studio.core_integration.preflight import (
+    PreflightBaseline,
+    PreflightCheckResult,
+    compute_file_sha256,
+    run_refresh_preflight,
+    verify_local_naive_run_window,
+)
+from pfetl_analytics_studio.core_integration.process import (
+    BoundedLogBuffer,
+    ProbeResult,
+    build_sanitized_child_env,
+    build_subprocess_creation_flags,
+    can_break_away_from_current_job,
+    run_bounded_probe,
+    sanitize_log_line,
+)
+from pfetl_analytics_studio.core_integration.resolver import (
+    CORE_EXE_ENV_OVERRIDE,
+    compute_executable_fingerprint,
+    probe_command_capabilities,
+    resolve_core_candidates,
+    verify_command_identity_unchanged,
+)
+from pfetl_analytics_studio.core_integration.service import (
+    ActionResult,
+    CoreRefreshCoordinator,
+    OperationLeaseGate,
+)
+
+__all__ = [
+    "CORE_EXE_ENV_OVERRIDE",
+    "MAX_HISTORY_ENTRIES",
+    "OWNER_CORE",
+    "OWNER_TRAY",
+    "PREFERENCE_KEY",
+    "STUDIO_OWNER_ENV",
+    "ActionResult",
+    "BoundedLogBuffer",
+    "CapabilityStatus",
+    "CoordinatorSnapshot",
+    "CoordinatorState",
+    "CoreCapability",
+    "CoreCommand",
+    "CoreExecutableHistoryEntry",
+    "CoreIntegrationPreferences",
+    "CoreOwnershipMode",
+    "CorePreferenceRepository",
+    "CoreRefreshCoordinator",
+    "CoreSelection",
+    "ExecutableFingerprint",
+    "LaunchKind",
+    "OperationLeaseGate",
+    "PreflightBaseline",
+    "PreflightCheckResult",
+    "ProbeResult",
+    "RefreshInterlock",
+    "ResolutionMode",
+    "SemanticVersion",
+    "TerminalOutcome",
+    "build_refresh_lock_path",
+    "build_sanitized_child_env",
+    "build_subprocess_creation_flags",
+    "can_break_away_from_current_job",
+    "compute_executable_fingerprint",
+    "compute_file_sha256",
+    "detect_ownership_mode",
+    "format_supported_range",
+    "is_refresh_interlock_held",
+    "parse_semantic_version",
+    "probe_command_capabilities",
+    "resolve_core_candidates",
+    "run_bounded_probe",
+    "run_refresh_preflight",
+    "sanitize_log_line",
+    "verify_command_identity_unchanged",
+    "verify_local_naive_run_window",
+]
