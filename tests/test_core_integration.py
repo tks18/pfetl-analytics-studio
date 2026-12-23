@@ -383,13 +383,6 @@ def test_coordinator_blocks_unknown_managed_and_tray_refuses_stop_during_refresh
     tmp_path: Path,
 ) -> None:
     """Verify unknown owner disables execution and tray refuses stop under active interlock."""
-    session = AppSessionManager()
-    runtime = tmp_path / "runtime.json"
-    coord = CoreRefreshCoordinator(
-        session,
-        owner_mode=CoreOwnershipMode.UNKNOWN_MANAGED,
-        runtime_file=runtime,
-    )
     sel = _make_fake_core_command(tmp_path / "pfetl.exe")
     settings = tmp_path / "s.toml"
     rules = tmp_path / "r.toml"
@@ -401,6 +394,14 @@ def test_coordinator_blocks_unknown_managed_and_tray_refuses_stop_during_refresh
     rules.write_text("", encoding="utf-8")
     profile = PFETLProfile.load(settings, rules).profile
     assert profile is not None
+
+    session = AppSessionManager(initial_profile=profile)
+    runtime = tmp_path / "runtime.json"
+    coord = CoreRefreshCoordinator(
+        session,
+        owner_mode=CoreOwnershipMode.UNKNOWN_MANAGED,
+        runtime_file=runtime,
+    )
 
     denied = coord.start_refresh(profile, sel)
     assert denied.accepted is False
@@ -519,3 +520,229 @@ def test_coordinator_parent_host_pinning_and_fallback(
     )
     assert unpinned.is_parent_pinned is False
     assert unpinned.resolve_effective_selection(saved_sel) is saved_sel
+
+
+def _make_profile_pair(tmp_path: Path, name: str) -> PFETLProfile:
+    """Create a minimal valid `PFETLProfile` under `tmp_path / name`."""
+    folder = tmp_path / name
+    db_dir = folder / "db"
+    db_dir.mkdir(parents=True)
+    settings = folder / "settings.toml"
+    rules = folder / "rules.toml"
+    settings.write_text(
+        f'[database]\ntarget_db_base_path = "{db_dir.as_posix()}"\n',
+        encoding="utf-8",
+    )
+    rules.write_text("[rules]\n", encoding="utf-8")
+    loaded = PFETLProfile.load(settings, rules, label=name)
+    assert loaded.is_ok and loaded.profile is not None
+    return loaded.profile
+
+
+def test_stale_profile_refresh_rejected_and_operation_lease_gated(tmp_path: Path) -> None:
+    """Verify stale-profile admission rejection and diagnostic operation lease gating."""
+    profile_a = _make_profile_pair(tmp_path, "profile_a")
+    profile_b = _make_profile_pair(tmp_path, "profile_b")
+    session = AppSessionManager(initial_profile=profile_b)
+    coord = CoreRefreshCoordinator(session)
+    sel = _make_fake_core_command(tmp_path / "pfetl.exe")
+
+    res = coord.start_refresh(profile_a, sel)
+    assert res.accepted is False
+    assert "active profile changed" in res.message.lower()
+
+    # Operation lease blocks new diagnostics when refresh gate is closed.
+    with coord.operation_lease() as admitted:
+        assert admitted is True
+        coord.gate.close()
+        with coord.operation_lease() as nested:
+            assert nested is False
+    coord.gate.open()
+
+
+def test_verify_and_reload_fails_closed_on_incompatible_catalog(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify exit 0 with incompatible schema or bad hydration classifies RECOVERY_REQUIRED."""
+    from pfetl_analytics_studio.core_integration.preflight import (  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+        PreflightBaseline,
+    )
+    from pfetl_analytics_studio.data import (  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+        CompatibilityReport,
+        CompatibilityStatus,
+        ControlPlaneState,
+        PublicationConsistencyReport,
+        PublicationStatus,
+        RunProvenance,
+        WarehouseState,
+    )
+
+    profile = _make_profile_pair(tmp_path, "verify_case")
+    session = AppSessionManager(initial_profile=profile)
+    coord = CoreRefreshCoordinator(session)
+    now_local = datetime.now()
+    baseline = PreflightBaseline(
+        profile_id=profile.profile_id,
+        profile_label=profile.label,
+        settings_path=profile.settings_path,
+        rules_path=profile.rules_path,
+        child_cwd=profile.settings_path.parent,
+        target_db_base_path=profile.target_db_base_path,
+        settings_sha256="aaa",
+        rules_sha256="bbb",
+        baseline_run_id="run-old",
+        baseline_published_at=None,
+        executable_version=SemanticVersion(major=13, minor=1, patch=2),
+        audit_started_at_utc=datetime.now(UTC),
+        monotonic_start=time.monotonic(),
+    )
+    new_prov = RunProvenance(
+        run_id="run-new",
+        started_at=now_local.replace(microsecond=0),
+        finished_at=now_local.replace(microsecond=0),
+        status="SUCCESS",
+        commit_state="FULLY_COMMITTED",
+        application_version="v13.1.2",
+        schema_version="1",
+        settings_snapshot_id="s1",
+        rules_snapshot_id="r1",
+        settings_payload={"database": {}},
+        rules_payload={"rules": {}},
+        has_settings_snapshot=True,
+        has_rules_snapshot=True,
+        has_execution_log=True,
+        is_complete=True,
+    )
+    verified_pub = PublicationConsistencyReport(
+        status=PublicationStatus.VERIFIED,
+        duckdb_latest_run_id="run-new",
+        sqlite_latest_committed_run_id="run-new",
+        published_core_version="v13.1.2",
+    )
+    incompat_report = CompatibilityReport(
+        status=CompatibilityStatus.INCOMPATIBLE,
+        is_compatible=False,
+        warehouse_state=WarehouseState.AVAILABLE,
+        control_plane_state=ControlPlaneState.AVAILABLE,
+        total_expected=83,
+        total_discovered=82,
+        layer_counts={},
+        supported_surfaces=[],
+        missing_required_surfaces=["gold.core_monthly_fact"],
+        unexpected_new_surfaces=[],
+        missing_required_columns={},
+        extra_columns={},
+        diagnostics=["Required upstream surface missing: 'gold.core_monthly_fact'."],
+        publication=verified_pub,
+    )
+    compat_report = CompatibilityReport(
+        status=CompatibilityStatus.COMPATIBLE,
+        is_compatible=True,
+        warehouse_state=WarehouseState.AVAILABLE,
+        control_plane_state=ControlPlaneState.AVAILABLE,
+        total_expected=83,
+        total_discovered=83,
+        layer_counts={},
+        supported_surfaces=[],
+        missing_required_surfaces=[],
+        unexpected_new_surfaces=[],
+        missing_required_columns={},
+        extra_columns={},
+        diagnostics=[],
+        publication=verified_pub,
+    )
+
+    def _fake_verify(_d: object, _c: object) -> PublicationConsistencyReport:
+        return verified_pub
+
+    def _fake_prov(_self: object, _rid: str) -> RunProvenance:
+        return new_prov
+
+    def _fake_discover_incompat(_self: object) -> tuple[dict[str, object], CompatibilityReport]:
+        return {}, incompat_report
+
+    def _fake_discover_compat(_self: object) -> tuple[dict[str, object], CompatibilityReport]:
+        return {}, compat_report
+
+    monkeypatch.setattr(
+        "pfetl_analytics_studio.core_integration.service.verify_publication_consistency",
+        _fake_verify,
+    )
+    monkeypatch.setattr(
+        "pfetl_analytics_studio.core_integration.service.PFETLCatalog.get_run_provenance",
+        _fake_prov,
+    )
+    monkeypatch.setattr(
+        "pfetl_analytics_studio.core_integration.service.PFETLCatalog.discover",
+        _fake_discover_incompat,
+    )
+
+    coord._verify_and_reload(  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+        profile=profile,
+        baseline=baseline,
+        exit_code=0,
+        spawn_local_naive=now_local,
+        exit_local_naive=now_local,
+    )
+    snap = coord.snapshot()
+    assert snap.state == CoordinatorState.RECOVERY_REQUIRED
+    assert snap.outcome == TerminalOutcome.RECOVERY_REQUIRED
+    assert "incompatible" in snap.headline.lower()
+
+    # Now verify compatible schema with mismatched hydrated run ID also fails closed.
+    monkeypatch.setattr(
+        "pfetl_analytics_studio.core_integration.service.PFETLCatalog.discover",
+        _fake_discover_compat,
+    )
+    monkeypatch.setattr(
+        session,
+        "complete_delegated_refresh",
+        lambda: session.context.model_copy(
+            update={"analytical_run_id": "run-wrong", "compatibility": compat_report}
+        ),
+    )
+    coord._verify_and_reload(  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+        profile=profile,
+        baseline=baseline,
+        exit_code=0,
+        spawn_local_naive=now_local,
+        exit_local_naive=now_local,
+    )
+    assert coord.snapshot().outcome == TerminalOutcome.RECOVERY_REQUIRED
+
+    # Compatible schema + matching hydrated run ID succeeds cleanly.
+    monkeypatch.setattr(
+        session,
+        "complete_delegated_refresh",
+        lambda: session.context.model_copy(
+            update={"analytical_run_id": "run-new", "compatibility": compat_report}
+        ),
+    )
+    coord._verify_and_reload(  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+        profile=profile,
+        baseline=baseline,
+        exit_code=0,
+        spawn_local_naive=now_local,
+        exit_local_naive=now_local,
+    )
+    assert coord.snapshot().state == CoordinatorState.SUCCEEDED
+    assert coord.snapshot().outcome == TerminalOutcome.SUCCEEDED
+
+
+def test_symlink_interpreter_path_preserved_in_command(tmp_path: Path) -> None:
+    """Verify venv interpreter symlinks are preserved in argv while fingerprint tracks target."""
+    real_exe = tmp_path / "real_python.exe"
+    real_exe.write_text("binary", encoding="utf-8")
+    link_exe = tmp_path / "venv_python.exe"
+    try:
+        link_exe.symlink_to(real_exe)
+    except OSError:
+        pytest.skip("Unprivileged symlink creation is unavailable on this host.")
+
+    host = ParentCoreHost(executable_path=link_exe, mode="module", pid=1234)
+    cmd = build_parent_core_command(host)
+    assert cmd is not None
+    assert cmd.argv_prefix[0] == str(link_exe.absolute())
+    assert cmd.fingerprint is not None
+    assert cmd.fingerprint.canonical_path == str(real_exe.resolve())
