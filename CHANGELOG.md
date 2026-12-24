@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.1.3](https://github.com/tks18/pfetl-analytics-studio/compare/2.1.2...2.1.3) (2026-12-24)
+
+
+### Build System 🏗
+
+* **windows:** add onedir spec, installer, and portable zip ([f82e54d](https://github.com/tks18/pfetl-analytics-studio/commit/f82e54d204368c86a091114e95ad6ac529f72a4d))
+
+
+### Performance Improvements 🏎
+
+* **cli:** defer heavy imports and route tray to console exe ([44c5082](https://github.com/tks18/pfetl-analytics-studio/commit/44c508263e50c8c67ed5ef86d2ae841346034670))
+
+
+### Features 🔥
+
+* **core-integration:** add auto discovery and dual-bundle support ([0af1046](https://github.com/tks18/pfetl-analytics-studio/commit/0af1046dfd670fef86aec9d4f35f017d276eee29))
+
+
+### Tests 🧪
+
+* **distribution:** cover lazy cli, tray routing, and discovery ([089fe58](https://github.com/tks18/pfetl-analytics-studio/commit/089fe585bcdae5a8cb1bb11164113c522fea3328))
+
+
+### Docs 📃
+
+* **readme:** document windows installer, portable zip, and cli ([5fdb3f1](https://github.com/tks18/pfetl-analytics-studio/commit/5fdb3f19b3d9001de4ac236a0667b2aaf1f210c1))
+
 ### [2.1.2](https://github.com/tks18/pfetl-analytics-studio/compare/2.1.1...2.1.2) (2026-12-23)
 
 

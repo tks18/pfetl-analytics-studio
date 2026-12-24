@@ -5,7 +5,10 @@
 [tasks]
 
 dev = { cmd = "uv run python -c \"from scripts.tasks import dev; dev()\"", help = "Run development server" }
-build = { cmd = "uv run python -c \"from scripts.tasks import build; build()\"", help = "Build standalone production binary using PyInstaller" }
+build = { cmd = "uv run python -c \"from scripts.tasks import build; build()\"", help = "Build Windows OneDir dual-launcher bundle using PyInstaller" }
+"build:installer" = { cmd = "uv run python -c \"from scripts.tasks import build_installer; build_installer()\"", help = "Compile Inno Setup per-user installer from OneDir bundle" }
+"build:portable" = { cmd = "uv run python -c \"from scripts.tasks import build_portable; build_portable()\"", help = "Package verified OneDir bundle into portable ZIP archive" }
+"build:windows" = { cmd = "uv run python -c \"from scripts.tasks import build_windows; build_windows()\"", help = "Build OneDir bundle, Inno Setup installer, and portable ZIP" }
 
 # GitHub Release Management
 "release:preview" = { cmd = "uv run python -c \"from scripts.tasks import release_preview; release_preview()\"", help = "Preview release notes for latest version in CHANGELOG.md" }

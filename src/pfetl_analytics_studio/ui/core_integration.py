@@ -28,6 +28,7 @@ from pfetl_analytics_studio.core_integration import (
     CapabilityStatus,
     CoordinatorSnapshot,
     CoordinatorState,
+    CoreBundleError,
     CoreCapability,
     CoreCommand,
     CorePreferenceRepository,
@@ -41,6 +42,7 @@ from pfetl_analytics_studio.core_integration import (
     ResolutionMode,
     TerminalOutcome,
     build_subprocess_creation_flags,
+    discover_core_executables,
     format_byte_size,
     inspect_local_readiness,
     open_local_folder,
@@ -798,6 +800,47 @@ def _open_hosted_core_info_dialog(
     dialog.open()
 
 
+def _render_discovered_core_selector(
+    recent_paths: list[str],
+    *,
+    active_path: str | None,
+    mode_select: ui.select,
+    path_input: ui.input,
+) -> None:
+    """Render fast zero-subprocess dropdown of discovered Core installations."""
+    discovered_list = discover_core_executables(recent_paths)
+    if not discovered_list:
+        return
+    discovered_opts = {item.executable_path: item.label for item in discovered_list}
+
+    def _on_pick_discovered(evt: object) -> None:
+        val = getattr(evt, "value", None)
+        if isinstance(val, str) and val.strip():
+            mode_select.set_value(ResolutionMode.EXPLICIT_FILE.value)
+            path_input.set_value(val.strip())
+
+    ui.select(
+        options=discovered_opts,
+        value=active_path if active_path and active_path in discovered_opts else None,
+        label="Discovered Core Installations (Installed, PATH, Venv, Dev)",
+        on_change=_on_pick_discovered,
+    ).props("dense outlined dark options-dark clearable").classes("w-full text-xs")
+
+
+def _resolve_single_candidate(
+    mode: ResolutionMode,
+    explicit_path: str | None,
+) -> tuple[CoreCommand | None, str]:
+    """Resolve the first trusted candidate for `mode`, returning `(command, error_message)`."""
+    try:
+        candidates = resolve_core_candidates(mode, explicit_path=explicit_path)
+    except CoreBundleError as exc:
+        return None, str(exc)
+    if not candidates:
+        return None, f"No executable found for mode '{_MODE_LABELS[mode]}'."
+    return candidates[0], ""
+
+
 def open_core_setup_dialog(
     pref_repo: CorePreferenceRepository,
     *,
@@ -850,7 +893,7 @@ def open_core_setup_dialog(
             path_input = (
                 ui.input(
                     value=active_cmd.executable_path if active_cmd else "",
-                    placeholder="Path to unified PFETL.exe, pfetl CLI, or Python environment",
+                    placeholder="Path to PFETL.exe, pfetl CLI, or Python environment",
                 )
                 .props("dense outlined dark hide-bottom-space")
                 .classes("flex-1 font-mono text-xs")
@@ -875,6 +918,13 @@ def open_core_setup_dialog(
             ui.button("Browse…", icon="folder_open", on_click=_browse).props(
                 "outline no-caps color=primary"
             ).classes("h-[40px] shrink-0 px-3 text-xs")
+
+        _render_discovered_core_selector(
+            [entry.path for entry in prefs.history],
+            active_path=active_cmd.executable_path if active_cmd else None,
+            mode_select=mode_select,
+            path_input=path_input,
+        )
 
         status_card = (
             ui.column()
@@ -911,23 +961,20 @@ def open_core_setup_dialog(
 
             notif = ui.notification("Validating PFETL Core executable…", spinner=True, timeout=None)
             try:
-                candidates = await run.io_bound(
-                    resolve_core_candidates,
+                chosen, resolve_err = await run.io_bound(
+                    _resolve_single_candidate,
                     selected_mode,
-                    explicit_path=explicit,
+                    explicit,
                 )
                 if int(str(state["probe_gen"])) != gen:
                     return
-                if not candidates:
+                if chosen is None:
                     state["candidate"] = None
                     state["capability"] = None
-                    error_label.set_text(
-                        f"No executable found for mode '{_MODE_LABELS[selected_mode]}'."
-                    )
+                    error_label.set_text(resolve_err)
                     error_label.classes(remove="hidden")
                     _render_status()
                     return
-                chosen = candidates[0]
                 capability = await run.io_bound(probe_command_capabilities, chosen)
                 if int(str(state["probe_gen"])) != gen:
                     return
