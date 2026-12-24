@@ -297,14 +297,25 @@ class StudioTrayController:
         return None
 
     def _build_server_command(self) -> list[str]:
-        """Build child command using sibling server exe when frozen, else `python -m`."""
+        """Build child command preferring the sibling console launcher inside OneDir bundles."""
         if getattr(sys, "frozen", False):
             exe_dir = Path(sys.executable).resolve().parent
-            sibling_server = exe_dir / "pfetl-studio-server.exe"
-            if sibling_server.exists():
-                cmd = [str(sibling_server)]
+            console_cli = exe_dir / (
+                "pfetl-studio.exe" if sys.platform == "win32" else "pfetl-studio"
+            )
+            if (exe_dir / "_internal").is_dir():
+                if not console_cli.is_file():
+                    raise RuntimeError(
+                        f"Incomplete Studio bundle at '{exe_dir}': missing console executable "
+                        f"'{console_cli.name}'. Reinstall or repair PFETL Analytics Studio."
+                    )
+                cmd = [str(console_cli), "--cli"]
             else:
-                cmd = [sys.executable, "--cli"]
+                sibling_server = exe_dir / "pfetl-studio-server.exe"
+                if sibling_server.exists():
+                    cmd = [str(sibling_server)]
+                else:
+                    cmd = [sys.executable, "--cli"]
         else:
             cmd = [sys.executable, "-m", "pfetl_analytics_studio.cli", "--cli"]
 
