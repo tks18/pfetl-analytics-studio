@@ -253,12 +253,19 @@ class StudioTrayController:
         )
         return f"http://{formatted_host}:{self._live_port}"
 
+    def _release_job_handle_locked(self) -> None:
+        """Close and clear the tracked Windows Job Object handle while holding `self._lock`."""
+        handle = self._job_handle
+        self._job_handle = None
+        _close_job_handle(handle)
+
     def is_running(self) -> bool:
         """Return True if either the managed child or adopted server is live."""
         with self._lock:
             if self._process is not None and self._process.poll() is not None:
                 self._process = None
                 self._live_port = None
+                self._release_job_handle_locked()
             meta = read_runtime_metadata(self.runtime_file)
             if meta is not None and is_runtime_metadata_live(meta):
                 self._live_host = str(meta.get("host") or self.config.host)
@@ -339,6 +346,16 @@ class StudioTrayController:
     ) -> bool:
         """Start (or adopt) the Studio server, wait for `/healthz`, and optionally open browser."""
         with self._lock:
+            if self._process is not None and self._process.poll() is None:
+                msg = (
+                    "Analytics Studio server startup is already running or waiting to finish. "
+                    "Please wait or stop the server before trying again."
+                )
+                append_startup_log("tray start_server skipped: managed process is already live")
+                self._notify_user(msg)
+                self._refresh_menu()
+                return False
+
             if self.adopt_existing_if_live():
                 self._refresh_menu()
                 if open_browser and self.studio_url:
@@ -348,24 +365,48 @@ class StudioTrayController:
             if self.runtime_file.exists():
                 remove_runtime_metadata(self.runtime_file)
 
-            cmd = self._build_server_command()
+            try:
+                cmd = self._build_server_command()
+            except (RuntimeError, OSError) as exc:
+                msg = f"Unable to start Analytics Studio: {exc}"
+                append_startup_log(f"tray command construction failed: {exc}")
+                self._process = None
+                self._adopted_pid = None
+                self._live_port = None
+                self._release_job_handle_locked()
+                self._notify_user(msg)
+                self._refresh_menu()
+                return False
+
             creationflags = (
                 getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
             )
             child_env = os.environ.copy()
             child_env[STUDIO_OWNER_ENV] = OWNER_TRAY
             append_startup_log(f"tray launching server cmd={' '.join(cmd)}")
-            self._process = subprocess.Popen(  # noqa: SIM117  # pylint: disable=consider-using-with
-                cmd,
-                env=child_env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=creationflags,
-            )
+            try:
+                self._process = subprocess.Popen(  # noqa: SIM117  # pylint: disable=consider-using-with
+                    cmd,
+                    env=child_env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=creationflags,
+                )
+            except OSError as exc:
+                msg = f"Failed to launch Analytics Studio server process: {exc}"
+                append_startup_log(f"tray server launch failed: {exc}")
+                self._process = None
+                self._adopted_pid = None
+                self._live_port = None
+                self._release_job_handle_locked()
+                self._notify_user(msg)
+                self._refresh_menu()
+                return False
+
             proc = self._process
             self._adopted_pid = proc.pid
-            _close_job_handle(self._job_handle)
+            self._release_job_handle_locked()
             job_handle = _create_kill_on_close_job()
             if job_handle is not None and _assign_process_to_job(job_handle, proc):
                 self._job_handle = job_handle
@@ -377,9 +418,13 @@ class StudioTrayController:
         while time.monotonic() < deadline:
             with self._lock:
                 if proc.poll() is not None:
+                    msg = f"Analytics Studio server exited early with code {proc.returncode}."
                     append_startup_log(f"tray child server exited early code={proc.returncode}")
                     self._process = None
+                    self._adopted_pid = None
                     self._live_port = None
+                    self._release_job_handle_locked()
+                    self._notify_user(msg)
                     self._refresh_menu()
                     return False
                 meta = read_runtime_metadata(self.runtime_file)
@@ -409,17 +454,28 @@ class StudioTrayController:
                             return True
             time.sleep(0.5)
 
+        with self._lock:
+            if proc.poll() is not None:
+                self._process = None
+                self._adopted_pid = None
+                self._live_port = None
+                self._release_job_handle_locked()
+        msg = "Analytics Studio server startup timed out waiting for health check."
         append_startup_log("tray server startup timed out waiting for /healthz")
+        self._notify_user(msg)
         self._refresh_menu()
         return False
 
-    def _notify_busy_refusal(self, message: str = _REFRESH_BUSY_STOP_MESSAGE) -> None:
-        append_startup_log(f"tray lifecycle refused: {message}")
+    def _notify_user(self, message: str) -> None:
         if self._icon is not None:
             try:
                 self._icon.notify(message, "PFETL Analytics Studio")
             except Exception:  # noqa: BLE001
                 pass
+
+    def _notify_busy_refusal(self, message: str = _REFRESH_BUSY_STOP_MESSAGE) -> None:
+        append_startup_log(f"tray lifecycle refused: {message}")
+        self._notify_user(message)
 
     def stop_server(self) -> bool:
         """Stop the managed or adopted Studio server cleanly unless a refresh is active."""
