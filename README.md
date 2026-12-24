@@ -678,6 +678,23 @@ src/pfetl_analytics_studio/
 
 ---
 
+# Windows Installation & Distribution
+
+Studio ships as a shared **OneDir** dual-launcher bundle containing both `PFETL Analytics Studio.exe` (windowed tray/desktop launcher) and `pfetl-studio.exe` (console CLI sharing one `_internal/` payload).
+
+- **Per-user Installer (recommended):** Installs to `%LOCALAPPDATA%\Programs\PFETL\Studio\bin\` without administrator privileges, registers `HKCU\Software\PFETL\Studio`, and offers a default-enabled opt-out task to add `bin` to your user `PATH` (restart your terminal after install to run `pfetl-studio --version`, `pfetl-studio --help`, or `pfetl-studio --cli`). Uninstalling removes only the installer-owned `PATH` entry and preserves user profiles, preferences, reports, and financial data.
+- **Portable ZIP:** Extract anywhere and run `PFETL Analytics Studio.exe` or `pfetl-studio.exe` with zero registry changes.
+- **PyPI:** `pip install pfetl-analytics-studio` continues to expose `pfetl-studio`, `pfetl-studio-server`, and `pfetl-studio-tray`.
+- **Automatic Core discovery:** **Core Setup** lists detected Core installations across registry (`HKCU\Software\PFETL\Core`), default install folder, `PATH`, active Python environment, sibling dev checkout, and remembered history. Selecting `PFETL Desktop.exe` inside a dual-launcher Core bundle automatically normalizes to its sibling console `PFETL.exe`.
+
+Build locally on Windows with:
+
+```powershell
+yarn build:windows   # OneDir bundle + Inno Setup installer + portable ZIP + SHA-256 checksums
+```
+
+---
+
 # Stack
 
 | Area                | Tech                                    |
