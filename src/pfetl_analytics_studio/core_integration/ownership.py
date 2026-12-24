@@ -36,7 +36,12 @@ ParentLaunchMode = Literal["executable", "module"]
 
 @dataclass(frozen=True)
 class ParentCoreHost:
-    """Identity hints describing the running PFETL Core process hosting Studio."""
+    """Identity hints describing the running PFETL Core host process.
+
+    `executable_path` identifies the console command endpoint used for probes and
+    pipeline runs, while `pid` identifies the window-owner process (which may be a
+    separate windowed desktop launcher inside a dual-launcher bundle).
+    """
 
     executable_path: Path
     mode: ParentLaunchMode

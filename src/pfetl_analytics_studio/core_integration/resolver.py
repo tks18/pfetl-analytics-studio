@@ -20,6 +20,7 @@ import os
 import shutil
 import sys
 import sysconfig
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -40,8 +41,43 @@ CORE_EXE_ENV_OVERRIDE = "PFETL_CORE_EXE"
 
 _CLI_BASENAME = "pfetl.exe" if sys.platform == "win32" else "pfetl"
 _UNIFIED_EXE_BASENAME = "PFETL.exe" if sys.platform == "win32" else "PFETL"
+_DESKTOP_EXE_BASENAME = "PFETL Desktop.exe" if sys.platform == "win32" else "PFETL Desktop"
+_CORE_REG_KEY = r"Software\PFETL\Core"
+_CORE_REG_INSTALL_DIR = "InstallDir"
 _DISALLOWED_WRAPPER_SUFFIXES: frozenset[str] = frozenset({".bat", ".cmd", ".ps1", ".sh"})
 _VERSION_IDENTITY_PREFIX = "pfetl "
+
+_SOURCE_LABELS: dict[str, str] = {
+    "bundled-portable": "Bundled",
+    "env-override": "Env Override",
+    "installed-registry": "Installed",
+    "installed-default": "Installed",
+    "global-cli": "PATH",
+    "installed-env": "Python Env",
+    "installed-module": "Python Module",
+    "dev-dist": "Dev Build",
+    "dev-venv": "Dev Venv",
+    "user-selected": "Recent",
+}
+
+
+class CoreBundleError(RuntimeError):
+    """Raised when a recognized dual-launcher Core bundle is missing its console endpoint."""
+
+
+@dataclass(frozen=True)
+class DiscoveredCore:
+    """Discovered Core executable candidate surfaced in the setup selector."""
+
+    executable_path: str
+    source: str
+    label: str
+    as_module: bool = False
+
+
+def _is_dual_bundle_dir(directory: Path) -> bool:
+    """Return True when `directory` contains a shared OneDir `_internal` payload."""
+    return (directory / "_internal").is_dir()
 
 
 def compute_executable_fingerprint(path: Path) -> ExecutableFingerprint | None:
@@ -91,6 +127,17 @@ def _build_command_for_file(
         return None
     if not target.is_file() or _is_disallowed_wrapper(target):
         return None
+
+    # Normalize a windowed desktop launcher inside a dual-launcher bundle to its console peer.
+    if target.name.lower() == _DESKTOP_EXE_BASENAME.lower() and _is_dual_bundle_dir(target.parent):
+        console_peer = target.parent / _UNIFIED_EXE_BASENAME
+        if not console_peer.is_file():
+            raise CoreBundleError(
+                f"PFETL Core bundle at '{target.parent}' is incomplete: missing console "
+                f"executable '{_UNIFIED_EXE_BASENAME}'. Reinstall or repair PFETL Core."
+            )
+        invocation_path = os.path.abspath(str(console_peer))
+        target = Path(invocation_path)
 
     fingerprint = compute_executable_fingerprint(target)
     if fingerprint is None:
@@ -143,6 +190,39 @@ def _resolve_global_cli(mode: ResolutionMode) -> CoreCommand | None:
     if not found:
         return None
     return _build_command_for_file(Path(found), source="global-cli", mode=mode)
+
+
+def _resolve_installed_registry(mode: ResolutionMode) -> CoreCommand | None:
+    """Locate an installed Core console executable via the per-user Windows registry."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _CORE_REG_KEY) as key:
+            install_dir_raw, _ = winreg.QueryValueEx(key, _CORE_REG_INSTALL_DIR)
+    except OSError:
+        return None
+    if not isinstance(install_dir_raw, str) or not install_dir_raw.strip():
+        return None
+    install_dir = Path(install_dir_raw.strip())
+    if not install_dir.is_absolute():
+        return None
+    bin_console = install_dir / "bin" / _UNIFIED_EXE_BASENAME
+    return _build_command_for_file(bin_console, source="installed-registry", mode=mode)
+
+
+def _resolve_default_installed(mode: ResolutionMode) -> CoreCommand | None:
+    """Locate Core at the standard per-user Windows installation directory."""
+    if sys.platform != "win32":
+        return None
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if not local_app_data:
+        return None
+    bin_console = (
+        Path(local_app_data) / "Programs" / "PFETL" / "Core" / "bin" / _UNIFIED_EXE_BASENAME
+    )
+    return _build_command_for_file(bin_console, source="installed-default", mode=mode)
 
 
 def _resolve_bundled_portable(mode: ResolutionMode) -> CoreCommand | None:
@@ -238,6 +318,7 @@ def _resolve_dev_checkout(mode: ResolutionMode) -> CoreCommand | None:
 
     venv_scripts = sibling_root / ".venv" / ("Scripts" if sys.platform == "win32" else "bin")
     candidates = (
+        (sibling_root / "dist" / "windows" / "PFETL" / _UNIFIED_EXE_BASENAME, "dev-dist"),
         (sibling_root / "dist" / _UNIFIED_EXE_BASENAME, "dev-dist"),
         (venv_scripts / _CLI_BASENAME, "dev-venv"),
     )
@@ -280,6 +361,8 @@ def resolve_core_candidates(
         _add(_resolve_bundled_portable(mode))
         _add(_resolve_python_env(mode))
         _add(_resolve_global_cli(mode))
+        _add(_resolve_installed_registry(mode))
+        _add(_resolve_default_installed(mode))
         _add(_resolve_dev_checkout(mode))
         return candidates
 
@@ -313,6 +396,63 @@ def resolve_core_candidates(
         return candidates
 
     return candidates
+
+
+def discover_core_executables(
+    recent_paths: list[str] | tuple[str, ...] | None = None,
+) -> list[DiscoveredCore]:
+    """Enumerate unique available Core installations without spawning subprocesses."""
+    candidates: list[CoreCommand] = []
+
+    def _collect(fn: CoreCommand | None) -> None:
+        if fn is not None:
+            candidates.append(fn)
+
+    for resolver_fn in (
+        _resolve_env_override,
+        lambda: _resolve_bundled_portable(ResolutionMode.AUTOMATIC),
+        lambda: _resolve_installed_registry(ResolutionMode.AUTOMATIC),
+        lambda: _resolve_default_installed(ResolutionMode.AUTOMATIC),
+        lambda: _resolve_global_cli(ResolutionMode.AUTOMATIC),
+        lambda: _resolve_python_env(ResolutionMode.AUTOMATIC),
+        lambda: _resolve_dev_checkout(ResolutionMode.AUTOMATIC),
+    ):
+        try:
+            _collect(resolver_fn())
+        except CoreBundleError:
+            pass
+
+    for raw_path in recent_paths or ():
+        try:
+            target = Path(raw_path)
+            _collect(
+                _build_command_for_file(
+                    target,
+                    source="user-selected",
+                    mode=ResolutionMode.EXPLICIT_FILE,
+                    as_module=_is_python_interpreter(target),
+                )
+            )
+        except CoreBundleError:
+            pass
+
+    seen: set[str] = set()
+    discovered: list[DiscoveredCore] = []
+    for cmd in candidates:
+        norm_key = os.path.normcase(os.path.abspath(cmd.executable_path))
+        if norm_key in seen:
+            continue
+        seen.add(norm_key)
+        tag = _SOURCE_LABELS.get(cmd.source, cmd.source)
+        discovered.append(
+            DiscoveredCore(
+                executable_path=cmd.executable_path,
+                source=cmd.source,
+                label=f"[{tag}] {os.path.basename(cmd.executable_path)} — {cmd.executable_path}",
+                as_module=(cmd.launch_kind_label == "python-module"),
+            )
+        )
+    return discovered
 
 
 def _has_required_flags(help_text: str, required_flags: tuple[str, ...]) -> bool:
