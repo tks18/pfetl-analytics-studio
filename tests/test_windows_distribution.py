@@ -6,6 +6,7 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -88,6 +89,7 @@ def test_tray_server_command_routing(tmp_path: Path, monkeypatch: pytest.MonkeyP
     desktop_exe.write_bytes(b"gui")
     console_exe.write_bytes(b"cli")
 
+    monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(desktop_exe))
 
@@ -113,8 +115,13 @@ def test_pe_subsystem_reader_and_version_info_check(tmp_path: Path) -> None:
     verify_version_info_matches(__version__, version_info_path=repo_version_info)
 
 
-def test_core_dual_launcher_normalization_and_missing_peer(tmp_path: Path) -> None:
+def test_core_dual_launcher_normalization_and_missing_peer(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Verify `PFETL Desktop.exe` normalizes to sibling `PFETL.exe` and errors when missing."""
+    monkeypatch.setattr(core_resolver, "_DESKTOP_EXE_BASENAME", "PFETL Desktop.exe")
+    monkeypatch.setattr(core_resolver, "_UNIFIED_EXE_BASENAME", "PFETL.exe")
     bundle = tmp_path / "PFETL"
     (bundle / "_internal").mkdir(parents=True)
     desktop_exe = bundle / "PFETL Desktop.exe"
@@ -171,3 +178,61 @@ def test_discover_core_executables_deduplicates_and_labels(
     assert len(found) == 2
     assert found[0].label.startswith("[Installed]")
     assert found[1].label.startswith("[Recent]")
+
+
+def test_job_handle_released_when_process_exited_in_is_running(tmp_path: Path) -> None:
+    """Verify `is_running()` releases the tracked Job Object handle once the child exits."""
+    controller = StudioTrayController(runtime_file=tmp_path / "runtime.json")
+    dead_proc = MagicMock()
+    dead_proc.poll.return_value = 3
+    controller._process = dead_proc  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+    controller._job_handle = 12345  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+
+    with patch("pfetl_analytics_studio.tray._close_job_handle") as mock_close:
+        running = controller.is_running()
+
+    assert running is False
+    assert controller._job_handle is None  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+    mock_close.assert_called_once_with(12345)
+
+
+def test_installer_script_enforces_safe_path_and_upgrade_guards() -> None:
+    """Verify `studio.iss` enforces lossless PATH updates and safe upgrade/uninstall checks."""
+    iss_path = Path(__file__).resolve().parents[1] / "packaging" / "windows" / "studio.iss"
+    text = iss_path.read_text(encoding="utf-8")
+    assert "CloseApplications=no" in text
+    assert "[InstallDelete]" not in text
+    assert "RegQueryValueExW" in text
+    assert "ExpandEnvironmentStringsW" in text
+    assert "CreateToolhelp32Snapshot" in text
+    assert "RemoveOwnedTokenOnce" in text
+    assert "RegDeleteKeyIfEmpty" in text
+
+
+def test_tray_start_server_handles_incomplete_bundle_and_prevents_overlap(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify `start_server()` catches missing console errors and prevents overlapping launches."""
+    controller = StudioTrayController(runtime_file=tmp_path / "runtime.json")
+    mock_icon = MagicMock()
+    controller.attach_icon(mock_icon)
+
+    bundle = tmp_path / "bundle"
+    (bundle / "_internal").mkdir(parents=True)
+    desktop_exe = bundle / "PFETL Analytics Studio.exe"
+    desktop_exe.write_bytes(b"gui")
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(desktop_exe))
+
+    assert controller.start_server(open_browser=False, timeout_seconds=1.0) is False
+    assert controller._process is None  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+    assert controller._job_handle is None  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+    mock_icon.notify.assert_called_once()
+
+    live_proc = MagicMock()
+    live_proc.poll.return_value = None
+    controller._process = live_proc  # pyright: ignore[reportPrivateUsage]  # pylint: disable=protected-access
+    assert controller.start_server(open_browser=False, timeout_seconds=1.0) is False
+    assert mock_icon.notify.call_count == 2

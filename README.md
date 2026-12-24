@@ -5,7 +5,7 @@
 <h1 align="center">PFETL Analytics Studio</h1>
 
 <p align="center">
-  <strong>Your money has a story. Studio makes the numbers tell it.</strong>
+  <strong>From financial data to financial clarity.</strong>
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@
 
 PFETL Analytics Studio is the visual and analytical companion to **PFETL Core**.
 
-> **Upstream requirement:** Studio validates **published-run provenance** and requires a warehouse freshly published by **PFETL Core 13.0.3 or later**. Warehouses from earlier Core releases must be refreshed before financial views and reports will open (Operations diagnostics remain accessible).
+> **Upstream requirement:** Studio validates **published-run provenance** and requires a warehouse freshly published by **PFETL Core 13.0.3 or later**. Warehouses from earlier Core releases must be refreshed before financial views and reports will open (Operations diagnostics remain accessible). For the complete desktop integration, use the current Core 13.1.x and Studio 2.1.x releases together.
 
 PFETL Core does the serious backend work: ingestion, normalization, reconciliation, portfolio accounting, FIFO lots, XIRR, tax classification, wealth analytics, FIRE simulation, lineage and operational control.
 
@@ -59,6 +59,217 @@ But:
 And now, when the numbers need updating, you can run the actual Core pipeline from Studio, follow the live output, and let the workspace reload after publication verification. No need to open the desktop operator for every routine refresh.
 
 That is the product: **one daily cockpit, two purpose-built applications, no duplicate financial engine.**
+
+---
+
+## Get started
+
+### Windows — the native application experience
+
+**Recommended:** download the Windows x64 installer from [GitHub Releases](https://github.com/tks18/pfetl-analytics-studio/releases/latest).
+
+| Distribution                                                | Best for                                                                                        |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `PFETL-Analytics-Studio-<version>-windows-x64-setup.exe`    | Everyday use — per-user installation, Start Menu entry, optional desktop shortcut and user PATH |
+| `PFETL-Analytics-Studio-<version>-windows-x64-portable.zip` | Portable or isolated use — extract the entire folder                                            |
+| [PyPI](https://pypi.org/project/pfetl-analytics-studio/)    | Python environments, automation and scripted server workflows                                   |
+
+The installer does not require administrator privileges. The **Add to user PATH** task is selected by default and can be opted out. The Windows distributions include their Python runtime.
+
+1. Download the installer or portable ZIP and compare its SHA-256 digest against the accompanying checksum file. For example, in PowerShell (replace the version placeholder with the downloaded version):
+
+   ```powershell
+   Get-FileHash -Algorithm SHA256 ".\PFETL-Analytics-Studio-<version>-windows-x64-setup.exe"
+   ```
+
+2. Install into the default local application directory or another suitable local directory.
+3. Open **PFETL Analytics Studio** from the Start Menu. The windowed launcher starts the tray host and opens the local browser experience without a console window.
+4. For terminal access, open a **new** PowerShell or CMD session after installation:
+
+```powershell
+where.exe pfetl-studio
+pfetl-studio --version
+pfetl-studio --help
+```
+
+If multiple installations exist, `Get-Command pfetl-studio -All` in PowerShell shows the candidates visible to your shell.
+
+The default layout is:
+
+```text
+%LOCALAPPDATA%\Programs\PFETL\Studio\
+└── bin\
+    ├── PFETL Analytics Studio.exe  # windowed desktop / tray launcher
+    ├── pfetl-studio.exe            # console CLI / direct server
+    └── _internal\                  # shared runtime and resources
+```
+
+**Two launchers. One Studio. One shared runtime.**
+
+Studio uses PyInstaller OneDir, so the bundled runtime is installed or extracted once rather than unpacked to a temporary directory on each invocation. Version and help commands also avoid eager UI and analytics imports. Startup overhead is lower; actual analytics and pipeline refreshes still take the time their work requires. No always-running command daemon is needed.
+
+For portable use, extract the entire ZIP and run either executable from its extracted directory. Keep both launchers alongside `_internal/`. Portable packages do not automatically register PATH or create an installed application entry; invoke the executable directly or configure your own PATH.
+
+**Upgrades:** finish active pipeline refreshes, exit the Studio tray (closing the browser alone does not stop its server), and close Core before replacing or uninstalling either application. Use the new installer or extract a complete new portable directory. Keep financial statements, TOMLs, databases and exports in your financial workspace, not in the application's `bin` folder. A local SSD for application binaries and a separate synced folder for financial data are perfectly compatible choices. Studio's own preferences and report state are stored separately from its installed runtime.
+
+### Python / PyPI
+
+Requires **Python 3.13+**.
+
+```bash
+pip install pfetl-analytics-studio
+pfetl-studio --version
+pfetl-studio
+```
+
+Studio and Core remain separate installations. Install a compatible [PFETL Core](https://github.com/tks18/personal-finance-etl) when you want to run the pipeline locally.
+
+### Development checkout
+
+```bash
+git clone https://github.com/tks18/pfetl-analytics-studio.git
+cd pfetl-analytics-studio
+uv sync
+uv run pfetl-studio
+```
+
+---
+
+## The everyday workflow
+
+This is where the two applications start paying rent. ⚡
+
+1. **Set up once.** Create your `Settings.toml` and `FinancialRules.toml` in Core, run the initial pipeline and connect that profile pair in Studio.
+2. **Choose Core.** Validate and confirm your preferred executable in **Core Setup**. Studio remembers your selection.
+3. **Add new evidence.** Drop new statements or source files into the configured financial workspace.
+4. **Refresh from Studio.** Select **Run Pipeline**, follow the live Core progress and let Studio verify the newly published data before reloading.
+5. **Understand the result.** Review net worth, household cash flow, portfolio performance, taxes, FIRE progress and operational evidence.
+6. **Change rules only when needed.** Open Core for configuration changes; return to Studio for analysis.
+
+You can still run Core independently and use **Reload Published Data** in Studio afterwards.
+
+**One daily cockpit. Two independently installed applications. One financial source of truth.**
+
+---
+
+## Launch options
+
+### Default desktop / tray mode
+
+```bash
+pfetl-studio
+```
+
+The tray launcher manages the local server lifecycle, chooses an available loopback port and opens the browser.
+
+### Direct CLI server
+
+```bash
+pfetl-studio --cli
+```
+
+### Open a PFETL profile directly
+
+```bash
+pfetl-studio --cli \
+  --settings path/to/Settings.toml \
+  --rules path/to/FinancialRules.toml
+```
+
+The same options are available through the installed console executable, the PyPI entry point or the development environment. For a direct server without opening the browser, add `--no-browser`.
+
+Useful options:
+
+| Flag              | Purpose                                                        |
+| ----------------- | -------------------------------------------------------------- |
+| `--version`, `-v` | Show the installed Studio version                              |
+| `--help`          | List supported command-line options                            |
+| `--cli`           | Run the NiceGUI server directly instead of using the tray host |
+| `--host`          | Loopback host, default `127.0.0.1`                             |
+| `--port`          | Preferred server port                                          |
+| `--auto-port`     | Fall back to a free loopback port                              |
+| `--settings`      | PFETL Settings TOML                                            |
+| `--rules`         | PFETL FinancialRules TOML                                      |
+| `--no-browser`    | Start without opening a browser                                |
+| `--runtime-file`  | Write runtime URL/PID/port metadata                            |
+
+Additional entry points:
+
+```text
+pfetl-studio-server
+pfetl-studio-tray
+```
+
+Health endpoint:
+
+```text
+/healthz
+```
+
+---
+
+## Pipeline control & Core integration
+
+**From numbers to action — the daily cockpit. ⚡**
+
+You shouldn't have to open two applications just to update a chart. The **Pipeline Control & Diagnostics** console brings the everyday operational workflow into Studio while keeping Core independent.
+
+### Refresh or reload?
+
+Select **Run Pipeline** to execute Core against the active profile pair. Studio pauses regular warehouse operations, streams phase progress and reloads analytics only after publication verification. Select **Reload Published Data** if Core has already run elsewhere; that action reads a publication without executing Core.
+
+Need to modify your financial rules? Select **Open Core** and edit them in the desktop operator. Need to simply read a publication you generated elsewhere? Use **Reload Published Data** instead.
+
+| Header control            | What it does                                                            |
+| ------------------------- | ----------------------------------------------------------------------- |
+| **Core Setup**            | Discover, validate, confirm and remember a Core installation            |
+| **Run Pipeline**          | Open the pipeline diagnostics console and delegate a refresh            |
+| **Open Core**             | Launch the native Core desktop with the active profile pair             |
+| **Switch to Core**        | In a Core-hosted Windows session, attempt to focus the existing desktop |
+| **Reload Published Data** | Reload the existing warehouse without starting a pipeline               |
+
+### Pipeline Control & Diagnostics
+
+Not just a spinner and a prayer. 😅
+
+- Profile and storage readiness, with shortcuts to relevant local folders.
+- Core **Doctor**, **Status** and **System Info**, with parsed diagnostic tables and a Doctor summary.
+- Bounded live CLI logs, classified by severity, with phase-aware progress and elapsed time.
+- Explicit completion outcomes: a failed or unverified refresh is never presented as a successful new publication. Where recovery is required, use the Operations diagnostics and Core recovery workflow.
+- Post-run checks for new run identity, Control Plane commit state, producer version, execution window, configuration provenance, catalog compatibility and hydrated workspace identity.
+
+The console invokes the actual installed Core CLI. Studio does not implement a parallel pipeline, calculation engine or configuration editor.
+
+### Choose the Core installation that works for you
+
+**Core Setup** supports:
+
+| Mode                         | Resolution                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Automatic                    | Environment override `PFETL_CORE_EXE`, nearby portable bundle, active Python environment, PATH, installed registry, standard install location and sibling checkout |
+| Global CLI                   | Installed `pfetl` on PATH                                                                                                                                          |
+| Explicit executable          | `PFETL.exe`, `PFETL Desktop.exe` (normalized to its console peer in a OneDir bundle), installed CLI or Python interpreter                                          |
+| Installed Python environment | Current or selected Python environment                                                                                                                             |
+| Bundled / portable           | Known nearby Core distributable (keep the complete bundle)                                                                                                         |
+| Sibling development checkout | Known sibling Core checkout and executable or environment                                                                                                          |
+
+On Windows, Core Setup can discover the per-user Core installation through `HKCU\Software\PFETL\Core` and `%LOCALAPPDATA%\Programs\PFETL\Core\bin`, even when Core was not added to PATH. Discovery lists candidates; selection and capability validation determine what Studio actually uses. Global CLI mode remains PATH-only, and explicit selections do not silently fall back to other installations.
+
+Studio remembers up to 10 executable selections in its own local state database. It validates executable identity, semantic version and required CLI capabilities. Python module execution preserves the selected virtual-environment invocation path, and the running package version is rechecked before refresh. Shell wrappers are rejected.
+
+When Studio is launched by a recent Core desktop, it receives the parent executable, launch mode and PID. The launching Core installation is validated and pinned for that hosted session without replacing your standalone preferences.
+
+### Compatibility & lifecycle safety
+
+For the complete integration experience, use the current Core 13.1.x and Studio 2.1.x release lines together. Executable eligibility is `>=13.0.3, <14.0.0` (excluding prereleases), subject to the required CLI capabilities. Read-only publication compatibility is checked separately; an unavailable executable does not prevent browsing an otherwise compatible publication.
+
+- Delegated refresh uses `pfetl run --config <abs-settings> --rules <abs-rules> --cron` with no interactive stdin. On Windows, Studio requests hidden-console execution for diagnostic and pipeline subprocesses, capturing output in the Studio diagnostics console rather than flashing a separate command window.
+- Exact-profile desktop launch (visible GUI, separate from silent CLI execution) uses `pfetl gui --config <abs-settings> --rules <abs-rules>`. A standalone GUI has an independent lifecycle; Core-hosted sessions instead use the existing parent desktop.
+- The server-owned operation gate coordinates one delegated run at a time across browser tabs, drains active reader/diagnostic leases and rejects a stale profile at admission. Finish a refresh before switching profiles, editing the profile pair or executing another Core run.
+- Core's `pipeline.lock` protects the writer; the separate `<runtime_file>.refresh.lock` interlock coordinates managed tray/Core stop, restart and exit. Unmarked legacy managed hosts disable delegated execution.
+- Recovery-required or incompatible publications are not reported as successful refreshes. Use **Operations** diagnostics and Core's existing recovery paths rather than treating a failed refresh as a new financial result.
+
+**The difference between "Core exited" and "my analytics are ready" is verification.**
 
 ---
 
@@ -100,7 +311,7 @@ That tight coupling is the feature.
 
 ---
 
-# The PFETL split
+## The PFETL split
 
 ```mermaid
 flowchart LR
@@ -166,76 +377,9 @@ Core remains the financial source of truth. Studio owns the experience, Core own
 
 ---
 
-# Core Execution Integration
+## Nine workspaces, one financial story
 
-**From numbers to action — the daily cockpit. ⚡**
-
-You shouldn't have to open two applications just to update a chart. The **Pipeline Control & Diagnostics** console brings the everyday operational workflow into Studio while keeping Core independent.
-
-## The normal workflow
-
-1. Connect a Settings and FinancialRules profile that already has a compatible Core publication.
-2. Configure an approved Core installation once using **Core Setup** (or let a Core-hosted session identify its parent).
-3. Select **Run Pipeline**, review readiness and start the refresh.
-4. Follow structured phase progress, elapsed time and live Core CLI output while regular warehouse operations are paused.
-5. When the new publication passes verification, Studio invalidates the profile cache and automatically reloads the analytics.
-
-Need to modify your financial rules? Select **Open Core** and edit them in the desktop operator. Need to simply read a publication you generated elsewhere? Use **Reload Published Data** instead.
-
-| Header control            | What it does                                                            |
-| ------------------------- | ----------------------------------------------------------------------- |
-| **Core Setup**            | Discover, validate, confirm and remember a Core installation            |
-| **Run Pipeline**          | Open the pipeline diagnostics console and delegate a refresh            |
-| **Open Core**             | Launch the native Core desktop with the active profile pair             |
-| **Switch to Core**        | In a Core-hosted Windows session, attempt to focus the existing desktop |
-| **Reload Published Data** | Reload the existing warehouse without starting a pipeline               |
-
-## Pipeline Control & Diagnostics
-
-Not just a spinner and a prayer. 😅
-
-- Profile and storage readiness, with shortcuts to relevant local folders.
-- Core **Doctor**, **Status** and **System Info**, with parsed diagnostic tables and a Doctor summary.
-- Bounded live CLI logs, classified by severity, with phase-aware progress and elapsed time.
-- Explicit completion outcomes, including a failed run that leaves the previous verified publication unchanged.
-- Post-run checks for new run identity, Control Plane commit state, producer version, execution window, configuration provenance, catalog compatibility and hydrated workspace identity.
-
-The console invokes the actual installed Core CLI. Studio does not implement a parallel pipeline, calculation engine or configuration editor.
-
-## Choose the Core installation that works for you
-
-**Core Setup** supports:
-
-| Mode                         | Resolution                                                                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Automatic                    | Environment override `PFETL_CORE_EXE`, portable/bundled candidates, active Python environment, global CLI and known sibling checkout |
-| Global CLI                   | Installed `pfetl` on PATH                                                                                                            |
-| Explicit executable          | Unified `PFETL.exe`, installed CLI or a Python interpreter                                                                           |
-| Installed Python environment | Current or selected Python environment                                                                                               |
-| Bundled / portable           | Known nearby Core distributable                                                                                                      |
-| Sibling development checkout | Known sibling Core checkout and executable or environment                                                                            |
-
-Studio remembers up to 10 executable selections in its own local state database. It validates executable identity, semantic version and required CLI capabilities. Python module execution preserves the selected virtual-environment invocation path, and the running package version is rechecked before refresh. Shell wrappers are rejected.
-
-When Studio is launched by a recent Core desktop, it receives the parent executable, launch mode and PID. The launching Core installation is validated and pinned for that hosted session without replacing your standalone preferences.
-
-### Compatibility & Lifecycle Safety
-
-For the complete integration experience, use the current Core 13.1.x and Studio 2.1.x release lines together. Executable eligibility is `>=13.0.3, <14.0.0` (excluding prereleases), subject to the required CLI capabilities. Read-only publication compatibility is checked separately; an unavailable executable does not prevent browsing an otherwise compatible publication.
-
-- Delegated refresh uses `pfetl run --config <abs-settings> --rules <abs-rules> --cron` with no interactive stdin. On Windows, Studio requests hidden-console launches for Core subprocesses.
-- Exact-profile desktop launch uses `pfetl gui --config <abs-settings> --rules <abs-rules>`. A standalone GUI has an independent lifecycle; Core-hosted sessions instead use the existing parent desktop.
-- The server-owned operation gate coordinates one delegated run at a time across browser tabs, drains active reader/diagnostic leases and rejects a stale profile at admission. Finish a refresh before switching profiles, editing the profile pair or executing another Core run.
-- Core's `pipeline.lock` protects the writer; the separate `<runtime_file>.refresh.lock` interlock coordinates managed tray/Core stop, restart and exit. Unmarked legacy managed hosts disable delegated execution.
-- Recovery-required or incompatible publications are not reported as successful refreshes. Use **Operations** diagnostics and Core's existing recovery paths rather than treating a failed refresh as a new financial result.
-
-**The difference between "Core exited" and "my analytics are ready" is verification.**
-
----
-
-# Nine workspaces, one financial story
-
-## 🧭 Overview
+### 🧭 Overview
 
 The landing cockpit.
 
@@ -265,19 +409,19 @@ Instead of one endless KPI strip, the page moves from **position → activity �
 
 ---
 
-## 🏡 Household
+### 🏡 Household
 
 Your household economy, not merely a transaction list.
 
 Four tabs cover:
 
-### Income
+#### Income
 
 Trend → composition → resilience → destination.
 
 See active/passive income, category concentration, account mix, deductions, passive-income coverage and transaction evidence.
 
-### Spending
+#### Spending
 
 Trend → structure → concentration → funding.
 
@@ -287,13 +431,13 @@ A Pareto view helps answer the brutally useful question:
 
 > Which few categories explain most of my spending?
 
-### Budget & Cash Flow
+#### Budget & Cash Flow
 
 Plan → actual → cash movement → runway.
 
 Targets and actuals are shown as direct comparisons, followed by budget variance, cash-flow bridges, transfer flows and emergency-fund context.
 
-### Transactions
+#### Transactions
 
 A searchable Silver-level ledger with detailed field inspection and streaming CSV export.
 
@@ -303,7 +447,7 @@ Because sometimes the correct analytical technique is simply:
 
 ---
 
-## 💰 Wealth
+### 💰 Wealth
 
 Your personal balance sheet with a memory.
 
@@ -328,13 +472,13 @@ Dumbbell comparisons make book-vs-market and contributed-savings-vs-current-valu
 
 ---
 
-## 📈 Investments
+### 📈 Investments
 
 Where the analytics machine gets appropriately unhinged. 🤏
 
 Five tabs cover the portfolio from strategic allocation all the way down to lot-level tax evidence.
 
-### Allocation
+#### Allocation
 
 - portfolio value and P&L
 - asset/instrument allocation
@@ -343,7 +487,7 @@ Five tabs cover the portfolio from strategic allocation all the way down to lot-
 - holdings
 - geography / sector / currency views
 
-### Performance & Benchmarks
+#### Performance & Benchmarks
 
 - XIRR
 - after-tax XIRR
@@ -357,7 +501,7 @@ Five tabs cover the portfolio from strategic allocation all the way down to lot-
 
 Multi-period portfolio-vs-benchmark charts visually expose the alpha gap rather than making you inspect two unrelated lines.
 
-### Tax Lots
+#### Tax Lots
 
 Open-lot analytics including:
 
@@ -371,17 +515,17 @@ Open-lot analytics including:
 
 The LTCG maturity view reads more like a timeline than a generic bar chart, because the real question is **when**, not simply **how much**.
 
-### Realized & Reconciliation
+#### Realized & Reconciliation
 
 Realized transactions, realized P&L and reconciliation evidence.
 
-### Market Evidence
+#### Market Evidence
 
 The data behind the investment interpretation: benchmark and market evidence with provenance.
 
 ---
 
-## 🧾 Tax
+### 🧾 Tax
 
 A financial-year tax cockpit rather than a static liability number.
 
@@ -407,7 +551,7 @@ Because a tax number without reconciliation context is just a number wearing for
 
 ---
 
-## 🔥 FIRE
+### 🔥 FIRE
 
 “How far am I from financial independence?” is simple.
 
@@ -436,25 +580,25 @@ Uncertainty stays visible through Monte Carlo ranges instead of being flattened 
 
 ---
 
-## ⚙️ Operations
+### ⚙️ Operations
 
 Because analytics are only trustworthy if the pipeline underneath them is healthy.
 
 Four operational tabs expose:
 
-### Runs & Sync Health
+#### Runs & Sync Health
 
 Run status, commit state, duration trends, historical median runtime and sync outcomes.
 
-### Sources & Artifacts
+#### Sources & Artifacts
 
 Source registry, artifact history, row counts, warehouse contracts and retained source payloads.
 
-### Providers & Failures
+#### Providers & Failures
 
 Provider request telemetry and domain/stage failure analysis.
 
-### Forensics & Evidence
+#### Forensics & Evidence
 
 Structured forensic events, operation trees, Settings/FinancialRules snapshot differences and JSONL diagnostics.
 
@@ -462,7 +606,7 @@ Studio can inspect operational evidence without needing write access to Core.
 
 ---
 
-## 🧪 Explorer
+### 🧪 Explorer
 
 For when the prebuilt workspaces are not enough and you want to poke the warehouse yourself.
 
@@ -482,7 +626,7 @@ No accidental `DROP TABLE` arc here. 😌
 
 ---
 
-## 📄 Reports
+### 📄 Reports
 
 The “make this analysis portable” workspace.
 
@@ -512,7 +656,7 @@ Reports retain provenance so the output remains connected to the analytical snap
 
 ---
 
-# Information that explains itself
+## Information that explains itself
 
 The UI uses a mix of visual forms based on the question being answered:
 
@@ -536,7 +680,7 @@ Just a concise “here is what happened” before the deeper charts begin.
 
 ---
 
-# Profiles & time context
+## Profiles & time context
 
 Studio works with PFETL profile pairs:
 
@@ -557,7 +701,7 @@ Period resolution is backed by PFETL's calendar surfaces rather than re-implemen
 
 ---
 
-# Local-first safety model
+## Local-first safety model
 
 A personal-finance analytics tool gets to be opinionated about safety.
 
@@ -585,83 +729,12 @@ Runs, sources, report outputs, evidence and forensic data retain enough context 
 
 ---
 
-# Install
-
-Requires **Python 3.13+**.
-
-## PyPI
-
-```bash
-pip install pfetl-analytics-studio
-```
-
-## Development checkout
-
-```bash
-git clone https://github.com/tks18/pfetl-analytics-studio.git
-cd pfetl-analytics-studio
-uv sync
-```
-
----
-
-# Launch
-
-## Default desktop / tray mode
-
-```bash
-pfetl-studio
-```
-
-The tray launcher manages the local server lifecycle, chooses an available loopback port and opens the browser.
-
-## Direct CLI server
-
-```bash
-pfetl-studio --cli
-```
-
-## Open a PFETL profile directly
-
-```bash
-pfetl-studio --cli \
-  --settings path/to/Settings.toml \
-  --rules path/to/FinancialRules.toml
-```
-
-Useful options:
-
-| Flag             | Purpose                                                        |
-| ---------------- | -------------------------------------------------------------- |
-| `--cli`          | Run the NiceGUI server directly instead of using the tray host |
-| `--host`         | Loopback host, default `127.0.0.1`                             |
-| `--port`         | Preferred server port                                          |
-| `--auto-port`    | Fall back to a free loopback port                              |
-| `--settings`     | PFETL Settings TOML                                            |
-| `--rules`        | PFETL FinancialRules TOML                                      |
-| `--no-browser`   | Start without opening a browser                                |
-| `--runtime-file` | Write runtime URL/PID/port metadata                            |
-
-Additional entry points:
-
-```text
-pfetl-studio-server
-pfetl-studio-tray
-```
-
-Health endpoint:
-
-```text
-/healthz
-```
-
----
-
-# Project layout
+## Project layout
 
 ```text
 src/pfetl_analytics_studio/
 ├── analytics/        # Domain services, models and analytical queries
+├── core_integration/ # Executable discovery, capability probes and refresh coordination
 ├── data/             # Read-only DuckDB / Control Plane / log access
 ├── semantic/         # Datasets, metrics, periods and typed filters
 ├── pages/            # NiceGUI workspace composition
@@ -678,43 +751,26 @@ src/pfetl_analytics_studio/
 
 ---
 
-# Windows Installation & Distribution
+## Stack
 
-Studio ships as a shared **OneDir** dual-launcher bundle containing both `PFETL Analytics Studio.exe` (windowed tray/desktop launcher) and `pfetl-studio.exe` (console CLI sharing one `_internal/` payload).
-
-- **Per-user Installer (recommended):** Installs to `%LOCALAPPDATA%\Programs\PFETL\Studio\bin\` without administrator privileges, registers `HKCU\Software\PFETL\Studio`, and offers a default-enabled opt-out task to add `bin` to your user `PATH` (restart your terminal after install to run `pfetl-studio --version`, `pfetl-studio --help`, or `pfetl-studio --cli`). Uninstalling removes only the installer-owned `PATH` entry and preserves user profiles, preferences, reports, and financial data.
-- **Portable ZIP:** Extract anywhere and run `PFETL Analytics Studio.exe` or `pfetl-studio.exe` with zero registry changes.
-- **PyPI:** `pip install pfetl-analytics-studio` continues to expose `pfetl-studio`, `pfetl-studio-server`, and `pfetl-studio-tray`.
-- **Automatic Core discovery:** **Core Setup** lists detected Core installations across registry (`HKCU\Software\PFETL\Core`), default install folder, `PATH`, active Python environment, sibling dev checkout, and remembered history. Selecting `PFETL Desktop.exe` inside a dual-launcher Core bundle automatically normalizes to its sibling console `PFETL.exe`.
-
-Build locally on Windows with:
-
-```powershell
-yarn build:windows   # OneDir bundle + Inno Setup installer + portable ZIP + SHA-256 checksums
-```
-
----
-
-# Stack
-
-| Area                | Tech                                    |
-| ------------------- | --------------------------------------- |
-| UI                  | NiceGUI                                 |
-| Visualization       | Plotly                                  |
-| Warehouse           | DuckDB                                  |
-| Data frames         | Polars                                  |
-| Models              | Pydantic                                |
-| Local persistence   | SQLite                                  |
-| PDF                 | ReportLab                               |
-| PPTX                | python-pptx                             |
-| XLSX                | XlsxWriter                              |
-| Static chart export | Kaleido                                 |
-| Desktop packaging   | PyInstaller / pystray                   |
-| Quality             | Ruff / Mypy / Pyright / Pylint / Pytest |
+| Area                | Tech                                      |
+| ------------------- | ----------------------------------------- |
+| UI                  | NiceGUI                                   |
+| Visualization       | Plotly                                    |
+| Warehouse           | DuckDB                                    |
+| Data frames         | Polars                                    |
+| Models              | Pydantic                                  |
+| Local persistence   | SQLite                                    |
+| PDF                 | ReportLab                                 |
+| PPTX                | python-pptx                               |
+| XLSX                | XlsxWriter                                |
+| Static chart export | Kaleido                                   |
+| Desktop packaging   | PyInstaller OneDir / Inno Setup / pystray |
+| Quality             | Ruff / Mypy / Pyright / Pylint / Pytest   |
 
 ---
 
-# Development & quality
+## Development & quality
 
 ```bash
 uv run pytest
@@ -731,15 +787,23 @@ uv run poe audit:arch
 uv run poe audit:typing
 ```
 
+On Windows, with the development dependencies and Inno Setup installed:
+
+```powershell
+yarn build:windows
+```
+
+The packaging workflow builds and verifies the shared OneDir bundle, compiles the per-user installer, and produces the portable ZIP with SHA-256 checksums. Test both the installer and portable distribution when changing packaging or process orchestration.
+
 The goal is not “pass lint because lint said so”.
 
 The goal is to keep a financial analytics application boringly reliable.
 
 ---
 
-# Project status: maintenance mode 🔒
+## Project status: LTS maintenance 🔒
 
-Analytics Studio is intentionally **feature-frozen after the visual-expression and bidirectional Core integration closeouts**. The 2.1 series is now the baseline for long-term maintenance.
+Analytics Studio is intentionally **feature-frozen after the visual-expression and bidirectional Core integration closeouts**. The **2.1.x release line** is the long-term maintenance baseline, including the shared-runtime Windows packaging and bidirectional Core integration. LTS here describes the project’s maintenance intent, not a commercial support SLA.
 
 That does not mean abandoned.
 
@@ -750,7 +814,7 @@ Changes are welcome when they address:
 - bugs;
 - PFETL Core compatibility;
 - security/dependency/runtime maintenance;
-- repeated friction discovered through real usage.
+- repeated, consequential friction discovered through real usage.
 
 Speculative KPI additions, framework rewrites, another page reshuffle or “one more dashboard redesign” go into `docs/FUTURE_IDEAS.md` first.
 
@@ -764,7 +828,7 @@ The dashboards are not a demo. They are meant to become part of your actual fina
 
 ---
 
-# Why this exists
+## Why this exists
 
 PFETL started as a personal-finance consolidation problem and grew into a fairly serious local financial data system.
 
@@ -780,7 +844,7 @@ It is a purpose-built window into PFETL:
 
 ---
 
-# Related project
+## Related project
 
 ### PFETL Core
 
@@ -792,7 +856,7 @@ Studio remains a read-only consumer of those outputs and can delegate refreshes 
 
 ---
 
-# Author & license
+## Author & license
 
 Built by **Shan**.
 

@@ -596,26 +596,32 @@ class CoreRefreshCoordinator:  # pylint: disable=too-many-instance-attributes
                 return
 
             live_cap = selection.capability
-            if selection.command.launch_kind_label == "python-module":
-                live_ver, _, ver_err = probe_command_version(selection.command)
-                if ver_err or live_ver is None:
-                    self._finish(
-                        state=CoordinatorState.FAILED,
-                        outcome=TerminalOutcome.FAILED_PREFLIGHT,
-                        stage_label="Executable validation failed",
-                        headline="Selected Python Core module failed version verification",
-                        detail=ver_err or "Unable to verify Core package version.",
-                        remediation="Open Core Setup to revalidate and confirm the installation.",
-                    )
-                    return
-                if live_cap.version is None or live_ver != live_cap.version:
-                    live_cap = probe_command_capabilities(selection.command)
+            live_ver, _, ver_err = probe_command_version(selection.command)
+            if ver_err or live_ver is None:
+                self._finish(
+                    state=CoordinatorState.FAILED,
+                    outcome=TerminalOutcome.FAILED_PREFLIGHT,
+                    stage_label="Executable validation failed",
+                    headline="Selected Core executable failed version verification",
+                    detail=ver_err or "Unable to verify Core version before launch.",
+                    remediation="Open Core Setup to revalidate and confirm the installation.",
+                )
+                return
+            if live_cap.version is None or live_ver != live_cap.version:
+                self._finish(
+                    state=CoordinatorState.FAILED,
+                    outcome=TerminalOutcome.FAILED_PREFLIGHT,
+                    stage_label="Executable validation failed",
+                    headline="Installed Core version changed since last validation",
+                    detail=(
+                        f"Validated Core version was {live_cap.version or 'unknown'}, "
+                        f"but live executable reported {live_ver}."
+                    ),
+                    remediation="Open Core Setup to revalidate and confirm the installation.",
+                )
+                return
 
-            if (
-                live_cap.status != CapabilityStatus.SUPPORTED
-                or not live_cap.can_run
-                or live_cap.version is None
-            ):
+            if live_cap.status != CapabilityStatus.SUPPORTED or not live_cap.can_run:
                 self._finish(
                     state=CoordinatorState.FAILED,
                     outcome=TerminalOutcome.FAILED_PREFLIGHT,

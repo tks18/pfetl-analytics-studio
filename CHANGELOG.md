@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.1.4](https://github.com/tks18/pfetl-analytics-studio/compare/2.1.3...2.1.4) (2026-12-24)
+
+
+### Bug Fixes 🛠
+
+* **core-integration:** verify live Core version before pipeline run ([c3e5e15](https://github.com/tks18/pfetl-analytics-studio/commit/c3e5e155e5e004248639ef764c1a41b6fa9661f5))
+* **installer:** preserve exact PATH type, tokens, and upgrade safety ([2e50b52](https://github.com/tks18/pfetl-analytics-studio/commit/2e50b52a0f61a84575d38c48c35889b702837b0e))
+* **tray:** handle startup errors, overlap, and job handle cleanup ([d928741](https://github.com/tks18/pfetl-analytics-studio/commit/d9287410dbfb945d643abda145b537f2cbf79d4f))
+
+
+### Tests 🧪
+
+* **distribution:** cover job cleanup, tray errors, and win32 names ([07435d5](https://github.com/tks18/pfetl-analytics-studio/commit/07435d5ed8e44be25aada31a6a2d2e55cbc6b3cb))
+
+
+### Docs 📃
+
+* **readme:** update studio release documentation ([15b9a31](https://github.com/tks18/pfetl-analytics-studio/commit/15b9a3162ff8db58ebcbd5e2689c348defb5dd9e))
+
 ### [2.1.3](https://github.com/tks18/pfetl-analytics-studio/compare/2.1.2...2.1.3) (2026-12-24)
 
 
